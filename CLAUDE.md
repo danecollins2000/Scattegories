@@ -7,6 +7,6 @@ The owner's standing rule: **every update goes to BOTH versions of the game, so 
 
 The two files share the same game code. The differences:
 - The website uses PeerJS (`hostRoom` / `phoneRoom`) and qrcode-generator from unpkg. The artifact uses `claude.use('room')`.
-- Claude-only features (the category judge, Claude's top answers, Claude-written fresh categories) need `sample`. They hide themselves on the website, where `sample` is null.
+- Claude-only features (the category judge, Claude's top answers, Claude-written fresh categories) need `sample`. On the website, `sample` is built by `makeSample()` from the host's own Anthropic API key (saved in the TV browser's localStorage under `scat-brain-v1`, never in the repo). With no key, `sample` is null and those features hide themselves.
 
 Make each change in both, test it, then publish both.

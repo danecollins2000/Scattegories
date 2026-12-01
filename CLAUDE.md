@@ -10,3 +10,5 @@ The two files share the same game code. The differences:
 - Claude-only features (the category judge, Claude's top answers, Claude-written fresh categories) need `sample`. On the website, `sample` is built by `makeSample()` from the host's own Anthropic API key (saved in the TV browser's localStorage under `scat-brain-v1`, never in the repo). With no key, `sample` is null and those features hide themselves.
 
 Make each change in both, test it, then publish both.
+- The website also has a free **built-in judge** (website only): WebLLM (`@mlc-ai/web-llm@0.2.89`) running Qwen2.5-3B (fallback 1.5B) on the TV laptop's GPU. `makeLocalSample()` gives it the same `sample` interface with `sample.local=true`; judging and top answers run one category at a time (`runJudgeLocal`, `genPicksLocal`), and it doesn't write new prompts. It turns itself back on at load once enabled (`scat-localjudge-v1`). The artifact doesn't need it, because Claude judges there.
+

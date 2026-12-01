@@ -523,7 +523,7 @@ function usedHist(){const u=lsGet(LSU);return Array.isArray(u)?u:[]}
 function freshLeft(k){const u=new Set(usedHist());return deckOf(k).filter(c=>!u.has(c)&&!S.usedCats.includes(c))}
 let topping=false;
 async function topUp(k){
- if(!sample||topping)return false;topping=true;
+ if(!sample||sample.local||topping)return false;topping=true;
  const all=[...deckOf(k)];
  const prompt=`You write categories for the party game Scattergories. Players get a random letter and must name something in each category that starts with that letter.
 Write 40 brand-new categories for the ${k==='sports'?'"Game Day" sports deck: fun, playful categories about athletes, teams, fans, game day, tailgates, the gym and sports culture, that casual fans can play too, not just experts':k==='adult'?'"After Dark 21+" deck: raunchy, cheeky, hilarious adult humor about sex, dating, drinking, partying and embarrassing moments. Bold and funny, but never about minors, never non-consensual, and no slurs':'family-friendly classic deck: playful, specific, surprising and fun for a mixed group of adults'}.
@@ -626,7 +626,7 @@ function autoHook(){
  if(ph==='roll'){if(rolling||!r){disarm();return}arm('go:'+S.round+':'+r.letter+':'+r.cats.join('|'),5,'Clock starts in {n}s','Start now',()=>{if(S.phase==='roll')startClock()});return}
  if(ph==='play'){if(!A.key.startsWith('end:'))disarm();return}
  if(ph==='review'){
-  if(S.view==='table'||editCell||(r.cjState==='busy')){disarm();return}
+  if(S.view==='table'||editCell||(r.cjState==='busy'&&!(r.cjDone&&r.cjDone[S.rc]))){disarm();return}
   const pace=(S.settings.pace||10)*(r.mode==='paper'?2:1);const last=S.rc>=r.cats.length-1;
   if(last)arm('sum:'+S.round,pace,'Scores in {n}s','Show scores',()=>{if(S.phase==='review')act('tosum',{dataset:{}})});
   else arm('next:'+S.round+':'+S.rc,pace,'Next category in {n}s','Next',()=>{if(S.phase==='review')act('next',{dataset:{}})});
@@ -642,7 +642,7 @@ function autoHook(){
   return}
  disarm();
 }
-function warmClaude(){if(!sample||claudeOK)return;try{sample('Reply with the single word OK.',{modelTier:'quick'}).then(()=>{claudeOK=true}).catch(e=>{if(e&&e.code==='not_granted')sample=null})}catch(e){}}
+function warmClaude(){if(!sample||sample.local||claudeOK)return;try{sample('Reply with the single word OK.',{modelTier:'quick'}).then(()=>{claudeOK=true}).catch(e=>{if(e&&e.code==='not_granted')sample=null})}catch(e){}}
 
 /* ---------------- room: host side ---------------- */
 let lastPush='';
@@ -736,6 +736,7 @@ function renderSetup(){
  <div class="modecards"><button class="modecard ${phones?'on':''}" data-a="mode" data-v="phones"><strong>Phones</strong><span>Players type on their phones. Answers appear here to grade.</span></button><button class="modecard ${!phones?'on':''}" data-a="mode" data-v="paper"><strong>Pen and paper</strong><span>Everyone writes answers down. You score on this screen.</span></button></div>
  ${phones?codeBox():''}
  <div style="margin-top:10px">
+ ${localRow()}
  ${brainRow()}
  <div class="setrow"><span class="lbl">Autopilot<small>Starts the clock, moves through scoring and rolls the next round on its own. Hold or overrule any time.</small></span><button class="tog ${st.auto!==false?'on':''}" data-a="tog" data-k="auto" aria-label="Autopilot"></button></div>
  <div class="setrow"><span class="lbl">Scoring pace<small>Seconds per category on autopilot${phones?'':' (doubled for pen and paper)'}</small></span><div class="seg" data-k="pace">${[6,10,15,20].map(v=>`<button class="${(st.pace||10)===v?'on':''}" data-v="${v}">${v}s</button>`).join('')}</div></div>
@@ -805,12 +806,13 @@ function reviewHTML(){
 }
 function judgeHTML(){
  const r=cur();if(!S.settings.claude&&sample)return '';
- if(!sample)return `<div class="judge">${true?'Claude is not connected, so answers are only checked for letter, repeats and alliteration. Tap any answer that doesn\'t fit to reject it. <button class="btn sm" data-a="brain">Connect Claude for real judging</button>':'Answers are only checked for letter, repeats and alliteration. Tap any answer that doesn\'t fit to reject it.'}</div>`;
+ if(!sample&&(local.state==='loading'||local.state==='checking'))return `<div class="judge localwait">${judgeWaitText()}</div>`;
+ if(!sample)return `<div class="judge">${true?'No judge is on, so answers are only checked for letter, repeats and alliteration. Tap any answer that doesn\'t fit to reject it. '+(local.state==='loading'||local.state==='checking'?'':'<button class="btn sm" data-a="localon">Turn on the free built-in judge</button>')+'':'Answers are only checked for letter, repeats and alliteration. Tap any answer that doesn\'t fit to reject it.'}</div>`;
  const st=r.cjState;
- if(st==='busy')return `<div class="judge"><span class="spin"></span>Claude is checking every answer against its category…</div>`;
- if(st==='done')return `<div class="judge">Claude checked these answers. Tap any answer to overrule. <button class="btn ghost sm" data-a="judge">Check again</button></div>`;
+ if(st==='busy')return `<div class="judge"><span class="spin"></span>${judgeName()} is checking answers${r.cjDone?' ('+Object.keys(r.cjDone).length+' of '+r.cats.length+' categories done)':''}…</div>`;
+ if(st==='done')return `<div class="judge">${judgeName()} checked these answers. Tap any answer to overrule. <button class="btn ghost sm" data-a="judge">Check again</button></div>`;
  if(st==='error')return `<div class="judge">Claude couldn't check this round. Letter, repeat and alliteration checks still apply. <button class="btn ghost sm" data-a="judge">Try again</button></div>`;
- return `<div class="judge"><button class="btn sm" data-a="judge">Ask Claude to check answers</button>Letter, repeats and alliteration are already checked.</div>`;
+ return `<div class="judge"><button class="btn sm" data-a="judge">${sample&&sample.local?'Judge these answers':'Ask Claude to check answers'}</button>Letter, repeats and alliteration are already checked.</div>`;
 }
 function cardsHTML(c){
  const r=cur();
@@ -818,6 +820,7 @@ function cardsHTML(c){
  const ov=r.ov[c+'-'+p];
  let badge='',why='';
  if(g.tag==='blank')badge='<span class="badge">No answer</span>';
+ else if(g.tag==='ok'&&r.cjState==='busy'&&!(r.cjDone&&r.cjDone[c])&&ov===undefined)badge='<span class="badge">Judging…</span>';
  else if(g.tag==='ok')badge=(r.mode==='phones'&&!r.cj[c+'-'+p]&&ov===undefined)?'<span class="badge" title="Claude has not checked this answer">Letter OK · not checked</span>':'<span class="badge ok">Counts</span>';
  else if(g.tag==='allit')badge='<span class="badge allit">Alliteration x2</span>';
  else if(g.tag==='rep'){badge='<span class="badge rep">Repeat</span>';why=`<div class="why" style="color:#8a4a00">Same as ${esc(named()[g.with]?.name||'another player')}</div>`}
@@ -840,8 +843,42 @@ function paperHTML(c){
  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost sm" data-a="allone" data-c="${c}">Everyone gets 1</button><button class="btn ghost sm" data-a="allzero" data-c="${c}">Reset to 0</button></div></div>`;
 }
 let editCell=null;
+function localJudgePrompt(cat,answers){return `You are a strict, fair Scattergories judge.
+Category: "${cat}"
+For each answer decide:
+yes = clearly a normal, typical example of the category (most people would agree instantly)
+stretch = only fits in an unusual situation or with a long explanation
+no = does not fit the category, is too vague, or is nonsense
+Ignore spelling mistakes and judge what the player meant. Do not judge the first letter.
+For categories like "Excuses for..." or "Things you say...", the answer must be an actual excuse or saying.
+
+Examples:
+Category "Things at a parade": Balloons = yes, Floats = yes, Marching band = yes, Easter eggs = stretch, Lasagna = no
+Category "Things in a junk drawer": Batteries = yes, Rubber bands = yes, Elephant = no
+Category "Excuses for being late": Traffic = yes, Overslept = yes, Banana = no
+Category "Things that are sticky": Honey = yes, Tape = yes, Glass = no
+
+Answers:
+${answers.map((a,i)=>(i+1)+'. '+a.replace(/[\r\n]+/g,' ')).join('\n')}
+
+Reply with exactly one line per answer and nothing else, in this format:
+1. yes
+2. stretch - short reason
+3. no - short reason`}
+function parseVerdicts(text,n){const out=[];String(text).split(/\r?\n/).forEach(l=>{const m=l.match(/^\s*(\d+)\s*[\.\):-]\s*\**\s*(yes|stretch|no)\b\**\s*[-–—:|,]*\s*(.*)$/i);if(m){const k=+m[1]-1;if(k>=0&&k<n&&!out[k])out[k]={fit:m[2].toLowerCase(),why:m[3].trim()}}});return out}
+async function runJudgeLocal(){
+ const r=cur();const rid=S.round;const eng=sample;r.cjState='busy';r.cjDone={};rerenderReview();
+ for(let c=0;c<r.cats.length;c++){
+  if(S.round!==rid||sample!==eng)return;
+  const list=S.players.map((_,p)=>({p,a:(r.ans[p]?.[c]||'').trim()})).filter(x=>x.a&&firstLetter(x.a)===r.letter);
+  if(list.length){try{const {text}=await sample(localJudgePrompt(r.cats[c],list.map(x=>x.a)),{max:40+list.length*28});const v=parseVerdicts(text,list.length);list.forEach((x,k)=>{if(v[k])r.cj[c+'-'+x.p]={ok:v[k].fit==='yes',fit:v[k].fit,why:v[k].why.replace(/[\u0000-\u001f]/g,'').slice(0,70),key:''}})}catch(e){}}
+  r.cjDone[c]=true;save();if(S.phase==='review'&&S.round===rid)rerenderReview();
+ }
+ r.cjState='done';claudeOK=true;save();sfx.ding();rerenderReview();
+}
 async function runJudge(){
  const r=cur();if(!sample||!r||r.cjState==='busy')return;
+ if(sample.local)return runJudgeLocal();
  const items=[];r.cats.forEach((cat,c)=>S.players.forEach((_,p)=>{const a=(r.ans[p]?.[c]||'').trim();if(a)items.push({id:c+'-'+p,category:cat,answer:a})}));
  if(!items.length){r.cjState='done';rerenderReview();return}
  r.cjState='busy';rerenderReview();
@@ -888,11 +925,22 @@ ${JSON.stringify(items)}`;
  }catch(e){r.cjState=e&&e.code==='not_granted'?'':'error';if(e&&e.code==='not_granted'){sample=null}}
  save();rerenderReview();
 }
+async function genPicksLocal(){
+ const r=cur();const rid=S.round;r.picks.data=r.cats.map(()=>[]);
+ for(let c=0;c<r.cats.length;c++){
+  if(S.round!==rid)return;
+  try{const {text}=await sample(`List 8 good answers for the Scattergories category "${r.cats[c]}" where the first word starts with the letter ${r.letter}. Every answer must clearly and typically fit the category. Use real, well-known things. One answer per line, no numbers, no explanations.`,{max:120});
+   const seen=new Set();r.picks.data[c]=String(text).split(/\r?\n/).map(x=>x.replace(/^[\s\-*•\d.)]+/,'').replace(/\*\*/g,'').trim()).filter(x=>x&&x.length<=40&&firstLetter(x)===r.letter&&!seen.has(norm(x))&&seen.add(norm(x))).slice(0,4)}catch(e){}
+  if(S.phase==='summary')rerenderSum();
+ }
+ r.picks.state='ready';save();rerenderSum();
+}
 async function genPicks(show){
  const r=cur();if(!sample||!r)return;r.picks=r.picks||{state:'',data:null,shown:false};
  if(show)r.picks.shown=true;
  if(r.picks.state==='busy'||r.picks.state==='ready'){if(show){save();rerenderSum()}return}
  r.picks.state='busy';rerenderSum();
+ if(sample.local)return genPicksLocal();
  const prompt=`You are an expert Scattergories player. The letter is "${r.letter}".
 For each category below, give the 4 best answers that start with the letter ${r.letter} (the first main word must start with it; "The", "A" or "An" at the front don't count).
 Quality bar, for every single answer:
@@ -917,13 +965,13 @@ ${JSON.stringify(r.cats)}`;
 function rerenderSum(){if(role==='host'&&S&&S.phase==='summary'){const y=window.scrollY;render();window.scrollTo(0,y)}}
 function picksHTML(){
  const r=cur();if(!r)return '';
- if(!sample)return `<div class="panel" style="display:grid;gap:10px"><div class="pickhead"><h2>What Claude would have said for ${esc(r.letter)}</h2><button class="btn" data-a="brain">Connect Claude</button></div><p class="muted" style="margin:0">Claude isn't connected to this website yet, so it can't share its top answers or judge yours. Connect it once on this computer (it takes about 5 minutes) and you'll get Claude's top 3 to 4 answers for every category after each round, plus real judging.</p></div>`;const pk=r.picks||{};
- const head=(btn)=>`<div class="pickhead"><h2>What Claude would have said for ${esc(r.letter)}</h2>${btn||''}</div>`;
- if(pk.shown&&pk.state==='ready'&&pk.data){
+ if(!sample)return `<div class="panel" style="display:grid;gap:10px"><div class="pickhead"><h2>Top answers for ${esc(r.letter)}</h2>${local.state==='loading'||local.state==='checking'?'':'<button class="btn" data-a="localon">Turn on the free built-in judge</button>'}</div><p class="muted" style="margin:0">${local.state==='loading'||local.state==='checking'?esc('The built-in judge is getting ready ('+local.pct+'%). Top answers will show here once it is ready.'):'Turn on the free built-in judge (it runs on this laptop) to get 3 to 4 top answers for every category after each round, plus real judging.'}</p></div>`;const pk=r.picks||{};
+ const head=(btn)=>`<div class="pickhead"><h2>${sample&&sample.local?'Top answers':'What Claude would have said'} for ${esc(r.letter)}</h2>${btn||''}</div>`;
+ if(pk.shown&&(pk.state==='ready'||(pk.state==='busy'&&sample&&sample.local&&pk.data))&&pk.data){
   return `<div class="panel" style="background:transparent;box-shadow:none;padding:0">${head()}<div class="picks" style="margin-top:12px">${r.cats.map((c,i)=>`<div class="pick" style="animation-delay:${i*90}ms"><h4>${i+1}. ${esc(c)}</h4><ol>${(pk.data[i]||[]).map(a=>{const who=r.mode==='paper'?[]:named().filter(x=>{const y=(r.ans[x.i]?.[i]||'').trim();return y&&(norm(y)===norm(a)||fuzzy(norm(y),norm(a))||(r.cj[i+'-'+x.i]?.key&&norm(r.cj[i+'-'+x.i].key)===norm(a)))});return `<li>${esc(a)}${who.map(x=>`<span class="m" style="background:${pColor(x.i)}" title="${esc(x.name)} got this"></span>`).join('')}</li>`}).join('')||'<li style="color:#a4a8cf">No picks</li>'}</ol></div>`).join('')}</div></div>`}
- if(pk.shown&&pk.state==='busy')return head(`<span class="judge"><span class="spin"></span>Claude is thinking of answers…</span>`);
+ if(pk.shown&&pk.state==='busy')return head(`<span class="judge"><span class="spin"></span>${judgeName()} is thinking of answers…</span>`);
  if(pk.state==='error')return head(`<button class="btn ghost" data-a="picks">Try again</button>`);
- return head(`<button class="btn" data-a="picks">See what Claude would have said</button>`);
+ return head(`<button class="btn" data-a="picks">${sample&&sample.local?'See the top answers':'See what Claude would have said'}</button>`);
 }
 function autoJudge(){const r=cur();if(r&&r.mode==='phones'&&S.settings.claude&&sample&&claudeOK&&!r.cjState)runJudge();if(r&&sample&&claudeOK&&!(r.picks&&r.picks.state))genPicks(false)}
 function rerenderReview(){if(role==='host'&&S.phase==='review'){const y=window.scrollY;render();window.scrollTo(0,y)}}
@@ -974,6 +1022,7 @@ function settingsHTML(){
  <div class="setrow"><span class="lbl">Rounds<small>Currently on round ${Math.max(1,S.round+1)}</small></span>${seg('rounds',[1,2,3,4,5,6,8,10].map(v=>[v,String(v)]),st.rounds,v=>v<S.round+1)}</div>
  <div class="setrow"><span class="lbl">Categories per round<small>From the next round</small></span>${seg('count',[6,8,10,12].map(v=>[v,String(v)]),st.count)}</div>
  <div class="setrow"><span class="lbl">Prompt decks<small>From the next round. Tap one or more.</small></span><div class="seg" data-k="decks">${DECKS.map(([v,l])=>`<button class="${deckKeys().includes(v)?'on':''}" data-v="${v}">${l}</button>`).join('')}</div></div>
+ ${localRow()}
  ${brainRow()}
  <div class="setrow"><span class="lbl">Autopilot<small>Auto-start clock, scoring and next round</small></span><button class="tog ${st.auto!==false?'on':''}" data-a="tog" data-k="auto" aria-label="Autopilot"></button></div>
  <div class="setrow"><span class="lbl">Scoring pace<small>Seconds per category on autopilot</small></span>${seg('pace',[6,10,15,20].map(v=>[v,v+'s']),st.pace||10)}</div>
@@ -997,6 +1046,7 @@ function startHost(resume){
  if(!resume){S.phase='setup';S.rounds=[];S.round=-1;S.code=S.code||genCode()}
  save();openHostRoom();render();pushHost();
  keepAwake();
+ try{if(lsGet(LJ)==='1'&&!lsGet(LSK))startLocal()}catch(e){}
 }
 function act(a,el){
  ac();
@@ -1044,6 +1094,7 @@ function act(a,el){
  case 'newgame':S.phase='setup';S.rounds=[];S.round=-1;save();render();pushHost();return;
  case 'quit':return ask('End the game?','Scores so far are shown on the final results screen.','End game',()=>{if(!S.rounds.length||S.phase==='roll'&&S.rounds.length===1){S.phase='setup';S.rounds=[];S.round=-1;save();render();pushHost();return}if(S.phase==='roll'||S.phase==='play'||S.phase==='collect'){S.rounds.pop();S.round=S.rounds.length-1}S.phase=S.rounds.length?'final':'setup';save();render();growBars();pushHost()});
  case 'settings':openSettings();return;
+ case 'localon':startLocal();return;
  case 'brain':brainOpen=true;disarm();layer.innerHTML=brainHTML();setTimeout(()=>$('#brainkey')?.focus(),50);return;
  case 'brainclose':brainOpen=false;hideOverlay();if(S.phase==='setup')renderSetup();else if(setOpen)layer.innerHTML=settingsHTML();else render();return;
  case 'brainclear':try{localStorage.removeItem(LSK)}catch(e){}initBrain();layer.innerHTML=brainHTML('Key removed. Claude features are off.');return;
@@ -1175,8 +1226,51 @@ function makeSample(key){
  fn.json=async(i,o)=>{const {text}=await call(i,o);const a=text.indexOf('{'),b=text.lastIndexOf('}');if(a<0||b<a)throw {code:'bad_json',message:'Claude replied without JSON'};return JSON.parse(text.slice(a,b+1))};
  return fn;
 }
-function initBrain(){const k=lsGet(LSK);if(typeof k==='string'&&k.length>8){sample=makeSample(k);claudeOK=true}else{sample=null}}
-function brainRow(){return `<div class="setrow"><span class="lbl">Claude smart judge<small>${sample?'Connected. Claude judges answers, shows its answers after each round and writes new prompts.':'Off. Connect your Anthropic API key so Claude can judge answers and show its own answers.'}</small></span><button class="btn sm ${sample?'ghost':''}" data-a="brain">${sample?'Manage':'Connect'}</button></div>`}
+/* ---------------- Built-in judge: a small free AI model that runs in this browser (WebGPU) ---------------- */
+const LJ='scat-localjudge-v1',WEBLLM=['https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm','https://unpkg.com/@mlc-ai/web-llm@0.2.89/lib/index.js','https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/lib/index.js'];
+const LOCAL_MODELS=['Qwen2.5-3B-Instruct-q4f16_1-MLC','Qwen2.5-1.5B-Instruct-q4f16_1-MLC'];
+let local={state:'off',pct:0,msg:'',engine:null,model:''};
+async function gpuOK(){try{return !!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){return false}}
+async function startLocal(){
+ if(['checking','loading','ready'].includes(local.state))return;
+ local.state='checking';local.msg='';paintLocal();
+ if(!await gpuOK()){local.state='unsupported';paintLocal();return}
+ let wl=null;for(const u of WEBLLM){try{const m=await import(u);if(m&&m.CreateMLCEngine){wl=m;break}}catch(e){}}
+ if(!wl){local.state='error';local.msg='Could not download the judge. Check the internet and try again.';paintLocal();return}
+ for(const id of LOCAL_MODELS){
+  try{local.state='loading';local.pct=0;local.model=id;paintLocal();
+   local.engine=await wl.CreateMLCEngine(id,{initProgressCallback:p=>{local.pct=Math.round((p.progress||0)*100);local.msg=String(p.text||'');paintLocal()}});
+   local.state='ready';lsSet(LJ,'1');initBrain();paintLocal();
+   if(role==='host'&&S&&S.phase==='review'){const r=cur();if(r&&r.mode==='phones'&&!r.cjState)runJudge();else rerenderReview()}
+   if(role==='host'&&S&&S.phase==='summary')rerenderSum();
+   return}catch(e){local.engine=null;local.msg=String((e&&e.message)||e).slice(0,160)}
+ }
+ local.state='error';paintLocal();
+}
+function makeLocalSample(){
+ let queue=Promise.resolve();
+ const call=(input,opts)=>{opts=opts||{};const messages=typeof input==='string'?[{role:'user',content:input}]:input;
+  const run=async()=>{const r=await local.engine.chat.completions.create({messages,temperature:0,max_tokens:opts.max||600});return {text:String(r.choices?.[0]?.message?.content||''),truncated:false}};
+  const p=queue.then(run,run);queue=p.catch(()=>{});return p};
+ const fn=(i,o)=>call(i,o);fn.local=true;
+ fn.json=async(i,o)=>{const {text}=await call(i,o);const a=text.search(/[\[{]/),b=Math.max(text.lastIndexOf('}'),text.lastIndexOf(']'));if(a<0||b<a)throw {code:'bad_json',message:'No JSON'};return JSON.parse(text.slice(a,b+1))};
+ return fn;
+}
+function localRow(){
+ const st=local.state;let msg,btn='';
+ if(st==='off'){msg='Off. A free AI judge that runs right on this laptop. It needs Chrome or Edge, and the first time it downloads about 2 GB.';btn='<button class="btn sm" data-a="localon">Turn on</button>'}
+ else if(st==='checking')msg='Checking whether this laptop can run it…';
+ else if(st==='unsupported')msg='This browser can\'t run the built-in judge. Open the game in Chrome or Edge on a recent laptop. Until then, the group votes.';
+ else if(st==='loading')msg=`${local.pct<100?'Getting the judge ready':'Starting the judge'}… ${local.pct}%${local.pct<5?' (the first time takes a few minutes)':''}`;
+ else if(st==='ready')msg='On. Judging every answer and sharing top answers after each round.';
+ else {msg='Couldn\'t start the judge. '+esc(local.msg||'');btn='<button class="btn sm" data-a="localon">Try again</button>'}
+ const bar=st==='loading'?`<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden"><div style="height:100%;width:${local.pct}%;background:var(--mint)"></div></div>`:'';
+ return `<div class="setrow localrow"><span class="lbl">Built-in judge (free)<small>${msg}</small>${bar}</span>${btn}</div>`}
+function paintLocal(){document.querySelectorAll('.localrow').forEach(el=>{const t=document.createElement('div');t.innerHTML=localRow();el.replaceWith(t.firstElementChild)});const j=document.querySelector('.judge.localwait');if(j&&local.state==='ready')rerenderReview();else if(j)j.innerHTML=judgeWaitText()}
+function judgeWaitText(){return local.state==='loading'||local.state==='checking'?`<span class="spin"></span>The built-in judge is getting ready (${local.pct}%). Answers get judged as soon as it's ready.`:''}
+function initBrain(){const k=lsGet(LSK);if(typeof k==='string'&&k.length>8){sample=makeSample(k);claudeOK=true}else if(local.state==='ready'&&local.engine){sample=makeLocalSample();claudeOK=true}else{sample=null}}
+function judgeName(){return sample&&sample.local?'The built-in judge':'Claude'}
+function brainRow(){const on=sample&&!sample.local;return `<div class="setrow"><span class="lbl">Claude API key (optional, paid)<small>${on?'Connected. Claude judges answers, shares answers and writes new prompts.':'Not needed. Only if you ever want Claude itself to judge, using a paid Anthropic API key.'}</small></span><button class="btn sm ghost" data-a="brain">${on?'Manage':'Connect'}</button></div>`}
 function brainHTML(msg){const has=!!sample;return `<div class="overlay" id="brainov"><div class="modal dark" role="dialog" aria-modal="true" aria-label="Connect Claude"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="font-size:24px;margin:0">Connect Claude to this game</h3><button class="btn sm" data-a="brainclose">Close</button></div>
  <p class="muted" style="margin:10px 0">This lets the TV use Claude to judge answers properly, show what Claude would have said after each round, and keep writing new prompts. It needs an Anthropic API key: a pay-as-you-go account, separate from a Claude subscription.</p>
  <ol style="margin:0 0 12px;padding-left:22px;line-height:1.6"><li>On this computer, go to <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color:var(--sun)">console.anthropic.com</a> and sign up or sign in.</li><li>Under <b>Billing</b>, add a payment method or some credits. You can set a monthly spending limit there.</li><li>Under <b>API keys</b>, click <b>Create key</b> and copy it.</li><li>Paste it below and tap <b>Save and test</b>.</li></ol>
@@ -1186,6 +1280,7 @@ function brainHTML(msg){const has=!!sample;return `<div class="overlay" id="brai
  <p class="muted" style="font-size:14px;margin:12px 0 0">The key is saved only in this browser on this computer. It is never added to the website or GitHub, and phones never see it.</p></div></div>`}
 function start(){
  initBrain();
+ try{if(lsGet(LJ)==='1'&&!lsGet(LSK))setTimeout(()=>{if(role==='host')startLocal()},300)}catch(e){}
  render();
  const q=new URLSearchParams(location.search).get('room');
  if(q&&/^[A-Za-z]{4}$/.test(q)){role='phone';const c=q.toUpperCase();if(P.code!==c){P.code=c;P.name=null;savePhone()}openPhoneRoom();renderPhone()}

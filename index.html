@@ -184,6 +184,8 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:0;padding:12px;ba
 .badge.rep{background:#ffe7c2;color:#8a4a00}
 .card .pt{font-family:var(--disp);font-size:30px;line-height:1}
 .card .why{font-size:14px;color:#a52a20;font-weight:600}
+.askbtn{align-self:flex-start;font-size:13px;font-weight:800;color:var(--bg);background:#eef0ff;border-radius:99px;padding:6px 12px;min-height:32px}
+.askbtn:hover{background:#dfe3ff}
 .card .ov{font-size:12px;font-weight:800;color:#6168b8}
 .editbtn{position:absolute;top:10px;right:10px;font-size:13px;font-weight:800;color:#6168b8;padding:6px 10px;border-radius:9px;background:#eef0ff}
 .card input{width:100%;min-height:46px;border:2px solid var(--bg);border-radius:10px;padding:0 10px;font-weight:700;color:var(--pi)}
@@ -497,8 +499,10 @@ function sameAnswer(r,c,p,q){
 function roundScore(r,p){let t=0;for(let c=0;c<r.cats.length;c++)t+=grade(r,c,p).pts;return t}
 function totals(upto){const n=upto??S.rounds.length;return S.players.map((_,p)=>{let t=0;for(let k=0;k<n;k++)t+=roundScore(S.rounds[k],p);return t})}
 function revealed(){return S&&['summary','final'].includes(S.phase)}
-function shownTotals(){return revealed()||S.round<0?totals():totals(S.round)}
-function standings(){const tot=shownTotals();const r=cur();const rs=r&&revealed()?S.players.map((_,p)=>roundScore(r,p)):null;const list=named().map(x=>({...x,tot:tot[x.i],rs:rs?rs[x.i]:null}));list.sort((a,b)=>b.tot-a.tot||a.i-b.i);let rank=0,last=null;list.forEach((x,k)=>{if(x.tot!==last){rank=k+1;last=x.tot}x.rank=rank});return list}
+function seenScore(r,p){if(revealed())return roundScore(r,p);if(S.phase!=='review')return 0;const seen=S.view==='table'?r.cats.map((_,i)=>i):(S.seen||[]);let t=0;seen.forEach(c=>{if(c<r.cats.length)t+=grade(r,c,p).pts});return t}
+function shownTotals(){if(revealed()||S.round<0)return totals();const base=totals(S.round);const r=cur();if(!r||S.phase!=='review')return base;return base.map((t,p)=>t+seenScore(r,p))}
+let lastBoard={};
+function standings(){const tot=shownTotals();const r=cur();const rs=r&&(revealed()||S.phase==='review')?S.players.map((_,p)=>seenScore(r,p)):null;const list=named().map(x=>({...x,tot:tot[x.i],rs:rs?rs[x.i]:null}));list.sort((a,b)=>b.tot-a.tot||a.i-b.i);let rank=0,last=null;list.forEach((x,k)=>{if(x.tot!==last){rank=k+1;last=x.tot}x.rank=rank});return list}
 
 /* ---------------- round setup ---------------- */
 function pickLetter(){const pool=(S.settings.hard?ALL:STD).filter(l=>!S.usedLetters.includes(l));const src=pool.length?pool:(S.usedLetters=[],(S.settings.hard?ALL:STD));const L=src[Math.floor(Math.random()*src.length)];S.usedLetters.push(L);return L}
@@ -626,7 +630,7 @@ function autoHook(){
  if(ph==='roll'){if(rolling||!r){disarm();return}arm('go:'+S.round+':'+r.letter+':'+r.cats.join('|'),5,'Clock starts in {n}s','Start now',()=>{if(S.phase==='roll')startClock()});return}
  if(ph==='play'){if(!A.key.startsWith('end:'))disarm();return}
  if(ph==='review'){
-  if(S.view==='table'||editCell||(r.cjState==='busy'&&!(r.cjDone&&r.cjDone[S.rc]))){disarm();return}
+  if(S.view==='table'||editCell||(r.cjState==='busy'&&!(r.cjDone&&r.cjDone[S.rc]))||(r.cjAsk&&Object.keys(r.cjAsk).some(k=>k.startsWith(S.rc+'-')))){disarm();return}
   const pace=(S.settings.pace||10)*(r.mode==='paper'?2:1);const last=S.rc>=r.cats.length-1;
   if(last)arm('sum:'+S.round,pace,'Scores in {n}s','Show scores',()=>{if(S.phase==='review')act('tosum',{dataset:{}})});
   else arm('next:'+S.round+':'+S.rc,pace,'Next category in {n}s','Next',()=>{if(S.phase==='review')act('next',{dataset:{}})});
@@ -650,7 +654,7 @@ function pushHost(){
  if(!room||role!=='host'||!S)return;
  const r=cur();const ph=S.phase;
  const showCats=r&&['play','collect','review','summary','final'].includes(ph);
- const obj={app:'scat',role:'host',code:S.code,gid:S.gid||'',ep:r?r.ep||0:0,deck:themeKey(),live:S.settings.mode==='phones',phase:ph,round:S.round,rounds:S.settings.rounds,letter:showCats?r.letter:'',cats:showCats?r.cats.map(c=>c.slice(0,80)):[],remain:Math.ceil(remMs()/1000),paused:!S.timer.running,players:named().map(x=>x.name.slice(0,24)),scores:S.rounds.length?shownTotals():S.players.map(()=>0),rs:r&&revealed()?S.players.map((_,p)=>roundScore(r,p)):[],taken:[...connectedSet()].map(i=>named()[i].name)};
+ const obj={app:'scat',role:'host',code:S.code,gid:S.gid||'',ep:r?r.ep||0:0,deck:themeKey(),live:S.settings.mode==='phones',phase:ph,round:S.round,rounds:S.settings.rounds,letter:showCats?r.letter:'',cats:showCats?r.cats.map(c=>c.slice(0,80)):[],remain:Math.ceil(remMs()/1000),paused:!S.timer.running,players:named().map(x=>x.name.slice(0,24)),scores:S.rounds.length?shownTotals():S.players.map(()=>0),rs:r&&(revealed()||ph==='review')?S.players.map((_,p)=>seenScore(r,p)):[],taken:[...connectedSet()].map(i=>named()[i].name)};
  const js=JSON.stringify(obj);if(js===lastPush)return;lastPush=js;
  room.presence(obj).catch(()=>{});
 }
@@ -702,7 +706,7 @@ function render(){
 }
 function boardHTML(){
  const list=standings();const lead=list[0]&&list[0].tot>0?list[0].tot:null;
- return `<div class="board" aria-label="Scoreboard"><div class="board-in"><div class="board-ttl">Scoreboard<b>${(revealed()?S.round+1:S.round)>0?'After round '+(revealed()?S.round+1:S.round):'Standings'}</b></div>${list.map(x=>`<div class="score ${lead!==null&&x.tot===lead?'lead':''}" data-p="${x.i}"><span class="rk">${x.rank}</span><span class="av" style="background:${pColor(x.i)}"></span><span class="nm">${esc(x.name)}</span><span class="pts">${x.tot}</span>${x.rs!==null&&x.rs>0?`<span class="rd">+${x.rs}</span>`:''}</div>`).join('')}</div></div>`;
+ return `<div class="board" aria-label="Scoreboard"><div class="board-in"><div class="board-ttl">Scoreboard<b>${S.phase==='review'?'Live':(revealed()?S.round+1:S.round)>0?'After round '+(revealed()?S.round+1:S.round):'Standings'}</b></div>${list.map(x=>{const bump=lastBoard[x.i]!==undefined&&lastBoard[x.i]!==x.tot;lastBoard[x.i]=x.tot;return `<div class="score ${lead!==null&&x.tot===lead?'lead':''} ${bump?'bump':''}" data-p="${x.i}"><span class="rk">${x.rank}</span><span class="av" style="background:${pColor(x.i)}"></span><span class="nm">${esc(x.name)}</span><span class="pts">${x.tot}</span>${x.rs!==null&&x.rs>0?`<span class="rd">+${x.rs}</span>`:''}</div>`}).join('')}</div></div>`;
 }
 function refreshBoard(){const b=document.querySelector('.board');if(!b)return;const prev={};b.querySelectorAll('.score').forEach(e=>prev[e.dataset.p]=e.querySelector('.pts').textContent);const tmp=document.createElement('div');tmp.innerHTML=boardHTML();b.replaceWith(tmp.firstElementChild);document.querySelectorAll('.board .score').forEach(e=>{if(prev[e.dataset.p]!==undefined&&prev[e.dataset.p]!==e.querySelector('.pts').textContent)e.classList.add('bump')});pushHost()}
 
@@ -809,6 +813,7 @@ function judgeHTML(){
  if(!sample&&(local.state==='loading'||local.state==='checking'))return `<div class="judge localwait">${judgeWaitText()}</div>`;
  if(!sample)return `<div class="judge">${true?'No judge is on, so answers are only checked for letter, repeats and alliteration. Tap any answer that doesn\'t fit to reject it. '+(local.state==='loading'||local.state==='checking'?'':'<button class="btn sm" data-a="localon">Turn on the free built-in judge</button>')+'':'Answers are only checked for letter, repeats and alliteration. Tap any answer that doesn\'t fit to reject it.'}</div>`;
  const st=r.cjState;
+ if(!st&&!judgeAuto())return `<div class="judge">Auto-graded for letter, repeats and alliteration. Tap an answer to accept or reject it. If the group can't agree, tap <b>Ask judge</b> on that answer.${sample.local?'':' <button class="btn ghost sm" data-a="judge">Judge them all</button>'}</div>`;
  if(st==='busy')return `<div class="judge"><span class="spin"></span>${judgeName()} is checking answers${r.cjDone?' ('+Object.keys(r.cjDone).length+' of '+r.cats.length+' categories done)':''}…</div>`;
  if(st==='done')return `<div class="judge">${judgeName()} checked these answers. Tap any answer to overrule. <button class="btn ghost sm" data-a="judge">Check again</button></div>`;
  if(st==='error')return `<div class="judge">Claude couldn't check this round. Letter, repeat and alliteration checks still apply. <button class="btn ghost sm" data-a="judge">Try again</button></div>`;
@@ -817,11 +822,11 @@ function judgeHTML(){
 function cardsHTML(c){
  const r=cur();
  return `<div class="cards">${named().map(x=>{const p=x.i;const a=(r.ans[p]?.[c]||'').trim();const g=grade(r,c,p);const editing=editCell===c+'-'+p;
- const ov=r.ov[c+'-'+p];
+ const ov=r.ov[c+'-'+p];const asking=r.cjAsk&&r.cjAsk[c+'-'+p];const cjk=r.cj[c+'-'+p];
  let badge='',why='';
  if(g.tag==='blank')badge='<span class="badge">No answer</span>';
  else if(g.tag==='ok'&&r.cjState==='busy'&&!(r.cjDone&&r.cjDone[c])&&ov===undefined)badge='<span class="badge">Judging…</span>';
- else if(g.tag==='ok')badge=(r.mode==='phones'&&!r.cj[c+'-'+p]&&ov===undefined)?'<span class="badge" title="Claude has not checked this answer">Letter OK · not checked</span>':'<span class="badge ok">Counts</span>';
+ else if(g.tag==='ok')badge=(r.mode==='phones'&&!r.cj[c+'-'+p]&&ov===undefined&&!sample)?'<span class="badge" title="Claude has not checked this answer">Letter OK · not checked</span>':'<span class="badge ok">Counts</span>';
  else if(g.tag==='allit')badge='<span class="badge allit">Alliteration x2</span>';
  else if(g.tag==='rep'){badge='<span class="badge rep">Repeat</span>';why=`<div class="why" style="color:#8a4a00">Same as ${esc(named()[g.with]?.name||'another player')}</div>`}
  else if(g.tag==='bad'){const stretch=g.reason==='claude'&&g.cj&&g.cj.fit==='stretch';badge='<span class="badge '+(stretch?'rep':'bad')+'">'+(g.reason==='letter'?'Wrong letter':g.reason==='claude'?(stretch?'Stretch':'Doesn\'t fit'):g.reason==='junk'?'Looks made up':'Rejected')+'</span>';if(g.reason==='claude'&&g.cj&&g.cj.why)why=`<div class="why">${esc(g.cj.why)}${stretch?' · tap to allow':''}</div>`}
@@ -829,7 +834,7 @@ function cardsHTML(c){
  if((g.tag==='ok'||g.tag==='allit')&&cjx&&cjx.key&&norm(cjx.key)!==norm(a))why=`<div class="why" style="color:#0b6b3f">Read as “${esc(cjx.key)}”</div>`;
  return `<div class="card ${g.tag==='bad'?'bad':''}" ${editing||!a?'':`data-a="cyc" data-c="${c}" data-p="${p}" role="button" tabindex="0"`}><div class="who"><i style="background:${pColor(p)}"></i>${esc(x.name)}</div>
  ${editing?`<input id="edit" value="${esc(a)}" maxlength="60" placeholder="Type ${esc(x.name)}'s answer"><div style="display:flex;gap:8px"><button class="btn sm" data-a="saveedit">Save</button><button class="btn ghost sm" style="color:var(--pi)" data-a="canceledit">Cancel</button></div>`:
- `<div class="ans ${a?'':'none'}">${a?esc(a):'Nothing written'}</div>${why}<div class="foot">${badge}<span class="pt">${g.pts}</span></div>${ov!==undefined?`<div class="ov">${ov?'Accepted by the group':'Rejected by the group'}</div>`:''}<button class="editbtn" data-a="edit" data-c="${c}" data-p="${p}">${a?'Edit':'Add answer'}</button>`}</div>`}).join('')}</div>`;
+ `<div class="ans ${a?'':'none'}">${a?esc(a):'Nothing written'}</div>${why}<div class="foot">${asking?'<span class="badge"><span class="spin" style="display:inline-block;width:11px;height:11px;border-width:2px;vertical-align:-1px;border-color:#c9cdf5;border-top-color:var(--bg)"></span> Asking the judge…</span>':badge}<span class="pt">${g.pts}</span></div>${sample&&!asking&&g.tag!=='blank'&&!(g.tag==='bad'&&g.reason==='letter')&&!(cjk&&cjk.asked)&&(!cjk||ov!==undefined||!cjk.ok)?`<button class="askbtn" data-a="askj" data-c="${c}" data-p="${p}">${cjk?'Ask the judge again':'Ask judge'}</button>`:''}${ov!==undefined?`<div class="ov">${ov?'Accepted by the group':'Rejected by the group'}</div>`:''}<button class="editbtn" data-a="edit" data-c="${c}" data-p="${p}">${a?'Edit':'Add answer'}</button>`}</div>`}).join('')}</div>`;
 }
 function tableHTML(){
  const r=cur();
@@ -876,13 +881,7 @@ async function runJudgeLocal(){
  }
  r.cjState='done';claudeOK=true;save();sfx.ding();rerenderReview();
 }
-async function runJudge(){
- const r=cur();if(!sample||!r||r.cjState==='busy')return;
- if(sample.local)return runJudgeLocal();
- const items=[];r.cats.forEach((cat,c)=>S.players.forEach((_,p)=>{const a=(r.ans[p]?.[c]||'').trim();if(a)items.push({id:c+'-'+p,category:cat,answer:a})}));
- if(!items.length){r.cjState='done';rerenderReview();return}
- r.cjState='busy';rerenderReview();
- const prompt=`You are the judge for a party game of Scattergories. The round's letter is "${r.letter}". You are a sharp, strict, fair referee: your job is to catch answers that don't really fit, not to wave things through.
+function claudeJudgePrompt(r,items){return `You are the judge for a party game of Scattergories. The round's letter is "${r.letter}". You are a sharp, strict, fair referee: your job is to catch answers that don't really fit, not to wave things through.
 
 For each item, give a verdict on whether the answer fits its prompt:
 - "yes": it clearly, typically and obviously belongs. Most people would agree instantly, with no explanation needed.
@@ -915,7 +914,54 @@ Reply with JSON only, in exactly this shape:
 "why" is a short, friendly reason (max 8 words) whenever fit is "stretch" or "no".
 
 Items:
-${JSON.stringify(items)}`;
+${JSON.stringify(items)}`;}
+function tinyJudgePrompt(cat,ans){return `You judge Scattergories answers. Category: "${cat}". Answer: "${String(ans).replace(/[\r\n"]+/g,' ')}".\nSay yes if it is clearly a normal, typical example of the category, stretch if it only fits in an unusual situation, no if it does not fit. Ignore spelling mistakes.\nExamples: parade / Balloons = yes. parade / Easter eggs = stretch. junk drawer / Elephant = no. excuses for being late / Traffic = yes.\nReply with one word (yes, stretch or no), then a dash and a reason of at most 6 words.`}
+function applyVerdict(r,k,v){r.cj[k]={ok:v.fit==='yes',fit:v.fit,why:String(v.why||'').replace(/[\u0000-\u001f]/g,'').slice(0,70),key:String(v.key||'').slice(0,60),asked:true};delete r.ov[k];sfx.ding()}
+function parseTiny(text){const m=String(text).match(/\b(yes|stretch|no)\b\s*[-–—:,.]*\s*(.*)/i);return m?{fit:m[1].toLowerCase(),why:m[2].split(/\r?\n/)[0].trim(),key:''}:null}
+let bgRunning=false;
+function bgItems(r){const out=[];const n=r.cats.length;const start=Math.min(S.rc||0,n-1);for(let t=0;t<n;t++){const c=(start+t)%n;S.players.forEach((_,p)=>{const k=c+'-'+p;const a=(r.ans[p]?.[c]||'').trim();if(a&&firstLetter(a)===r.letter&&!r.cjBg[k]&&!(r.cj[k]&&r.cj[k].asked))out.push({c,p,k,a})})}return out}
+async function bgLoop(){
+ if(bgRunning||!sample||!sample.local)return;const r=cur();if(!r)return;const rid=S.round;const eng=sample;bgRunning=true;
+ try{while(S.round===rid&&sample===eng&&['collect','review','summary'].includes(S.phase)){
+  r.cjBg=r.cjBg||{};r.cjWant=r.cjWant||{};r.picks=r.picks||{state:'local',data:[],busy:{},shown:false};r.picks.data=r.picks.data||[];r.picks.want=r.picks.want||{};
+  const items=bgItems(r);const want=items.find(x=>r.cjWant[x.k]);
+  const pickWant=Object.keys(r.picks.want).map(Number).find(c=>!r.picks.data[c]);
+  let job=want?{t:'v',...want}:pickWant!==undefined?{t:'p',c:pickWant}:items.length?{t:'v',...items[0]}:null;
+  if(!job){const c=r.cats.findIndex((_,c)=>!r.picks.data[c]);if(c>=0)job={t:'p',c}}
+  if(!job)break;
+  if(job.t==='v'){let v=null;try{const {text}=await sample(tinyJudgePrompt(r.cats[job.c],job.a),{max:16});v=parseTiny(text)}catch(e){}
+   if(S.round!==rid)break;r.cjBg[job.k]=v||{fit:'yes',why:'',key:'',unsure:true};
+   if(r.cjWant[job.k]){delete r.cjWant[job.k];if(r.cjAsk)delete r.cjAsk[job.k];if(v)applyVerdict(r,job.k,v);save();rerenderReview();rearm();pushHost()}}
+  else{r.picks.busy=r.picks.busy||{};r.picks.busy[job.c]=true;
+   try{const {text}=await sample(`List 8 good answers for the Scattergories category "${r.cats[job.c]}" where the first word starts with the letter ${r.letter}. Every answer must clearly and typically fit the category. Use real, well-known things. One answer per line, no numbers, no explanations.`,{max:90});
+    const seen=new Set();if(S.round===rid)r.picks.data[job.c]=String(text).split(/\r?\n/).map(x=>x.replace(/^[\s\-*•\d.)]+/,'').replace(/\*\*/g,'').trim()).filter(x=>x&&x.length<=40&&firstLetter(x)===r.letter&&!seen.has(norm(x))&&seen.add(norm(x))).slice(0,4)}catch(e){if(S.round===rid)r.picks.data[job.c]=[]}
+   delete r.picks.busy[job.c];if(r.picks.want[job.c]){delete r.picks.want[job.c];rerenderSum();rearm()}}
+  save();
+ }}finally{bgRunning=false}
+}
+async function bgClaude(){ // Claude (not built-in): grade everything quietly in one call, reveal only when asked
+ const r=cur();if(!sample||sample.local||!r||r.cjBgState)return;const items=[];r.cats.forEach((cat,c)=>S.players.forEach((_,p)=>{const a=(r.ans[p]?.[c]||'').trim();if(a&&firstLetter(a)===r.letter)items.push({id:c+'-'+p,category:cat,answer:a})}));if(!items.length)return;
+ r.cjBgState='busy';r.cjBg=r.cjBg||{};
+ try{const out=await sample.json(claudeJudgePrompt(r,items),{modelTier:'complex'});(out&&out.results||[]).forEach(x=>{if(!x)return;const fit=['yes','stretch','no'].includes(x.fit)?x.fit:(x.ok===false?'no':'yes');r.cjBg[String(x.id)]={fit,why:String(x.why||''),key:String(x.key||'')}});r.cjBgState='done'}catch(e){r.cjBgState=''}
+ r.cjWant=r.cjWant||{};Object.keys(r.cjWant).forEach(k=>{if(r.cjBg[k]){applyVerdict(r,k,r.cjBg[k]);delete r.cjWant[k];if(r.cjAsk)delete r.cjAsk[k]}});save();rerenderReview();
+}
+function bgStart(){const r=cur();if(!r||r.mode!=='phones'||!sample||judgeAuto())return;if(sample.local)bgLoop();else bgClaude()}
+async function askOne(c,p){
+ const r=cur();if(!sample||!r)return;const k=c+'-'+p;const a=(r.ans[p]?.[c]||'').trim();if(!a)return;r.cjAsk=r.cjAsk||{};r.cjBg=r.cjBg||{};r.cjWant=r.cjWant||{};if(r.cjAsk[k])return;
+ if(r.cjBg[k]&&!r.cjBg[k].unsure){applyVerdict(r,k,r.cjBg[k]);save();rerenderReview();rearm();pushHost();return}
+ r.cjAsk[k]=true;r.cjWant[k]=true;delete r.cjBg[k];rerenderReview();
+ if(sample.local){bgLoop();return}
+ if(r.cjBgState==='busy')return; // the quiet batch will answer it
+ try{const out=await sample.json(claudeJudgePrompt(r,[{id:k,category:r.cats[c],answer:a}]),{modelTier:'default'});const x=(out&&out.results||[])[0];if(x){const fit=['yes','stretch','no'].includes(x.fit)?x.fit:(x.ok===false?'no':'yes');applyVerdict(r,k,{fit,why:String(x.why||''),key:String(x.key||'')})}}catch(e){}
+ delete r.cjAsk[k];delete r.cjWant[k];save();rerenderReview();rearm();pushHost();
+}
+async function runJudge(){
+ const r=cur();if(!sample||!r||r.cjState==='busy')return;
+ if(sample.local)return runJudgeLocal();
+ const items=[];r.cats.forEach((cat,c)=>S.players.forEach((_,p)=>{const a=(r.ans[p]?.[c]||'').trim();if(a)items.push({id:c+'-'+p,category:cat,answer:a})}));
+ if(!items.length){r.cjState='done';rerenderReview();return}
+ r.cjState='busy';rerenderReview();
+ const prompt=claudeJudgePrompt(r,items);
  try{
   const out=await sample.json(prompt,{modelTier:'complex'});
   const res=Array.isArray(out?.results)?out.results:Array.isArray(out)?out:[];
@@ -924,6 +970,14 @@ ${JSON.stringify(items)}`;
   r.cjState='done';claudeOK=true;sfx.ding();
  }catch(e){r.cjState=e&&e.code==='not_granted'?'':'error';if(e&&e.code==='not_granted'){sample=null}}
  save();rerenderReview();
+}
+async function genPickOne(c){
+ const r=cur();if(!sample||!sample.local||!r)return;r.picks=r.picks||{state:'local',data:[],busy:{},shown:false};r.picks.reveal=r.picks.reveal||{};r.picks.want=r.picks.want||{};r.picks.reveal[c]=true;r.picks.shown=true;if(r.picks.data&&r.picks.data[c]){save();rerenderSum();rearm();return}r.picks.want[c]=true;rerenderSum();bgLoop();return;const rid=S.round;
+ r.picks=r.picks||{state:'local',data:[],busy:{},shown:false};r.picks.data=r.picks.data||[];r.picks.busy=r.picks.busy||{};
+ if(r.picks.data[c]||r.picks.busy[c])return;r.picks.busy[c]=true;r.picks.shown=true;rerenderSum();
+ try{const {text}=await sample(`List 8 good answers for the Scattergories category "${r.cats[c]}" where the first word starts with the letter ${r.letter}. Every answer must clearly and typically fit the category. Use real, well-known things. One answer per line, no numbers, no explanations.`,{max:90});
+  const seen=new Set();if(S.round===rid)r.picks.data[c]=String(text).split(/\r?\n/).map(x=>x.replace(/^[\s\-*•\d.)]+/,'').replace(/\*\*/g,'').trim()).filter(x=>x&&x.length<=40&&firstLetter(x)===r.letter&&!seen.has(norm(x))&&seen.add(norm(x))).slice(0,4)}catch(e){if(S.round===rid)r.picks.data[c]=[]}
+ delete r.picks.busy[c];save();rerenderSum();rearm();
 }
 async function genPicksLocal(){
  const r=cur();const rid=S.round;r.picks.data=r.cats.map(()=>[]);
@@ -965,6 +1019,8 @@ ${JSON.stringify(r.cats)}`;
 function rerenderSum(){if(role==='host'&&S&&S.phase==='summary'){const y=window.scrollY;render();window.scrollTo(0,y)}}
 function picksHTML(){
  const r=cur();if(!r)return '';
+ if(sample&&sample.local){const pk=r.picks||{};const rv=pk.reveal||{};const data=r.cats.map((_,c)=>rv[c]?(pk.data||[])[c]:undefined),busy={};r.cats.forEach((_,c)=>{if(rv[c]&&!data[c])busy[c]=true});const left=r.cats.some((_,c)=>!rv[c]);
+  return `<div class="panel" style="background:transparent;box-shadow:none;padding:0"><div class="pickhead"><h2>Top answers for ${esc(r.letter)}</h2>${left?'<button class="btn ghost" data-a="pickall">Show all</button>':''}</div><div class="picks" style="margin-top:12px">${r.cats.map((cat,c)=>`<div class="pick"><h4>${c+1}. ${esc(cat)}</h4>${data[c]?`<ol>${data[c].map(a=>{const who=r.mode==='paper'?[]:named().filter(x=>{const y=(r.ans[x.i]?.[c]||'').trim();return y&&(norm(y)===norm(a)||fuzzy(norm(y),norm(a)))});return `<li>${esc(a)}${who.map(x=>`<span class="m" style="background:${pColor(x.i)}" title="${esc(x.name)} got this"></span>`).join('')}</li>`}).join('')||'<li style="color:#a4a8cf">No good answers found</li>'}</ol>`:busy[c]?'<div class="judge" style="color:#5c6196"><span class="spin" style="border-color:#d5d9fb;border-top-color:var(--bg)"></span>Thinking…</div>':`<button class="askbtn" data-a="pick1" data-c="${c}">Show answers</button>`}</div>`).join('')}</div><p class="muted" style="font-size:14px;margin:8px 0 0">The built-in judge comes up with these one category at a time, so tap the ones you're curious about.</p></div>`}
  if(!sample)return `<div class="panel" style="display:grid;gap:10px"><div class="pickhead"><h2>Top answers for ${esc(r.letter)}</h2>${local.state==='loading'||local.state==='checking'?'':'<button class="btn" data-a="localon">Turn on the free built-in judge</button>'}</div><p class="muted" style="margin:0">${local.state==='loading'||local.state==='checking'?esc('The built-in judge is getting ready ('+local.pct+'%). Top answers will show here once it is ready.'):'Turn on the free built-in judge (it runs on this laptop) to get 3 to 4 top answers for every category after each round, plus real judging.'}</p></div>`;const pk=r.picks||{};
  const head=(btn)=>`<div class="pickhead"><h2>${sample&&sample.local?'Top answers':'What Claude would have said'} for ${esc(r.letter)}</h2>${btn||''}</div>`;
  if(pk.shown&&(pk.state==='ready'||(pk.state==='busy'&&sample&&sample.local&&pk.data))&&pk.data){
@@ -973,7 +1029,8 @@ function picksHTML(){
  if(pk.state==='error')return head(`<button class="btn ghost" data-a="picks">Try again</button>`);
  return head(`<button class="btn" data-a="picks">${sample&&sample.local?'See the top answers':'See what Claude would have said'}</button>`);
 }
-function autoJudge(){const r=cur();if(r&&r.mode==='phones'&&S.settings.claude&&sample&&claudeOK&&!r.cjState)runJudge();if(r&&sample&&claudeOK&&!(r.picks&&r.picks.state))genPicks(false)}
+function judgeAuto(){if(!sample)return false;if(typeof S.settings.autoJudge==='boolean')return S.settings.autoJudge;return !sample.local}
+function autoJudge(){const r=cur();if(r&&r.mode==='phones'&&S.settings.claude&&sample&&claudeOK&&!r.cjState&&judgeAuto())runJudge();bgStart();if(r&&sample&&!sample.local&&claudeOK&&!(r.picks&&r.picks.state))genPicks(false)}
 function rerenderReview(){if(role==='host'&&S.phase==='review'){const y=window.scrollY;render();window.scrollTo(0,y)}}
 
 /* ---------------- summary / final ---------------- */
@@ -1028,14 +1085,14 @@ function settingsHTML(){
  <div class="setrow"><span class="lbl">Scoring pace<small>Seconds per category on autopilot</small></span>${seg('pace',[6,10,15,20].map(v=>[v,v+'s']),st.pace||10)}</div>
  <div class="setrow"><span class="lbl">Alliteration scores double</span><button class="tog ${st.allit?'on':''}" data-a="tog" data-k="allit" aria-label="Alliteration double points"></button></div>
  <div class="setrow"><span class="lbl">Include hard letters<small>Q, U, V, Y and Z, from the next roll</small></span><button class="tog ${st.hard?'on':''}" data-a="tog" data-k="hard" aria-label="Hard letters"></button></div>
- ${phones&&sample?`<div class="setrow"><span class="lbl">Claude checks answers</span><button class="tog ${st.claude?'on':''}" data-a="tog" data-k="claude" aria-label="Claude judge"></button></div>`:''}
+ ${phones&&sample?`<div class="setrow"><span class="lbl">Judge every answer automatically<small>${sample.local?'Slow with the built-in judge. When off, tap Ask judge on any answer the group argues about.':'When off, tap Ask judge on any answer the group argues about.'}</small></span><button class="tog ${judgeAuto()?'on':''}" data-a="autojtog" aria-label="Judge automatically"></button></div>`:''}
  <div class="setrow"><span class="lbl">Sound</span><button class="tog ${!S0.muted?'on':''}" data-a="mutetog" aria-label="Sound"></button></div>
  </div></div>`;
 }
 function openSettings(){disarm();setOpen=true;layer.innerHTML=settingsHTML()}
 let setOpen=false,brainOpen=false;
 function closeSettings(){setOpen=false;hideOverlay();if(S.phase==='play')updateTimer();const y=window.scrollY;render();window.scrollTo(0,y);pushHost()}
-function replayRound(){const r=cur();if(!r)return;r.ep=(r.ep||0)+1;r.done=[];r.cj={};r.cjState='';r.ov={};if(r.picks)r.picks={state:'',data:null,shown:false};
+function replayRound(){const r=cur();if(!r)return;r.ep=(r.ep||0)+1;r.done=[];r.cj={};r.cjState='';r.cjBg={};r.cjBgState='';r.cjWant={};r.cjAsk={};r.ov={};if(r.picks)r.picks={state:'',data:null,shown:false};
  S.rc=0;S.seen=[0];S.view='one';editCell=null;S.phase='play';S.timer={running:true,endsAt:Date.now()+S.settings.time*1000,remain:0};heldKey='';disarm();
  setOpen=false;hideOverlay();save();sfx.go();render();lastPush='';pushHost()}
 function startHost(resume){
@@ -1082,10 +1139,14 @@ function act(a,el){
  case 'canceledit':editCell=null;rerenderReview();return;
  case 'saveedit':saveEdit();return;
  case 'judge':runJudge();return;
+ case 'autojtog':S.settings.autoJudge=!judgeAuto();el.classList.toggle('on',S.settings.autoJudge);save();if(S.settings.autoJudge&&S.phase==='review'){const r=cur();if(r&&!r.cjState)runJudge()}return;
+ case 'pick1':genPickOne(+d.c);return;
+ case 'pickall':{const r=cur();r.cats.forEach((_,c)=>genPickOne(c));return}
+ case 'askj':disarm();askOne(+d.c,+d.p);return;
  case 'pp':{const r=cur();r.paper[d.c+'-'+d.p]=+d.v;sfx.click();save();rerenderReview();rearm();return}
  case 'allone':{const r=cur();S.players.forEach((_,p)=>r.paper[d.c+'-'+p]=1);save();rerenderReview();rearm();return}
  case 'allzero':{const r=cur();S.players.forEach((_,p)=>r.paper[d.c+'-'+p]=0);save();rerenderReview();rearm();return}
- case 'tosum':S.phase='summary';editCell=null;barsDone=false;save();sfx.fan();render();pushHost();{const r=cur();if(sample&&claudeOK&&!(r.picks&&r.picks.state))genPicks(false)}return;
+ case 'tosum':setTimeout(()=>{if(sample&&sample.local)bgLoop()},50);S.phase='summary';editCell=null;barsDone=false;save();sfx.fan();render();pushHost();{const r=cur();if(sample&&!sample.local&&claudeOK&&!(r.picks&&r.picks.state))genPicks(false)}return;
  case 'picks':genPicks(true);return;
  case 'backrev':S.phase='review';save();render();pushHost();return;
  case 'nextround':warmClaude();return startRound();
@@ -1120,11 +1181,11 @@ function act(a,el){
  case 'pretry':openPhoneRoom();renderPhone();return;
  }
 }
-function saveEdit(){const i=$('#edit');if(!i||!editCell)return;const [c,p]=editCell.split('-').map(Number);const r=cur();r.ans[p][c]=i.value.trim().slice(0,60);delete r.ov[editCell];delete r.cj[editCell];editCell=null;save();rerenderReview()}
+function saveEdit(){const i=$('#edit');if(!i||!editCell)return;const [c,p]=editCell.split('-').map(Number);const r=cur();r.ans[p][c]=i.value.trim().slice(0,60);delete r.ov[editCell];delete r.cj[editCell];if(r.cjBg)delete r.cjBg[editCell];editCell=null;save();rerenderReview()}
 
 /* events */
 document.addEventListener('click',e=>{if(setOpen&&e.target&&e.target.id==='setov'){closeSettings();return}const el=e.target.closest('[data-a]');if(el&&!el.disabled){if(el.dataset.a==='cyc'&&e.target.closest('.editbtn'))return;act(el.dataset.a,el);return}
- const sb=e.target.closest('.seg[data-k] button');if(sb&&role==='host'){const k=sb.parentElement.dataset.k;const v=sb.dataset.v;if(k==='view'){S.view=v;save();rerenderReview();return}if(k==='decks'){const cur=deckKeys();const nx=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];if(!nx.length){sfx.click();return}S.settings.decks=nx;save();if(S.phase==='setup')renderSetup();else if(setOpen)layer.innerHTML=settingsHTML();sfx.click();pushHost();return}
+ const sb=e.target.closest('.seg[data-k] button');if(sb&&role==='host'){const k=sb.parentElement.dataset.k;const v=sb.dataset.v;if(k==='view'){S.view=v;if(v==='table'){const r=cur();S.seen=r.cats.map((_,i)=>i)}save();rerenderReview();pushHost();return}if(k==='decks'){const cur=deckKeys();const nx=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];if(!nx.length){sfx.click();return}S.settings.decks=nx;save();if(S.phase==='setup')renderSetup();else if(setOpen)layer.innerHTML=settingsHTML();sfx.click();pushHost();return}
  S.settings[k]=isNaN(+v)?v:+v;save();if(k==='time'&&S.phase==='roll'){S.timer.remain=S.settings.time*1000}sb.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===sb));ac();sfx.click()}});
 document.addEventListener('input',e=>{const t=e.target;
  if(role==='host'&&S&&S.phase==='setup'){if(t.id&&t.id.startsWith('pn')){S.players[+t.dataset.i].name=t.value.slice(0,20);save();checkStart();clearTimeout(pushT);pushT=setTimeout(pushHost,400)}else if(t.id==='custom'){S.settings.custom=t.value.slice(0,6000);save()}}
@@ -1262,7 +1323,7 @@ function localRow(){
  else if(st==='checking')msg='Checking whether this laptop can run it…';
  else if(st==='unsupported')msg='This browser can\'t run the built-in judge. Open the game in Chrome or Edge on a recent laptop. Until then, the group votes.';
  else if(st==='loading')msg=`${local.pct<100?'Getting the judge ready':'Starting the judge'}… ${local.pct}%${local.pct<5?' (the first time takes a few minutes)':''}`;
- else if(st==='ready')msg='On. Judging every answer and sharing top answers after each round.';
+ else if(st==='ready')msg='On. Tap Ask judge on any answer the group argues about, and tap Show answers after each round for top answers.';
  else {msg='Couldn\'t start the judge. '+esc(local.msg||'');btn='<button class="btn sm" data-a="localon">Try again</button>'}
  const bar=st==='loading'?`<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden"><div style="height:100%;width:${local.pct}%;background:var(--mint)"></div></div>`:'';
  return `<div class="setrow localrow"><span class="lbl">Built-in judge (free)<small>${msg}</small>${bar}</span>${btn}</div>`}

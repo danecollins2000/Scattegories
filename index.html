@@ -492,7 +492,9 @@ function sameAnswer(r,c,p,q){
 }
 function roundScore(r,p){let t=0;for(let c=0;c<r.cats.length;c++)t+=grade(r,c,p).pts;return t}
 function totals(upto){const n=upto??S.rounds.length;return S.players.map((_,p)=>{let t=0;for(let k=0;k<n;k++)t+=roundScore(S.rounds[k],p);return t})}
-function standings(){const tot=totals();const r=cur();const rs=r&&['review','summary','final'].includes(S.phase)?S.players.map((_,p)=>roundScore(r,p)):null;const list=named().map(x=>({...x,tot:tot[x.i],rs:rs?rs[x.i]:null}));list.sort((a,b)=>b.tot-a.tot||a.i-b.i);let rank=0,last=null;list.forEach((x,k)=>{if(x.tot!==last){rank=k+1;last=x.tot}x.rank=rank});return list}
+function revealed(){return S&&['summary','final'].includes(S.phase)}
+function shownTotals(){return revealed()||S.round<0?totals():totals(S.round)}
+function standings(){const tot=shownTotals();const r=cur();const rs=r&&revealed()?S.players.map((_,p)=>roundScore(r,p)):null;const list=named().map(x=>({...x,tot:tot[x.i],rs:rs?rs[x.i]:null}));list.sort((a,b)=>b.tot-a.tot||a.i-b.i);let rank=0,last=null;list.forEach((x,k)=>{if(x.tot!==last){rank=k+1;last=x.tot}x.rank=rank});return list}
 
 /* ---------------- round setup ---------------- */
 function pickLetter(){const pool=(S.settings.hard?ALL:STD).filter(l=>!S.usedLetters.includes(l));const src=pool.length?pool:(S.usedLetters=[],(S.settings.hard?ALL:STD));const L=src[Math.floor(Math.random()*src.length)];S.usedLetters.push(L);return L}
@@ -641,7 +643,7 @@ function pushHost(){
  if(!room||role!=='host'||!S)return;
  const r=cur();const ph=S.phase;
  const showCats=r&&['play','collect','review','summary','final'].includes(ph);
- const obj={app:'scat',role:'host',code:S.code,deck:themeKey(),live:S.settings.mode==='phones',phase:ph,round:S.round,rounds:S.settings.rounds,letter:showCats?r.letter:'',cats:showCats?r.cats.map(c=>c.slice(0,80)):[],remain:Math.ceil(remMs()/1000),paused:!S.timer.running,players:named().map(x=>x.name.slice(0,24)),scores:S.rounds.length?totals():S.players.map(()=>0),rs:r&&['review','summary','final'].includes(ph)?S.players.map((_,p)=>roundScore(r,p)):[],taken:[...connectedSet()].map(i=>named()[i].name)};
+ const obj={app:'scat',role:'host',code:S.code,deck:themeKey(),live:S.settings.mode==='phones',phase:ph,round:S.round,rounds:S.settings.rounds,letter:showCats?r.letter:'',cats:showCats?r.cats.map(c=>c.slice(0,80)):[],remain:Math.ceil(remMs()/1000),paused:!S.timer.running,players:named().map(x=>x.name.slice(0,24)),scores:S.rounds.length?shownTotals():S.players.map(()=>0),rs:r&&revealed()?S.players.map((_,p)=>roundScore(r,p)):[],taken:[...connectedSet()].map(i=>named()[i].name)};
  const js=JSON.stringify(obj);if(js===lastPush)return;lastPush=js;
  room.presence(obj).catch(()=>{});
 }
@@ -693,7 +695,7 @@ function render(){
 }
 function boardHTML(){
  const list=standings();const lead=list[0]&&list[0].tot>0?list[0].tot:null;
- return `<div class="board" aria-label="Scoreboard"><div class="board-in"><div class="board-ttl">Scoreboard<b>${S.phase==='review'?'Live':(S.phase==='summary'?S.round+1:S.round)>0?'After round '+(S.phase==='summary'?S.round+1:S.round):'Standings'}</b></div>${list.map(x=>`<div class="score ${lead!==null&&x.tot===lead?'lead':''}" data-p="${x.i}"><span class="rk">${x.rank}</span><span class="av" style="background:${pColor(x.i)}"></span><span class="nm">${esc(x.name)}</span><span class="pts">${x.tot}</span>${x.rs!==null&&x.rs>0?`<span class="rd">+${x.rs}</span>`:''}</div>`).join('')}</div></div>`;
+ return `<div class="board" aria-label="Scoreboard"><div class="board-in"><div class="board-ttl">Scoreboard<b>${(revealed()?S.round+1:S.round)>0?'After round '+(revealed()?S.round+1:S.round):'Standings'}</b></div>${list.map(x=>`<div class="score ${lead!==null&&x.tot===lead?'lead':''}" data-p="${x.i}"><span class="rk">${x.rank}</span><span class="av" style="background:${pColor(x.i)}"></span><span class="nm">${esc(x.name)}</span><span class="pts">${x.tot}</span>${x.rs!==null&&x.rs>0?`<span class="rd">+${x.rs}</span>`:''}</div>`).join('')}</div></div>`;
 }
 function refreshBoard(){const b=document.querySelector('.board');if(!b)return;const prev={};b.querySelectorAll('.score').forEach(e=>prev[e.dataset.p]=e.querySelector('.pts').textContent);const tmp=document.createElement('div');tmp.innerHTML=boardHTML();b.replaceWith(tmp.firstElementChild);document.querySelectorAll('.board .score').forEach(e=>{if(prev[e.dataset.p]!==undefined&&prev[e.dataset.p]!==e.querySelector('.pts').textContent)e.classList.add('bump')});pushHost()}
 
@@ -1077,7 +1079,7 @@ function phoneCues(h){const k=h.phase+':'+h.round;if(k!==lastHP){if(h.phase==='p
  document.body.classList.toggle('adult',h.deck==='adult'||h.deck==='mix');document.body.classList.toggle('sports',h.deck==='sports')}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(role==='host'||(role==='phone'&&P.name))keepAwake();try{room&&room.poke&&room.poke()}catch(e){}});
 function ordinal(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
-function markField(inp,i){const L=(myHost()?.presence.letter||'').toUpperCase();const v=inp.value.trim();inp.classList.toggle('good',!!v&&firstLetter(v)===L);inp.classList.toggle('off',!!v&&!!L&&firstLetter(v)!==L)}
+function markField(inp,i){inp.classList.remove('good','off')} // no hints while typing: grading happens after the round
 function updatePhoneClock(H){const el=$('#pclock');if(!el||!H)return;const h=H.presence;const key=H.updatedAt+':'+h.remain;if(hostBase.key!==key){hostBase={key,at:Date.now(),remain:Number(h.remain)||0}}
  let s=hostBase.remain;if(!h.paused&&h.phase==='play')s=Math.max(0,hostBase.remain-(Date.now()-hostBase.at)/1000);
  el.textContent=h.phase==='collect'?'0:00':(h.paused?'Paused':fmt(s*1000));el.classList.toggle('low',s<=10&&h.phase==='play')}

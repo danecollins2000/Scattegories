@@ -12,3 +12,8 @@ The two files share the same game code. The differences:
 Make each change in both, test it, then publish both.
 - The website also has a free **built-in judge** (website only): WebLLM (`@mlc-ai/web-llm@0.2.89`) running Qwen2.5-3B (fallback 1.5B) on the TV laptop's GPU. `makeLocalSample()` gives it the same `sample` interface with `sample.local=true`; judging and top answers run one category at a time (`runJudgeLocal`, `genPicksLocal`), and it doesn't write new prompts. It turns itself back on at load once enabled (`scat-localjudge-v1`). The artifact doesn't need it, because Claude judges there.
 
+
+## Football deck
+- Data lives in `tools/football/` (`data.py` facts, `build.py` builds `fb.json` + prompt list, `engine.js` matcher). Run `python3 build.py`, then paste `fb.json` into `const FB=` and `prompts.json` into `const SPORTS=` in BOTH files.
+- Keyed prompts (`FB.keys`) are graded from the data: Verified / Doesn't fit (with reason) / Not on my list. `a:1` means the list is complete (the data overrides Claude); `pos` rejects players at the wrong position.
+- A keyed prompt only shows when the round's letter has at least 2 valid answers (`fbCount`).

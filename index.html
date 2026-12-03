@@ -857,7 +857,7 @@ function reviewHTML(){
 function judgeHTML(){
  const r=cur();if(!S.settings.claude&&sample)return '';
  if(!sample&&(local.state==='loading'||local.state==='checking'))return `<div class="judge localwait">${judgeWaitText()}</div>`;
- if(!sample)return `<div class="judge">${true?(local.state==='unsupported'?'The built-in judge needs Chrome or Edge on this laptop. Until then, answers are checked for letter, repeats and alliteration, and the group votes on the rest.':local.state==='off'?'The built-in judge is starting up…':'The built-in judge is paused. Answers are checked for letter, repeats and alliteration. '+(local.state==='paused'||local.state==='error'?'<button class="btn sm" data-a="localon">Restart the judge</button>':'')):'Answers are only checked for letter, repeats and alliteration. Tap any answer that doesn\'t fit to reject it.'}</div>`;
+ if(!sample)return `<div class="judge">${true?(local.state==='unsupported'?'The built-in judge needs Chrome or Edge on this laptop. Until then, answers are checked for letter, repeats and alliteration, and the group votes on the rest.':local.state==='off'?'The built-in judge is starting up…':local.state==='slow'?'The built-in judge is too slow on this laptop, so answers are checked for letter, repeats, alliteration and my answer lists. The group votes on the rest.':'The built-in judge is paused. Answers are checked for letter, repeats and alliteration. '+(local.state==='paused'||local.state==='error'?'<button class="btn sm" data-a="localon">Restart the judge</button>':'')):'Answers are only checked for letter, repeats and alliteration. Tap any answer that doesn\'t fit to reject it.'}</div>`;
  const st=r.cjState;
  if(!st&&!judgeAuto())return `<div class="judge">Auto-graded for letter, repeats and alliteration. Tap an answer to accept or reject it. If the group can't agree, tap <b>Ask judge</b> on that answer.${sample.local?'':' <button class="btn ghost sm" data-a="judge">Judge them all</button>'}</div>`;
  if(st==='busy')return `<div class="judge"><span class="spin"></span>${judgeName()} is checking answers${r.cjDone?' ('+Object.keys(r.cjDone).length+' of '+r.cats.length+' categories done)':''}…</div>`;
@@ -979,7 +979,7 @@ async function bgLoop(){
   let job=want?{t:'v',...want}:pickWant!==undefined?{t:'p',c:pickWant}:items.length?{t:'v',...items[0]}:null;
   if(!job){const c=r.cats.findIndex((cat,c)=>!r.picks.data[c]&&!hasPicks(cat,r.letter));if(c>=0)job={t:'p',c}}
   if(!job){if(S.phase==='play'||bgItems(r,true).length){await new Promise(ok=>setTimeout(ok,1500));continue}break}
-  if(job.t==='v'){let v=null;try{const {text}=await sample(tinyJudgePrompt(r.cats[job.c],job.a),{max:16,urgent:!!r.cjWant[job.k]});v=parseTiny(text)}catch(e){}
+  if(job.t==='v'){let v=null;try{const {text}=await sample(tinyJudgePrompt(r.cats[job.c],job.a),{max:10,urgent:!!r.cjWant[job.k]});v=parseTiny(text)}catch(e){}
    if(S.round!==rid)break;if(((r.ans[job.p]||[])[job.c]||'').trim()!==job.a)continue;r.cjBg[job.k]=Object.assign(v||{fit:'yes',why:'',key:'',unsure:true},{a:job.a});
    if(r.cjWant[job.k]){delete r.cjWant[job.k];if(r.cjAsk)delete r.cjAsk[job.k];if(v)applyVerdict(r,job.k,v);save();rerenderReview();rearm();pushHost()}}
   else{r.picks.busy=r.picks.busy||{};r.picks.busy[job.c]=true;
@@ -1000,7 +1000,7 @@ async function askOne(c,p){
  const r=cur();if(!sample||!r)return;const k=c+'-'+p;const a=(r.ans[p]?.[c]||'').trim();if(!a)return;r.cjAsk=r.cjAsk||{};r.cjBg=r.cjBg||{};r.cjWant=r.cjWant||{};if(r.cjAsk[k])return;
  if(r.cjBg[k]&&!r.cjBg[k].unsure){applyVerdict(r,k,r.cjBg[k]);save();rerenderReview();rearm();pushHost();return}
  r.cjAsk[k]=true;r.cjWant[k]=true;delete r.cjBg[k];rerenderReview();
- if(sample.local){bgLoop();return}
+ if(sample.local){bgLoop();setTimeout(()=>{if(cur()===r&&r.cjWant&&r.cjWant[k]){delete r.cjWant[k];if(r.cjAsk)delete r.cjAsk[k];save();rerenderReview();toast('The judge needs a little longer on that one. The group decides for now; tap Ask judge again in a bit.')}},6000);return}
  if(r.cjBgState==='busy')return; // the quiet batch will answer it
  try{const out=await sample.json(claudeJudgePrompt(r,[{id:k,category:r.cats[c],answer:a}]),{modelTier:'default'});const x=(out&&out.results||[])[0];if(x){const fit=['yes','stretch','no'].includes(x.fit)?x.fit:(x.ok===false?'no':'yes');applyVerdict(r,k,{fit,why:String(x.why||''),key:String(x.key||'')})}}catch(e){}
  delete r.cjAsk[k];delete r.cjWant[k];save();rerenderReview();rearm();pushHost();
@@ -1340,12 +1340,12 @@ function makeSample(key){
 /* ---------------- Built-in judge: a small free AI model that runs in this browser (WebGPU) ---------------- */
 const LJ='scat-localjudge-v1',WEBLLM=['https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm','https://unpkg.com/@mlc-ai/web-llm@0.2.89/lib/index.js','https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/lib/index.js'];
 const LOCAL_MODELS=['Qwen2.5-1.5B-Instruct-q4f16_1-MLC']; // the 3B model could lock up laptop graphics chips
-let lastTap=0,ljBusy=0,ljStrikes=0,ljRest=300;const ansAt={};
+let lastTap=0,ljBusy=0,ljStrikes=0,ljRest=300,ljMs=0,ljAvg=0;const LJ_SLOW=7000;const ansAt={};
 setInterval(()=>{const now=Date.now(),gap=now-(window._ljBeat||now);window._ljBeat=now;if(ljBusy&&gap>2500){ljStrikes++;ljRest=Math.min(4000,ljRest*2);if(ljStrikes>=4)stopLocal('The built-in judge was slowing this laptop down, so it paused for this game. Tap Restart the judge to try again.')}},500);
 function toast(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:60;max-width:640px;background:#11163f;color:#fff;padding:14px 20px;border-radius:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.35)';document.body.appendChild(d);setTimeout(()=>d.remove(),8000)}
 function stopLocal(why){try{local.engine&&local.engine.unload&&local.engine.unload()}catch(e){}local.engine=null;local.state='paused';local.msg=why||'';ljBusy=0;ljStrikes=0;ljRest=300;initBrain();paintLocal();if(role==='host'&&S){if(S.phase==='review')rerenderReview();if(S.phase==='summary')rerenderSum()}if(why)toast(why)}
 let local={state:'off',pct:0,msg:'',engine:null,model:''};
-async function gpuOK(){try{return !!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){return false}}
+async function gpuOK(){try{if(!navigator.gpu)return false;const a=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!a)return false;if(a.isFallbackAdapter||(a.info&&/swiftshader|llvmpipe|software|basic render/i.test((a.info.architecture||'')+' '+(a.info.description||'')+' '+(a.info.vendor||''))))return false;return true}catch(e){return false}}
 async function startLocal(){
  if(['checking','loading','ready'].includes(local.state))return;if(lsGet(LSK))return; // a Claude key judges instead
  local.state='checking';local.msg='';paintLocal();
@@ -1355,8 +1355,10 @@ async function startLocal(){
  for(const id of LOCAL_MODELS){
   try{local.state='loading';local.pct=0;local.model=id;paintLocal();
    local.engine=await wl.CreateMLCEngine(id,{initProgressCallback:p=>{local.pct=Math.round((p.progress||0)*100);local.msg=String(p.text||'');paintLocal()}});
+   try{const t0=Date.now();await local.engine.chat.completions.create({messages:[{role:'user',content:tinyJudgePrompt('Fruits','Apple')}],temperature:0,max_tokens:8});ljMs=Date.now()-t0}catch(e){ljMs=99999}
+   if(ljMs>LJ_SLOW){const sec=Math.round(ljMs/1000);try{local.engine.unload&&local.engine.unload()}catch(e){}local.engine=null;local.state='slow';local.msg=`This laptop's graphics chip needs about ${sec} seconds per answer, which is too slow for game night, so the built-in judge stays off here. Answers on my lists still show Good answer instantly.`;paintLocal();if(role==='host'&&S&&S.phase==='review')rerenderReview();return}
    local.state='ready';lsSet(LJ,'1');initBrain();paintLocal();
-   if(role==='host'&&S&&S.phase==='review'){const r=cur();if(r&&r.mode==='phones'&&!r.cjState)runJudge();else rerenderReview()}
+   if(role==='host'&&S&&S.phase==='review')rerenderReview();
    if(role==='host'&&S&&S.phase==='summary')rerenderSum();
    return}catch(e){local.engine=null;local.msg=String((e&&e.message)||e).slice(0,160)}
  }
@@ -1370,7 +1372,7 @@ function makeLocalSample(){
    await new Promise(ok=>setTimeout(ok,opts.urgent?60:ljRest));while(!opts.urgent&&Date.now()-lastTap<1500)await new Promise(ok=>setTimeout(ok,300));
    if(!local.engine)throw new Error('judge off');
    ljBusy++;const t0=Date.now();try{const r=await local.engine.chat.completions.create({messages,temperature:0,max_tokens:opts.max||600});
-    if(Date.now()-t0>30000){ljStrikes++;if(ljStrikes>=2)setTimeout(()=>stopLocal('The built-in judge was too slow on this laptop, so it was turned off. The group votes instead.'),0)}
+    const took=Date.now()-t0;ljAvg=ljAvg?ljAvg*0.7+took*0.3:took;if(ljAvg>LJ_SLOW*1.5)setTimeout(()=>stopLocal('The built-in judge got too slow on this laptop, so it paused for this game. The group decides the rest.'),0)
     return {text:String(r.choices?.[0]?.message?.content||''),truncated:false}}
    catch(e){if(/device|lost|gpu|memory/i.test(String(e&&e.message||e)))setTimeout(()=>stopLocal('The built-in judge ran out of graphics memory, so it was turned off. The group votes instead.'),0);throw e}
    finally{ljBusy--}};
@@ -1382,6 +1384,7 @@ function makeLocalSample(){
 function localRow(){
  const st=local.state;let msg,btn='';
  if(st==='off'){msg='Starting…'}
+ else if(st==='slow'){msg=esc(local.msg)}
  else if(st==='paused'){msg=esc(local.msg||'Paused for this game.');btn='<button class="btn sm" data-a="localon">Restart the judge</button>'}
  else if(st==='checking')msg='Checking whether this laptop can run it…';
  else if(st==='unsupported')msg='This browser can\'t run the built-in judge. Open the game in Chrome or Edge on a recent laptop. Until then, the group votes.';

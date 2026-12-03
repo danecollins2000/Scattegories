@@ -10,7 +10,7 @@ The two files share the same game code. The differences:
 - Claude-only features (the category judge, Claude's top answers, Claude-written fresh categories) need `sample`. On the website, `sample` is built by `makeSample()` from the host's own Anthropic API key (saved in the TV browser's localStorage under `scat-brain-v1`, never in the repo). With no key, `sample` is null and those features hide themselves.
 
 Make each change in both, test it, then publish both.
-- The website also has a free **built-in judge** (website only): WebLLM (`@mlc-ai/web-llm@0.2.89`) running Qwen2.5-3B (fallback 1.5B) on the TV laptop's GPU. `makeLocalSample()` gives it the same `sample` interface with `sample.local=true`; judging and top answers run one category at a time (`runJudgeLocal`, `genPicksLocal`), and it doesn't write new prompts. It turns itself back on at load once enabled (`scat-localjudge-v1`). The artifact doesn't need it, because Claude judges there.
+- The website also has a free **built-in judge** (website only): WebLLM (`@mlc-ai/web-llm@0.2.89`) running Qwen2.5-1.5B on the TV laptop's GPU. `makeLocalSample()` gives it the same `sample` interface with `sample.local=true`; judging and top answers run one category at a time (`runJudgeLocal`, `genPicksLocal`), and it doesn't write new prompts. It never turns itself on; the host taps to start it each time. The artifact doesn't need it, because Claude judges there.
 
 
 ## Football deck
@@ -19,7 +19,12 @@ Make each change in both, test it, then publish both.
 - A keyed prompt only shows when the round's letter has at least 2 valid answers (`fbCount`).
 
 ## Answer bank (all decks)
-- Every built-in Classic, 21+ and football fun prompt has a hand-written answer list in `tools/answers/*.txt` (`Prompt :: answer, answer, ...`). `python3 build_ab.py` writes `ab.json`; paste its `ab` into `const AB=` and its decks into `BANK` / `ADULT` / `SPORTS` (football keyed prompts first) in BOTH files.
+- Every built-in Classic, 21+ and football fun prompt has a hand-written answer list in `tools/answers/classic*.txt`, `adult*.txt`, `football*.txt` (`Prompt :: answer, answer, ...`). To ship: `python3 tools/answers/build_ab.py && python3 tools/answers/embed.py`. That updates `index.html` (website) and `claude-version.html` (the artifact's page; publish it as the artifact's `index.html`).
+- A prompt name must be unique across all decks. Prompts with fewer than 7 friendly letters having 2+ answers are dropped automatically by the build.
 - A prompt only appears when the round's letter has at least 2 listed answers (`letterOK`). Top answers come from the lists (`keyPicks`), and a listed answer shows "Good answer" with no judge.
 - Default letters are the friendly ones (`STD`); "Include hard letters" adds E, I, J, K, O, Q, U, V, Y, Z.
 - The built-in judge uses only the 1.5B model, waits while the host is tapping, never auto-starts, and turns itself off if the laptop stalls.
+
+## Repeats
+- `scat-used-v1` holds prompt history; `scat-pairs-v1` holds every prompt+letter pair played. A prompt never returns with a letter it already had, and old prompts only recycle after the whole deck is used.
+- In the Claude version, Claude writes new prompts in the background, each with 35 answers; only ones that pass the same answer check join the deck (`topUp`, saved in `scat-extra-v1`).

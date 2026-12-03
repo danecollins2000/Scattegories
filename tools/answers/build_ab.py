@@ -1,4 +1,5 @@
-import json,re,unicodedata
+import json,re,unicodedata,glob,os
+HERE=os.path.dirname(os.path.abspath(__file__))
 STD='ABCDFGHLMNPRSTW'
 TH=2;MINL=7
 DROP_PROMPTS={'Things that wiggle',"Things you'd find in a hooker's car",'Pickup lines'}
@@ -8,7 +9,7 @@ def fl(s):
     m=re.search(r'[A-Za-z]',s);return m.group(0).upper() if m else ''
 decks={};out={}
 import os
-for deck,files in [('classic',['classic1.txt','classic2.txt','classic_more.txt']),('adult',['adult.txt','adult_more.txt','adult2.txt']),('sports',['football.txt','football_more.txt'])]:
+for deck,files in [('classic',sorted(glob.glob(os.path.join(HERE,'classic*.txt')))),('adult',sorted(glob.glob(os.path.join(HERE,'adult*.txt')))),('sports',sorted(glob.glob(os.path.join(HERE,'football*.txt'))))]:
     decks[deck]=[];acc={}
     for f in files:
         if not os.path.exists(f): continue
@@ -17,7 +18,7 @@ for deck,files in [('classic',['classic1.txt','classic2.txt','classic_more.txt']
             p,a=[x.strip() for x in line.split('::',1)]
             acc.setdefault(p,[]).extend(x.strip() for x in a.split(',') if x.strip() and '...' not in x)
     for p,ans in acc.items():
-            if p in DROP_PROMPTS: continue
+            if p in DROP_PROMPTS or p in out: continue
             ans=[('Indiana Jones' if x=='Indian Jones' else x) for x in ans]
             ans=[x for x in ans if not (x in DROP_ANS and (DROP_ANS[x] is None or p in DROP_ANS[x]))]
             ans=list(dict.fromkeys(ans))
@@ -25,7 +26,7 @@ for deck,files in [('classic',['classic1.txt','classic2.txt','classic_more.txt']
             good=sum(1 for L in STD if cov[L]>=TH)
             if good<MINL: print(f'DROP {deck}: {p} ({good} letters)'); continue
             out[p]=ans; decks[deck].append(p)
-json.dump({'ab':out,'decks':decks},open('ab.json','w'),ensure_ascii=False)
+json.dump({'ab':out,'decks':decks},open(os.path.join(HERE,'ab.json'),'w'),ensure_ascii=False)
 for d,ps in decks.items():
     per={L:sum(1 for p in ps if sum(1 for x in out[p] if fl(x)==L)>=TH) for L in STD}
     print(d,len(ps),'prompts | usable per letter:',' '.join(f'{L}{n}' for L,n in per.items()))

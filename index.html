@@ -711,8 +711,8 @@ function ingest(force){
  const r=cur();if(!r||r.mode!=='phones')return;if(!force&&!['play','collect'].includes(S.phase))return;
  const nm=named();let changed=false;
  const latest={};phonePeers().forEach(p=>{const pr=p.presence;const i=nm.findIndex(x=>x.name===pr.name);if(i<0||pr.round!==S.round||(pr.gid||'')!==(S.gid||'')||!Array.isArray(pr.ans))return;if(!latest[i]||p.updatedAt>latest[i].updatedAt)latest[i]=p});
- Object.entries(latest).forEach(([i,p])=>{i=+i;const inc=r.cats.map((_,c)=>String(p.presence.ans[c]??'').replace(/[\u0000-\u001f]/g,'').slice(0,60));const hasAny=inc.some(Boolean);const had=(r.ans[i]||[]).some(Boolean);if(!hasAny&&had)return;if(JSON.stringify(inc)!==JSON.stringify(r.ans[i])){r.ans[i]=inc;changed=true}const d=!!p.presence.done&&(Number(p.presence.ep)||0)===(r.ep||0);if(r.done[i]!==d){r.done[i]=d;changed=true}});
- if(changed)save();
+ Object.entries(latest).forEach(([i,p])=>{i=+i;const inc=r.cats.map((_,c)=>String(p.presence.ans[c]??'').replace(/[\u0000-\u001f]/g,'').slice(0,60));const hasAny=inc.some(Boolean);const had=(r.ans[i]||[]).some(Boolean);if(!hasAny&&had)return;if(JSON.stringify(inc)!==JSON.stringify(r.ans[i])){inc.forEach((v,c)=>{if(v!==((r.ans[i]||[])[c]||''))ansAt[c+'-'+i]=Date.now()});r.ans[i]=inc;changed=true}const d=!!p.presence.done&&(Number(p.presence.ep)||0)===(r.ep||0);if(r.done[i]!==d){r.done[i]=d;changed=true}});
+ if(changed){save();if(sample&&sample.local&&(S.phase==='play'||S.phase==='collect'))bgLoop()}
  return changed;
 }
 function onPeersHost(){
@@ -857,7 +857,7 @@ function reviewHTML(){
 function judgeHTML(){
  const r=cur();if(!S.settings.claude&&sample)return '';
  if(!sample&&(local.state==='loading'||local.state==='checking'))return `<div class="judge localwait">${judgeWaitText()}</div>`;
- if(!sample)return `<div class="judge">${true?'No judge is on, so answers are only checked for letter, repeats and alliteration. Tap any answer that doesn\'t fit to reject it. '+(local.state==='loading'||local.state==='checking'?'':'<button class="btn sm" data-a="localon">Turn on the free built-in judge</button>')+'':'Answers are only checked for letter, repeats and alliteration. Tap any answer that doesn\'t fit to reject it.'}</div>`;
+ if(!sample)return `<div class="judge">${true?(local.state==='unsupported'?'The built-in judge needs Chrome or Edge on this laptop. Until then, answers are checked for letter, repeats and alliteration, and the group votes on the rest.':local.state==='off'?'The built-in judge is starting up…':'The built-in judge is paused. Answers are checked for letter, repeats and alliteration. '+(local.state==='paused'||local.state==='error'?'<button class="btn sm" data-a="localon">Restart the judge</button>':'')):'Answers are only checked for letter, repeats and alliteration. Tap any answer that doesn\'t fit to reject it.'}</div>`;
  const st=r.cjState;
  if(!st&&!judgeAuto())return `<div class="judge">Auto-graded for letter, repeats and alliteration. Tap an answer to accept or reject it. If the group can't agree, tap <b>Ask judge</b> on that answer.${sample.local?'':' <button class="btn ghost sm" data-a="judge">Judge them all</button>'}</div>`;
  if(st==='busy')return `<div class="judge"><span class="spin"></span>${judgeName()} is checking answers${r.cjDone?' ('+Object.keys(r.cjDone).length+' of '+r.cats.length+' categories done)':''}…</div>`;
@@ -969,18 +969,18 @@ function tinyJudgePrompt(cat,ans){return `You judge Scattergories answers. Categ
 function applyVerdict(r,k,v){r.cj[k]={ok:v.fit==='yes',fit:v.fit,why:String(v.why||'').replace(/[\u0000-\u001f]/g,'').slice(0,70),key:String(v.key||'').slice(0,60),asked:true};delete r.ov[k];sfx.ding()}
 function parseTiny(text){const m=String(text).match(/\b(yes|stretch|no)\b\s*[-–—:,.]*\s*(.*)/i);return m?{fit:m[1].toLowerCase(),why:m[2].split(/\r?\n/)[0].trim(),key:''}:null}
 let bgRunning=false;
-function bgItems(r){const out=[];const n=r.cats.length;const start=Math.min(S.rc||0,n-1);for(let t=0;t<n;t++){const c=(start+t)%n;S.players.forEach((_,p)=>{const k=c+'-'+p;const a=(r.ans[p]?.[c]||'').trim();if(a&&!FB.keys[r.cats[c]]&&!abHit(r.cats[c],a)&&firstLetter(a)===r.letter&&!r.cjBg[k]&&!(r.cj[k]&&r.cj[k].asked))out.push({c,p,k,a})})}return out}
+function bgItems(r,waiting){const out=[];const now=Date.now();const n=r.cats.length;const start=Math.min(S.rc||0,n-1);for(let t=0;t<n;t++){const c=(start+t)%n;S.players.forEach((_,p)=>{const k=c+'-'+p;const a=(r.ans[p]?.[c]||'').trim();if(r.cjBg[k]&&r.cjBg[k].a&&r.cjBg[k].a!==a)delete r.cjBg[k];const settled=S.phase!=='play'||(a.length>=3&&now-(ansAt[k]||0)>4000);if(a&&!FB.keys[r.cats[c]]&&!abHit(r.cats[c],a)&&firstLetter(a)===r.letter&&!r.cjBg[k]&&!(r.cj[k]&&r.cj[k].asked)&&(waiting?!settled:settled))out.push({c,p,k,a})})}return out}
 async function bgLoop(){
  if(bgRunning||!sample||!sample.local)return;const r=cur();if(!r)return;const rid=S.round;const eng=sample;bgRunning=true;
- try{while(S.round===rid&&sample===eng&&['collect','review','summary'].includes(S.phase)){
+ try{while(S.round===rid&&sample===eng&&['play','collect','review','summary'].includes(S.phase)){
   r.cjBg=r.cjBg||{};r.cjWant=r.cjWant||{};r.picks=r.picks||{state:'local',data:[],busy:{},shown:false};r.picks.data=r.picks.data||[];r.picks.want=r.picks.want||{};
   const items=bgItems(r);const want=items.find(x=>r.cjWant[x.k]);
   const pickWant=Object.keys(r.picks.want).map(Number).find(c=>!r.picks.data[c]);
   let job=want?{t:'v',...want}:pickWant!==undefined?{t:'p',c:pickWant}:items.length?{t:'v',...items[0]}:null;
   if(!job){const c=r.cats.findIndex((cat,c)=>!r.picks.data[c]&&!hasPicks(cat,r.letter));if(c>=0)job={t:'p',c}}
-  if(!job)break;
+  if(!job){if(S.phase==='play'||bgItems(r,true).length){await new Promise(ok=>setTimeout(ok,1500));continue}break}
   if(job.t==='v'){let v=null;try{const {text}=await sample(tinyJudgePrompt(r.cats[job.c],job.a),{max:16,urgent:!!r.cjWant[job.k]});v=parseTiny(text)}catch(e){}
-   if(S.round!==rid)break;r.cjBg[job.k]=v||{fit:'yes',why:'',key:'',unsure:true};
+   if(S.round!==rid)break;if(((r.ans[job.p]||[])[job.c]||'').trim()!==job.a)continue;r.cjBg[job.k]=Object.assign(v||{fit:'yes',why:'',key:'',unsure:true},{a:job.a});
    if(r.cjWant[job.k]){delete r.cjWant[job.k];if(r.cjAsk)delete r.cjAsk[job.k];if(v)applyVerdict(r,job.k,v);save();rerenderReview();rearm();pushHost()}}
   else{r.picks.busy=r.picks.busy||{};r.picks.busy[job.c]=true;
    try{const {text}=await sample(`List 8 good answers for the Scattergories category "${r.cats[job.c]}" where the first word starts with the letter ${r.letter}. Every answer must clearly and typically fit the category. Use real, well-known things. One answer per line, no numbers, no explanations.`,{max:90});
@@ -1072,7 +1072,7 @@ function picksHTML(){
  const r=cur();if(!r)return '';
  if((sample&&sample.local)||(!sample&&r.cats.some(c=>hasPicks(c,r.letter)))){const pk=r.picks||{};const rv=pk.reveal||{};const data=r.cats.map((cat,c)=>rv[c]?(hasPicks(cat,r.letter)?keyPicks(cat,r.letter):(pk.data||[])[c]):undefined),busy={};r.cats.forEach((_,c)=>{if(rv[c]&&!data[c])busy[c]=true});const left=r.cats.some((_,c)=>!rv[c]);
   return `<div class="panel" style="background:transparent;box-shadow:none;padding:0"><div class="pickhead"><h2>Top answers for ${esc(r.letter)}</h2>${left?'<button class="btn ghost" data-a="pickall">Show all</button>':''}</div><div class="picks" style="margin-top:12px">${r.cats.map((cat,c)=>`<div class="pick"><h4>${c+1}. ${esc(cat)}</h4>${data[c]?`<ol>${data[c].map(a=>{const who=r.mode==='paper'?[]:named().filter(x=>{const y=(r.ans[x.i]?.[c]||'').trim();return y&&(norm(y)===norm(a)||fuzzy(norm(y),norm(a))||(FB.keys[cat]&&fbSame(cat,y,a)))});return `<li>${esc(a)}${who.map(x=>`<span class="m" style="background:${pColor(x.i)}" title="${esc(x.name)} got this"></span>`).join('')}</li>`}).join('')||'<li style="color:#a4a8cf">No good answers found</li>'}</ol>`:busy[c]&&sample?'<div class="judge" style="color:#5c6196"><span class="spin" style="border-color:#d5d9fb;border-top-color:var(--bg)"></span>Thinking…</div>':(!sample&&!hasPicks(cat,r.letter))?'<div class="muted" style="color:#5c6196;font-size:14px">Turn on the built-in judge for answers to this one</div>':`<button class="askbtn" data-a="pick1" data-c="${c}">Show answers</button>`}</div>`).join('')}</div><p class="muted" style="font-size:14px;margin:8px 0 0">The built-in judge comes up with these one category at a time, so tap the ones you're curious about.</p></div>`}
- if(!sample)return `<div class="panel" style="display:grid;gap:10px"><div class="pickhead"><h2>Top answers for ${esc(r.letter)}</h2>${local.state==='loading'||local.state==='checking'?'':'<button class="btn" data-a="localon">Turn on the free built-in judge</button>'}</div><p class="muted" style="margin:0">${local.state==='loading'||local.state==='checking'?esc('The built-in judge is getting ready ('+local.pct+'%). Top answers will show here once it is ready.'):'Turn on the free built-in judge (it runs on this laptop) to get 3 to 4 top answers for every category after each round, plus real judging.'}</p></div>`;const pk=r.picks||{};
+ if(!sample)return `<div class="panel" style="display:grid;gap:10px"><div class="pickhead"><h2>Top answers for ${esc(r.letter)}</h2></div><p class="muted" style="margin:0">${local.state==='loading'||local.state==='checking'?esc('The built-in judge is getting ready ('+local.pct+'%). Top answers will show here once it is ready.'):'Turn on the free built-in judge (it runs on this laptop) to get 3 to 4 top answers for every category after each round, plus real judging.'}</p></div>`;const pk=r.picks||{};
  const head=(btn)=>`<div class="pickhead"><h2>${sample&&sample.local?'Top answers':'What Claude would have said'} for ${esc(r.letter)}</h2>${btn||''}</div>`;
  if(pk.shown&&(pk.state==='ready'||(pk.state==='busy'&&sample&&sample.local&&pk.data))&&pk.data){
   return `<div class="panel" style="background:transparent;box-shadow:none;padding:0">${head()}<div class="picks" style="margin-top:12px">${r.cats.map((c,i)=>`<div class="pick" style="animation-delay:${i*90}ms"><h4>${i+1}. ${esc(c)}</h4><ol>${(hasPicks(c,r.letter)?keyPicks(c,r.letter):(pk.data[i]||[])).map(a=>{const who=r.mode==='paper'?[]:named().filter(x=>{const y=(r.ans[x.i]?.[i]||'').trim();return y&&(norm(y)===norm(a)||fuzzy(norm(y),norm(a))||(FB.keys[c]&&fbSame(c,y,a))||(r.cj[i+'-'+x.i]?.key&&norm(r.cj[i+'-'+x.i].key)===norm(a)))});return `<li>${esc(a)}${who.map(x=>`<span class="m" style="background:${pColor(x.i)}" title="${esc(x.name)} got this"></span>`).join('')}</li>`}).join('')||'<li style="color:#a4a8cf">No picks</li>'}</ol></div>`).join('')}</div></div>`}
@@ -1153,6 +1153,7 @@ function startHost(resume){
  if(!resume){S.phase='setup';S.rounds=[];S.round=-1;S.code=S.code||genCode()}
  save();openHostRoom();render();pushHost();
  keepAwake();
+ setTimeout(()=>{try{if(role==='host')startLocal()}catch(e){}},400); // the built-in judge is always on
 }
 function act(a,el){
  lastTap=Date.now();ac();
@@ -1339,14 +1340,14 @@ function makeSample(key){
 /* ---------------- Built-in judge: a small free AI model that runs in this browser (WebGPU) ---------------- */
 const LJ='scat-localjudge-v1',WEBLLM=['https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm','https://unpkg.com/@mlc-ai/web-llm@0.2.89/lib/index.js','https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/lib/index.js'];
 const LOCAL_MODELS=['Qwen2.5-1.5B-Instruct-q4f16_1-MLC']; // the 3B model could lock up laptop graphics chips
-let lastTap=0,ljBusy=0,ljStrikes=0;
-setInterval(()=>{const now=Date.now(),gap=now-(window._ljBeat||now);window._ljBeat=now;if(ljBusy&&gap>2500){ljStrikes++;if(ljStrikes>=2)stopLocal('This laptop struggled to run the built-in judge, so it was turned off to keep the game smooth. The group votes instead.')}},500);
+let lastTap=0,ljBusy=0,ljStrikes=0,ljRest=300;const ansAt={};
+setInterval(()=>{const now=Date.now(),gap=now-(window._ljBeat||now);window._ljBeat=now;if(ljBusy&&gap>2500){ljStrikes++;ljRest=Math.min(4000,ljRest*2);if(ljStrikes>=4)stopLocal('The built-in judge was slowing this laptop down, so it paused for this game. Tap Restart the judge to try again.')}},500);
 function toast(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:60;max-width:640px;background:#11163f;color:#fff;padding:14px 20px;border-radius:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.35)';document.body.appendChild(d);setTimeout(()=>d.remove(),8000)}
-function stopLocal(why){try{local.engine&&local.engine.unload&&local.engine.unload()}catch(e){}local.engine=null;local.state='off';local.msg=why||'';ljBusy=0;ljStrikes=0;lsSet(LJ,'0');initBrain();paintLocal();if(role==='host'&&S){if(S.phase==='review')rerenderReview();if(S.phase==='summary')rerenderSum()}if(why)toast(why)}
+function stopLocal(why){try{local.engine&&local.engine.unload&&local.engine.unload()}catch(e){}local.engine=null;local.state='paused';local.msg=why||'';ljBusy=0;ljStrikes=0;ljRest=300;initBrain();paintLocal();if(role==='host'&&S){if(S.phase==='review')rerenderReview();if(S.phase==='summary')rerenderSum()}if(why)toast(why)}
 let local={state:'off',pct:0,msg:'',engine:null,model:''};
 async function gpuOK(){try{return !!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){return false}}
 async function startLocal(){
- if(['checking','loading','ready'].includes(local.state))return;
+ if(['checking','loading','ready'].includes(local.state))return;if(lsGet(LSK))return; // a Claude key judges instead
  local.state='checking';local.msg='';paintLocal();
  if(!await gpuOK()){local.state='unsupported';paintLocal();return}
  let wl=null;for(const u of WEBLLM){try{const m=await import(u);if(m&&m.CreateMLCEngine){wl=m;break}}catch(e){}}
@@ -1366,7 +1367,7 @@ function makeLocalSample(){
  const call=(input,opts)=>{opts=opts||{};const messages=typeof input==='string'?[{role:'user',content:input}]:input;
   const run=async()=>{
    // give the screen room: never run while the host is tapping, and rest between answers
-   await new Promise(ok=>setTimeout(ok,opts.urgent?60:500));while(!opts.urgent&&Date.now()-lastTap<1500)await new Promise(ok=>setTimeout(ok,300));
+   await new Promise(ok=>setTimeout(ok,opts.urgent?60:ljRest));while(!opts.urgent&&Date.now()-lastTap<1500)await new Promise(ok=>setTimeout(ok,300));
    if(!local.engine)throw new Error('judge off');
    ljBusy++;const t0=Date.now();try{const r=await local.engine.chat.completions.create({messages,temperature:0,max_tokens:opts.max||600});
     if(Date.now()-t0>30000){ljStrikes++;if(ljStrikes>=2)setTimeout(()=>stopLocal('The built-in judge was too slow on this laptop, so it was turned off. The group votes instead.'),0)}
@@ -1380,11 +1381,12 @@ function makeLocalSample(){
 }
 function localRow(){
  const st=local.state;let msg,btn='';
- if(st==='off'){msg='Off. A free AI judge that runs right on this laptop. It needs Chrome or Edge, and the first time it downloads about 1 GB. Tap Turn on each time you open the game.';btn='<button class="btn sm" data-a="localon">Turn on</button>'}
+ if(st==='off'){msg='Starting…'}
+ else if(st==='paused'){msg=esc(local.msg||'Paused for this game.');btn='<button class="btn sm" data-a="localon">Restart the judge</button>'}
  else if(st==='checking')msg='Checking whether this laptop can run it…';
  else if(st==='unsupported')msg='This browser can\'t run the built-in judge. Open the game in Chrome or Edge on a recent laptop. Until then, the group votes.';
- else if(st==='loading')msg=`${local.pct<100?'Getting the judge ready':'Starting the judge'}… ${local.pct}%${local.pct<5?' (the first time takes a few minutes)':''}`;
- else if(st==='ready')msg='On. Tap Ask judge on any answer the group argues about, and tap Show answers after each round for top answers.';
+ else if(st==='loading')msg=`${local.pct<100?'Getting the judge ready':'Starting the judge'}… ${local.pct}%${local.pct<5?' (the very first time downloads about 1 GB)':''}`;
+ else if(st==='ready')msg='On. It grades every answer quietly while you play, so Ask judge answers right away.';
  else {msg='Couldn\'t start the judge. '+esc(local.msg||'');btn='<button class="btn sm" data-a="localon">Try again</button>'}
  const bar=st==='loading'?`<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.15);margin-top:8px;overflow:hidden"><div style="height:100%;width:${local.pct}%;background:var(--mint)"></div></div>`:'';
  return `<div class="setrow localrow"><span class="lbl">Built-in judge (free)<small>${msg}</small>${bar}</span>${btn}</div>`}

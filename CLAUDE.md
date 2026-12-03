@@ -10,7 +10,7 @@ The two files share the same game code. The differences:
 - Claude-only features (the category judge, Claude's top answers, Claude-written fresh categories) need `sample`. On the website, `sample` is built by `makeSample()` from the host's own Anthropic API key (saved in the TV browser's localStorage under `scat-brain-v1`, never in the repo). With no key, `sample` is null and those features hide themselves.
 
 Make each change in both, test it, then publish both.
-- The website also has a free **built-in judge** (website only): WebLLM (`@mlc-ai/web-llm@0.2.89`) running Qwen2.5-1.5B on the TV laptop's GPU. `makeLocalSample()` gives it the same `sample` interface with `sample.local=true`; judging and top answers run one category at a time (`runJudgeLocal`, `genPicksLocal`), and it doesn't write new prompts. It never turns itself on; the host taps to start it each time. The artifact doesn't need it, because Claude judges there.
+- The website also has a free **built-in judge** (website only): WebLLM (`@mlc-ai/web-llm@0.2.89`) running Qwen2.5-1.5B on the TV laptop's GPU. `makeLocalSample()` gives it the same `sample` interface with `sample.local=true`; judging and top answers run one category at a time (`runJudgeLocal`, `genPicksLocal`), and it doesn't write new prompts. It starts by itself when the host opens the game (no button), grades every answer in the background while the clock runs (answers unchanged for 4s), and re-grades edited answers, so Ask judge is instant. It rests between answers, waits while the host is tapping, slows down if the laptop stalls and pauses for the game after repeated stalls (Restart the judge button). The artifact doesn't need it, because Claude judges there.
 
 
 ## Football deck
@@ -23,7 +23,6 @@ Make each change in both, test it, then publish both.
 - A prompt name must be unique across all decks. Prompts with fewer than 7 friendly letters having 2+ answers are dropped automatically by the build.
 - A prompt only appears when the round's letter has at least 2 listed answers (`letterOK`). Top answers come from the lists (`keyPicks`), and a listed answer shows "Good answer" with no judge.
 - Default letters are the friendly ones (`STD`); "Include hard letters" adds E, I, J, K, O, Q, U, V, Y, Z.
-- The built-in judge uses only the 1.5B model, waits while the host is tapping, never auto-starts, and turns itself off if the laptop stalls.
 
 ## Repeats
 - `scat-used-v1` holds prompt history; `scat-pairs-v1` holds every prompt+letter pair played. A prompt never returns with a letter it already had, and old prompts only recycle after the whole deck is used.

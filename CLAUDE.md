@@ -17,3 +17,9 @@ Make each change in both, test it, then publish both.
 - Data lives in `tools/football/` (`data.py` facts, `build.py` builds `fb.json` + prompt list, `engine.js` matcher). Run `python3 build.py`, then paste `fb.json` into `const FB=` and `prompts.json` into `const SPORTS=` in BOTH files.
 - Keyed prompts (`FB.keys`) are graded from the data: Verified / Doesn't fit (with reason) / Not on my list. `a:1` means the list is complete (the data overrides Claude); `pos` rejects players at the wrong position.
 - A keyed prompt only shows when the round's letter has at least 2 valid answers (`fbCount`).
+
+## Answer bank (all decks)
+- Every built-in Classic, 21+ and football fun prompt has a hand-written answer list in `tools/answers/*.txt` (`Prompt :: answer, answer, ...`). `python3 build_ab.py` writes `ab.json`; paste its `ab` into `const AB=` and its decks into `BANK` / `ADULT` / `SPORTS` (football keyed prompts first) in BOTH files.
+- A prompt only appears when the round's letter has at least 2 listed answers (`letterOK`). Top answers come from the lists (`keyPicks`), and a listed answer shows "Good answer" with no judge.
+- Default letters are the friendly ones (`STD`); "Include hard letters" adds E, I, J, K, O, Q, U, V, Y, Z.
+- The built-in judge uses only the 1.5B model, waits while the host is tapping, never auto-starts, and turns itself off if the laptop stalls.

@@ -177,6 +177,48 @@ key("NFL kickers and punters",'p',[person(n,'Kicker or punter') for n in KICKERS
 key("NFL stadiums, past or present",'x',[add(n,'Football stadium',[],'stadium') for n in NFL_STADIUMS.split('|')]);softk("NFL stadiums, past or present")
 # College football stadiums removed at the owner's request (too obscure)
 
+# ---- team-by-position prompts ----
+from qbstarts import QBSTART
+def nname(n):
+    return re.sub(r'\b([A-Z])\. ([A-Z])\.', r'\1.\2.', n.strip())
+notable=set(pid.values())
+nk={re.sub(r'[^a-z]','',n.lower()):n for n in pid}
+for pp in pl.values(): ents[pid[pp['name']]].append(list(pp['cols']))  # e[4]: colleges, so wrong-school answers can be caught
+for t,lst in QBSTART.items():
+    full=TEAMFULL[t];short=full.split()[-1]
+    ids=[]
+    for n in [nname(x) for x in lst.split(',') if x.strip()]:
+        n=nk.get(re.sub(r'[^a-z]','',n.lower()),n)
+        if n in pid: i=pid[n]
+        else:
+            k=(n.lower(),'person')
+            if k in eid:
+                i=eid[k];ents[i][1]='QB · '+ents[i][1];ents[i][3]='player';pid[n]=i
+            else:
+                i=add(n,'QB · NFL starter',[],'player');pid[n]=i
+        ids.append(i)
+    ids=list(dict.fromkeys(ids))
+    ids=sorted(ids,key=lambda i:0 if i in notable else 1)
+    p=f"QB who started a game for the {full}"
+    key(p,'p',ids,True)
+    if p in keys: keys[p]['f']=[i for i in ids if i in notable];keys[p]['pos']='QB'
+for t,full in TEAMFULL.items():
+    for pos in ('RB','WR','TE'):
+        p=f"{LBL[pos]} who played for the {full}"
+        key(p,'p',[i for n,(ps,tl,i) in tp.items() if ps==pos and t in tl]);softk(p);posk(p,pos)
+        if p in keys: keys[p]['tm']=[full.split()[-1]]
+# ---- NFL players by college (colleges known for every player in data.py) ----
+from collections import Counter
+cc=Counter(c for pp in pl.values() for c in pp['cols'])
+for sch,n in cc.most_common():
+    if n<10 or sch not in col: continue
+    p=f"NFL players who went to {sch}"
+    key(p,'p',[pid[pp['name']] for pp in pl.values() if sch in pp['cols']]);softk(p)
+    if p in keys: keys[p]['cl']=sch
+for conf in PLAYER_CONFS:
+    p=f"Tight end who went to {art[conf]} school"
+    key(p,'p',[pid[pp['name']] for pp in pl.values() if pp['pos']=='TE' and conf in confs_of(pp['cols'])],True);posk(p,'TE')
+
 # rank colleges by how well known they are: power conferences, then the rest of FBS, then smaller schools.
 # a college prompt only counts the FBS schools when deciding if a letter has enough answers ("f").
 TIER={'SEC':0,'Big Ten':0,'ACC':0,'Big 12':0,'Pac-12':0,'Independent':0,'AAC':1,'Sun Belt':1,'MAC':1,'Mountain West':1,'C-USA':1}

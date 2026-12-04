@@ -219,6 +219,15 @@ for conf in PLAYER_CONFS:
     p=f"Tight end who went to {art[conf]} school"
     key(p,'p',[pid[pp['name']] for pp in pl.values() if pp['pos']=='TE' and conf in confs_of(pp['cols'])],True);posk(p,'TE')
 
+# ---- awards and stat leaders (complete lists) ----
+from data4 import AWARDS
+ALIAS={'stevesmith':'Steve Smith Sr.'}
+def aperson(n,info):
+    n=nname(n);k=re.sub(r'[^a-z]','',n.lower());n=ALIAS.get(k,nk.get(k,n))
+    return person(n,info)
+for prompt,lst,info in AWARDS:
+    key(prompt,'p',[aperson(x,info) for x in lst.split(',') if x.strip()],True)
+
 # rank colleges by how well known they are: power conferences, then the rest of FBS, then smaller schools.
 # a college prompt only counts the FBS schools when deciding if a letter has enough answers ("f").
 TIER={'SEC':0,'Big Ten':0,'ACC':0,'Big 12':0,'Pac-12':0,'Independent':0,'AAC':1,'Sun Belt':1,'MAC':1,'Mountain West':1,'C-USA':1}

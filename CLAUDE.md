@@ -28,9 +28,10 @@ Make each change in both, test it, then publish both.
 ## Answer bank (all decks)
 - Every built-in Classic, 21+ and football fun prompt has a hand-written answer list in `tools/answers/classic*.txt`, `adult*.txt`, `football*.txt` (`Prompt :: answer, answer, ...`). To ship: `python3 tools/answers/build_ab.py && python3 tools/answers/embed.py`. That updates `index.html` (website) and `claude-version.html` (the artifact's page; publish it as the artifact's `index.html`).
 - A prompt name must be unique across all decks. Prompts with fewer than 7 friendly letters having 2+ answers are dropped automatically by the build.
-- A prompt only appears when the round's letter has at least 2 listed answers (`letterOK`). Top answers come from the lists (`keyPicks`), and a listed answer shows "Good answer" with no judge.
+- A prompt only appears when the round's letter has at least as many listed answers as there are players (min 3, capped at 6) (`letterOK`); pickCats relaxes to 3, then 2, only if a board can't fill. `pickLetter` prefers letters where at least 2x the board size of prompts pass (cached in `RICH`), so thin letters (like N) rarely come up. Top answers come from the lists (`keyPicks`), and a listed answer shows "Good answer" with no judge.
+- Deepening: `tools/answers/deep_<letter>.txt` hold extra answers for existing prompts in any deck (same `Prompt :: answers` format); build_ab.py merges them into whichever deck has that prompt. `tools/answers/cuts.txt` lists prompts removed as dull or duplicate. Use `test/letgap.py`-style checks (prompts with 3-4 answers for a letter) to find where to add.
 - Default letters are the friendly ones (`STD`); "Include hard letters" adds E, I, J, K, O, Q, U, V, Y, Z.
 
 ## Repeats
 - `scat-used-v1` holds prompt history; `scat-pairs-v1` holds every prompt+letter pair played. A prompt never returns with a letter it already had, and old prompts only recycle after the whole deck is used.
-- In the Claude version, Claude writes new prompts in the background, each with 35 answers; only ones that pass the same answer check join the deck (`topUp`, saved in `scat-extra-v1`).
+- In the Claude version (and the website with an API key), Claude writes new prompts in the background, 10 at a time with 90 answers each; only ones with 4+ answers on at least 10 friendly letters join the deck (`topUp`, saved in `scat-extra-v1`). The 21+ prompt asks for raunchy categories.

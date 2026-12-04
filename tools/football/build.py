@@ -249,11 +249,60 @@ for prompt,v in SJ['prompts'].items():
     key(prompt,'p',[sid[x] for x in v['players']],True)
     if prompt in keys and v['pos']: keys[prompt]['pos']=v['pos']
 
+# ---- every NFL roster 1970-2025 (nflverse): positions and teams for ~12,000 players ----
+RP=json.load(open(os.path.join(HERE,'nflverse','roster_players.json')))
+DEFP=['DL','DE','DT','NT','LB','OLB','ILB','MLB','DB','CB','S','SS','FS']
+rid=[]
+for r in RP:
+    k=lk(r['name'])
+    if k in nk2:
+        i=nk2[k];e=ents[i]
+        if e[3]=='person': e[1]=f"{r['pos']} · "+e[1];e[3]='player'
+        if 'NFL:' in e[1]:
+            have=e[1].split('NFL: ')[1].split(', ');extra_t=[t for t in r['teams'] if t not in have]
+            if extra_t: e[1]+=', '+', '.join(extra_t)
+        elif r['teams']: e[1]+=' · NFL: '+', '.join(r['teams'])
+    else:
+        i=add(r['name'],f"{r['pos']} · NFL: "+', '.join(r['teams']),[],'player');nk2[k]=i
+    rid.append((r,i))
+def teams_of(i):
+    s=str(ents[i][1]);return s.split('NFL: ')[1].split(', ') if 'NFL: ' in s else []
+def pos_of(i): return str(ents[i][1]).split(' ')[0]
+key("NFL defensive players (any era)",'p',dids+[i for r,i in rid if r['pos'] in('DL','LB','DB')]);softk("NFL defensive players (any era)")
+if "NFL defensive players (any era)" in keys: keys["NFL defensive players (any era)"]['pg']=DEFP
+for pos,label in [('QB','NFL quarterbacks (any era)'),('RB','NFL running backs (any era)'),('WR','NFL wide receivers (any era)'),('TE','NFL tight ends (any era)')]:
+    key(label,'p',[i for i,e in enumerate(ents) if e[3]=='player' and str(e[1]).startswith(pos+' ')]);softk(label);posk(label,pos)
+key("NFL kickers and punters",'p',[person(n,'Kicker or punter') for n in KICKERS.split('|')]+[i for r,i in rid if r['pos'] in('K','P')]);softk("NFL kickers and punters")
+NICK={t:TEAMFULL[t].split()[-1] for t in TEAMFULL}
+allp=[i for i,e in enumerate(ents) if e[3]=='player']
+for t,full in TEAMFULL.items():
+    nick=NICK[t]
+    for pos in ('RB','WR','TE'):
+        p=f"{LBL[pos]} who played for the {full}"
+        key(p,'p',[i for i in allp if pos_of(i)==pos and nick in teams_of(i)]);softk(p);posk(p,pos)
+        if p in keys: keys[p]['tm']=[nick]
+    p=f"Defensive player who played for the {full}"
+    key(p,'p',[i for i in allp if pos_of(i) in DEFP and nick in teams_of(i)]);softk(p)
+    if p in keys: keys[p]['tm']=[nick];keys[p]['pg']=DEFP
+for div,teams in DIV.items():
+    nicks=[NICK[t] for t in teams]
+    p=f"Defensive player who played in the {div}"
+    key(p,'p',[i for i in allp if pos_of(i) in DEFP and set(teams_of(i))&set(nicks)]);softk(p)
+    if p in keys: keys[p]['tm']=nicks;keys[p]['pg']=DEFP
+    for pos in ('QB','RB','WR','TE'):
+        p=f"{LBL[pos]} who played in the {div}"
+        key(p,'p',[i for i in allp if pos_of(i)==pos and set(teams_of(i))&set(nicks)]);softk(p);posk(p,pos)
+        if p in keys: keys[p]['tm']=nicks
+key("Player who is 6'5\" or taller",'p',[person(n,'Listed 6\'5" or taller') for n in TALL.split('|')]+[i for r,i in rid if r['ht']>=77]);softk("Player who is 6'5\" or taller")
+key("Players who weighed over 300 pounds",'p',[person(n,'Listed over 300 lbs') for n in HEAVY.split('|')]+[i for r,i in rid if r['wt']>300]);softk("Players who weighed over 300 pounds")
+
 # ---- "gettable" answers: people most fans would actually name ----
 FAMOUS=set(pid[pp['name']] for pp in pl.values())|set(i for n,(ps,tl,i) in tp.items())|set(dids)
 FAMOUS|=set(eid[(n.lower(),'person')] for n in list(dict.fromkeys(COACHES_ALL.split('|')+COACHES.split('|')))+KICKERS.split('|') if (n.lower(),'person') in eid)
 for nid,pi in SJ['players'].items():
     if pi['best']>=280: FAMOUS.add(sid[nid])
+for r,i in rid:
+    if r['n']>=10: FAMOUS.add(i)  # 10+ seasons in the league
 for k,v in keys.items():
     if 'f' in v: continue
     if v['ids'] and all(ents[i][3] in ('player','person') for i in v['ids']):

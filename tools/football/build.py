@@ -160,6 +160,15 @@ key("QBs with 40,000 career passing yards",'p',[person(n,'40,000+ career passing
 key("Receivers with a 1,500-yard season",'p',[person(n,'1,500-yard receiving season') for n in REC1500.split('|')]);softk("Receivers with a 1,500-yard season");posk("Receivers with a 1,500-yard season",'WR')
 key("Running backs with a 1,500-yard rushing season",'p',[person(n,'1,500-yard rushing season') for n in RUSH1500.split('|')]);softk("Running backs with a 1,500-yard rushing season");posk("Running backs with a 1,500-yard rushing season",'RB')
 
+# rank colleges by how well known they are: power conferences, then the rest of FBS, then smaller schools.
+# a college prompt only counts the FBS schools when deciding if a letter has enough answers ("f").
+TIER={'SEC':0,'Big Ten':0,'ACC':0,'Big 12':0,'Pac-12':0,'Independent':0,'AAC':1,'Sun Belt':1,'MAC':1,'Mountain West':1,'C-USA':1}
+coll_tier={cid[c['name']]:TIER.get(c['cur'],2) for c in col.values()}
+for k,v in keys.items():
+    if v['ids'] and all(i in coll_tier for i in v['ids']):
+        v['ids']=sorted(v['ids'],key=lambda i:coll_tier[i])
+        v['f']=[i for i in v['ids'] if coll_tier[i]<2]
+
 creative=[c for c in dict.fromkeys(CREATIVE) if c not in keys]
 FB={'ents':ents,'keys':keys}
 prompts=list(keys.keys())+creative

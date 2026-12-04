@@ -23,6 +23,33 @@ for p in sorted(glob.glob(os.path.join(HERE,'reg20*.csv'))):
         if s in have and s<=2024: continue
         rows.append(dict(id=r['player_id'],name=r['player_display_name'],pos=r['position'],season=s,team=r['recent_team'],
             py=f(r.get('passing_yards')),ptd=f(r.get('passing_tds')),ry=f(r.get('rushing_yards')),rtd=f(r.get('rushing_tds')),rec=f(r.get('receptions')),recy=f(r.get('receiving_yards')),rectd=f(r.get('receiving_tds')),fp=f(r.get('fantasy_points')),ppr=f(r.get('fantasy_points_ppr'))))
+# 1970-1998 from fantasydatapros/data (Pro-Football-Reference season tables), one file per year:
+#   curl -sSL -o fdp_<year>.csv https://raw.githubusercontent.com/fantasydatapros/data/master/yearly/<year>.csv
+FDP_TM={'ARI':'Cardinals','PHO':'Cardinals','ATL':'Falcons','BUF':'Bills','CAR':'Panthers','CHI':'Bears','CIN':'Bengals','CLE':'Browns','DAL':'Cowboys','DEN':'Broncos','DET':'Lions','GNB':'Packers','IND':'Colts','JAX':'Jaguars','KAN':'Chiefs','MIA':'Dolphins','MIN':'Vikings','NOR':'Saints','NWE':'Patriots','BOS':'Patriots','NYG':'Giants','NYJ':'Jets','OAK':'Raiders','RAI':'Raiders','PHI':'Eagles','PIT':'Steelers','RAM':'Rams','SDG':'Chargers','SEA':'Seahawks','SFO':'49ers','TAM':'Buccaneers','TEN':'Titans','WAS':'Commanders'}
+def fdp_team(t,y):
+    if t=='STL': return 'Cardinals' if y<=1987 else 'Rams'
+    if t=='HOU': return 'Titans' if y<=1996 else 'Texans'
+    if t=='BAL': return 'Colts' if y<=1983 else 'Ravens'
+    return FDP_TM.get(t)
+INV={v:k for k,v in TEAM.items() if len(k)<=3}
+for p in sorted(glob.glob(os.path.join(HERE,'fdp_*.csv'))):
+    y=int(re.search(r'(\d{4})',os.path.basename(p)).group(1))
+    if y>=1999: continue
+    for r in csv.DictReader(open(p)):
+        name=re.sub(r'[*+]','',r['Player']).strip()
+        g=lambda k:f(r.get(k))
+        pos=r['Pos'] if r['Pos'] in ('QB','RB','WR','TE') else ('QB' if g('PassingAtt')>=100 else 'RB' if g('RushingAtt')>g('Rec') else 'WR')
+        ppr=g('PassingYds')/25+4*g('PassingTD')-2*g('Int')+g('RushingYds')/10+6*g('RushingTD')+g('Rec')+g('ReceivingYds')/10+6*g('ReceivingTD')-2*g('FumblesLost')
+        std=ppr-g('Rec')
+        t=fdp_team(r['Tm'],y)
+        rows.append(dict(id='fdp:'+name,name=name,pos=pos,season=y,team=INV.get(t,'') if t else '',py=g('PassingYds'),ptd=g('PassingTD'),ry=g('RushingYds'),rtd=g('RushingTD'),rec=g('Rec'),recy=g('ReceivingYds'),rectd=g('ReceivingTD'),fp=std,ppr=ppr))
+# one id per person across both datasets (matched by name)
+def lk(n): return re.sub(r'[^a-z]','',re.sub(r'\b(jr|sr|ii|iii|iv)\b\.?','',n.lower()))
+canon={}
+for x in rows:
+    if not x['id'].startswith('fdp:'): canon.setdefault(lk(x['name']),x['id'])
+for x in rows:
+    if x['id'].startswith('fdp:'): x['id']=canon.get(lk(x['name']),x['id'])
 LAST=max(x['season'] for x in rows)
 print('seasons',min(x['season'] for x in rows),'-',LAST,len(rows),'rows')
 # player info: position and every team
@@ -32,7 +59,7 @@ for x in rows:
     t=TEAM.get(x['team'])
     if t and t not in d['teams']: d['teams'].append(t)
     d['best']=max(d['best'],x['ppr'])
-S=f"(1999-{LAST})"
+S=f"({min(x['season'] for x in rows)}-{LAST})"
 out={}
 def add(prompt,cond,info,pos=None):
     hits={}

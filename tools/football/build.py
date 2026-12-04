@@ -228,6 +228,27 @@ def aperson(n,info):
 for prompt,lst,info in AWARDS:
     key(prompt,'p',[aperson(x,info) for x in lst.split(',') if x.strip()],True)
 
+# ---- fantasy and season-stat prompts from nflverse data (complete for 1999 onward) ----
+SJ=json.load(open(os.path.join(HERE,'nflverse','stat_prompts.json')))
+def lk(n): return re.sub(r'[^a-z]','',re.sub(r'\b(jr|sr|ii|iii|iv)\b\.?','',n.lower()))
+nk2={}
+for n,i in pid.items(): nk2.setdefault(lk(n),i)
+for i,e in enumerate(ents):
+    if e[3] in ('player','person'): nk2.setdefault(lk(e[0]),i)
+sid={}
+for nid,pi in SJ['players'].items():
+    k=lk(pi['name'])
+    if k in nk2:
+        i=nk2[k];e=ents[i]
+        if e[3]=='person': e[1]=f"{pi['pos']} · "+e[1];e[3]='player'
+        if 'NFL:' not in e[1] and pi['teams']: e[1]+=' · NFL: '+', '.join(pi['teams'])
+    else:
+        i=add(pi['name'],f"{pi['pos']} · NFL: "+', '.join(pi['teams']),[],'player');nk2[k]=i
+    sid[nid]=i
+for prompt,v in SJ['prompts'].items():
+    key(prompt,'p',[sid[x] for x in v['players']],True)
+    if prompt in keys and v['pos']: keys[prompt]['pos']=v['pos']
+
 # rank colleges by how well known they are: power conferences, then the rest of FBS, then smaller schools.
 # a college prompt only counts the FBS schools when deciding if a letter has enough answers ("f").
 TIER={'SEC':0,'Big Ten':0,'ACC':0,'Big 12':0,'Pac-12':0,'Independent':0,'AAC':1,'Sun Belt':1,'MAC':1,'Mountain West':1,'C-USA':1}

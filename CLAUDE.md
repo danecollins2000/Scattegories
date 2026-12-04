@@ -17,6 +17,8 @@ Make each change in both, test it, then publish both.
 - Data lives in `tools/football/` (`data.py` facts, `build.py` builds `fb.json` + prompt list, `engine.js` matcher). Run `python3 build.py`, then paste `fb.json` into `const FB=` and `prompts.json` into `const SPORTS=` in BOTH files.
 - Keyed prompts (`FB.keys`) are graded from the data: Verified / Doesn't fit (with reason) / Not on my list. `a:1` means the list is complete (the data overrides Claude); `pos` rejects players at the wrong position.
 - A keyed prompt only shows when the round's letter has at least 2 valid answers (`fbCount`).
+- Ball-knower prompts (`data2.py`, sources noted at the top): NFL MVPs, Defensive Player of the Year, #1 overall picks, 10,000-yard receivers/rushers, 40,000-yard passers (complete lists, `a:1`), 1,500-yard seasons, team and division prompts (incomplete lists, `soft:1`). Soft lists never reject an unlisted player ("Not on my list"), except a wrong position (`pos`) or a player whose known NFL teams don't include the prompt's teams (`tm`, via `fbWrong`). Team histories live in `TEAMS` in data2.py; player info strings carry `NFL: team, team`.
+- `tools/football/build.py` writes fb.json and prompts.json next to itself; then replace `const FB=` in both pages and run `tools/answers/embed.py` (which rebuilds SPORTS from prompts.json).
 
 ## Answer bank (all decks)
 - Every built-in Classic, 21+ and football fun prompt has a hand-written answer list in `tools/answers/classic*.txt`, `adult*.txt`, `football*.txt` (`Prompt :: answer, answer, ...`). To ship: `python3 tools/answers/build_ab.py && python3 tools/answers/embed.py`. That updates `index.html` (website) and `claude-version.html` (the artifact's page; publish it as the artifact's `index.html`).

@@ -1,5 +1,5 @@
 import json,sys,re
-sys.path.insert(0,'/home/claude/fb')
+import os;HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
 from data import *
 
 ents=[];eid={}
@@ -43,6 +43,8 @@ for p in pl.values():
     pid[p['name']]=add(p['name'],f"{p['pos']} · {school_str(p['cols'])}",p['al'],'player')
 def person(name,info,al=()):
     if name in pid: return pid[name]
+    k=(name.lower(),'person')
+    if k in eid: return eid[k]
     return add(name,info,list(al),'person')
 tid={}
 for name,al,conf,sb in T:
@@ -118,11 +120,51 @@ def initials_ok(n):
     return len(w)>=2 and w[0][0].lower()==w[-1][0].lower()
 key("Football player whose first and last names start with the same letter",'p',[i for i,e in enumerate(ents) if e[3] in ('player','person') and initials_ok(e[0])],True)
 
+# ---- ball-knower prompts from verified stat lists ----
+from data2 import *
+def softk(p):
+    if p in keys: keys[p]['soft']=1
+def posk(p,pos):
+    if p in keys: keys[p]['pos']=pos
+TEAMS_L=[l.split('|') for l in TEAMS.strip().split('\n') if l.strip()]
+tposn={}
+def tplayer(pos,name,teams):
+    ts=', '.join(TEAMFULL[t].split()[-1] if t!='49ers' else '49ers' for t in teams)
+    if name not in pid and (name.lower(),'person') in eid: pid[name]=eid[(name.lower(),'person')];ents[pid[name]][1]=f"{pos} · "+ents[pid[name]][1];ents[pid[name]][3]='player'
+    if name in pid:
+        e=ents[pid[name]]
+        if 'NFL:' not in e[1]: e[1]=e[1]+' · NFL: '+ts
+        return pid[name]
+    i=add(name,f"{pos} · NFL: {ts}",[],'player');pid[name]=i;return i
+tp={}
+for pos,name,teams in TEAMS_L:
+    tl=teams.split(',');tp[name]=(pos,tl,tplayer(pos,name,tl))
+LBL={'QB':'QB','RB':'Running back','WR':'Receiver','TE':'Tight end'}
+for div,teams in DIV.items():
+    for pos in ('QB','RB','WR','TE'):
+        p=f"{LBL[pos]} who played in the {div}"
+        key(p,'p',[i for n,(ps,tl,i) in tp.items() if ps==pos and set(tl)&set(teams)]);softk(p);posk(p,pos)
+        if p in keys: keys[p]['tm']=[TEAMFULL[t].split()[-1] for t in teams]
+for t,full in TEAMFULL.items():
+    p=f"Players who played for the {full.replace('Los Angeles ','').replace('Las Vegas ','') if False else full}"
+    key(p,'p',[i for n,(ps,tl,i) in tp.items() if t in tl]);softk(p)
+    if p in keys: keys[p]['tm']=[full.split()[-1]]
+def mvp_info(n):
+    yrs=', '.join(str(y) for y,m in MVP if m==n);return f"NFL MVP {yrs}"
+key("NFL MVP winners",'p',[person(n,mvp_info(n)) for y,n in reversed(MVP)],True)
+key("Defensive Player of the Year winners",'p',[person(n,f"{p} · Defensive Player of the Year "+', '.join(str(y) for y,m,pp in DPOY if m==n)) for y,n,p in reversed(DPOY)],True)
+key("Number one overall draft picks",'p',[person(n,f"#1 overall pick {y}") for y,n in reversed(FIRST_PICKS)],True)
+key("Players with 10,000 career receiving yards",'p',[person(n,'10,000+ career receiving yards') for n in REC10K.split('|')],True)
+key("Running backs with 10,000 career rushing yards",'p',[person(n,'10,000+ career rushing yards') for n in RUSH10K.split('|')],True)
+key("QBs with 40,000 career passing yards",'p',[person(n,'40,000+ career passing yards') for n in PASS40K.split('|')],True)
+key("Receivers with a 1,500-yard season",'p',[person(n,'1,500-yard receiving season') for n in REC1500.split('|')]);softk("Receivers with a 1,500-yard season");posk("Receivers with a 1,500-yard season",'WR')
+key("Running backs with a 1,500-yard rushing season",'p',[person(n,'1,500-yard rushing season') for n in RUSH1500.split('|')]);softk("Running backs with a 1,500-yard rushing season");posk("Running backs with a 1,500-yard rushing season",'RB')
+
 creative=[c for c in dict.fromkeys(CREATIVE) if c not in keys]
 FB={'ents':ents,'keys':keys}
 prompts=list(keys.keys())+creative
-open('/home/claude/fb/fb.json','w').write(json.dumps(FB,separators=(',',':')))
-open('/home/claude/fb/prompts.json','w').write(json.dumps(prompts))
+open(os.path.join(HERE,'fb.json'),'w').write(json.dumps(FB,separators=(',',':')))
+open(os.path.join(HERE,'prompts.json'),'w').write(json.dumps(prompts))
 print('entities',len(ents),'keyed prompts',len(keys),'creative',len(creative),'total',len(prompts),'json KB',round(len(json.dumps(FB,separators=(',',':')))/1024))
 for k,v in list(keys.items()):
     print(f"  {len(v['ids']):3d}  {k}")

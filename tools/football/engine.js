@@ -18,5 +18,6 @@ function fbWordsOK(name,L){L=L.toLowerCase();return fbNorm(name).split(' ').some
 function fbLetterOK(cat,ans,m,L){const k=FB.keys[cat];if(k.t==='p')return fbWordsOK(ans,L)||(m&&m.hit?fbWordsOK(m.hit[0],L):false);return firstLetter(ans)===L}
 function fbOpts(cat,L){const k=FB.keys[cat];if(!k)return [];return k.ids.map(i=>FB.ents[i]).filter(e=>k.t==='p'?fbWordsOK(e[0],L):(firstLetter(e[0])===L||e[2].some(a=>a.length>=4&&firstLetter(a)===L)))}
 function fbCount(cat,L){return fbOpts(cat,L).length}
+function fbWrong(k,e){if(k.a)return true;if(k.pos&&e[3]==='player'&&!String(e[1]).startsWith(k.pos+' '))return true;if(k.tm){const m=String(e[1]).split('NFL: ')[1];if(m){const ts=m.split(', ');return !k.tm.some(t=>ts.includes(t))}}return false} // a known player whose teams we know, none of them matching
 function fbTitle(x){return String(x).replace(/\b[a-z]/g,ch=>ch.toUpperCase())}
 function fbPicks(cat,L){return fbOpts(cat,L).slice(0,4).map(e=>(FB.keys[cat].t==='p'||firstLetter(e[0])===L)?e[0]:fbTitle(e[2].find(a=>a.length>=4&&firstLetter(a)===L)||e[0]))}

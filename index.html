@@ -1206,7 +1206,7 @@ function act(a,el){
  case 'newgame':S.phase='setup';S.rounds=[];S.round=-1;save();render();pushHost();return;
  case 'quit':return ask('End the game?','Scores so far are shown on the final results screen.','End game',()=>{if(!S.rounds.length||S.phase==='roll'&&S.rounds.length===1){S.phase='setup';S.rounds=[];S.round=-1;save();render();pushHost();return}if(S.phase==='roll'||S.phase==='play'||S.phase==='collect'){S.rounds.pop();S.round=S.rounds.length-1}S.phase=S.rounds.length?'final':'setup';save();render();growBars();pushHost()});
  case 'settings':openSettings();return;
- case 'localon':startLocal();return;
+ case 'localon':try{localStorage.removeItem(LJSTALL)}catch(e){}startLocal.manual=true;if(local.state==='paused'||local.state==='slow'||local.state==='error')local.state='off';startLocal();return;
  case 'brain':brainOpen=true;disarm();layer.innerHTML=brainHTML();setTimeout(()=>$('#brainkey')?.focus(),50);return;
  case 'brainclose':brainOpen=false;hideOverlay();if(S.phase==='setup')renderSetup();else if(setOpen)layer.innerHTML=settingsHTML();else render();return;
  case 'brainclear':try{localStorage.removeItem(LSK)}catch(e){}initBrain();layer.innerHTML=brainHTML('Key removed. Claude features are off.');return;
@@ -1341,14 +1341,19 @@ function makeSample(key){
 /* ---------------- Built-in judge: a small free AI model that runs in this browser (WebGPU) ---------------- */
 const LJ='scat-localjudge-v1',WEBLLM=['https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm','https://unpkg.com/@mlc-ai/web-llm@0.2.89/lib/index.js','https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/lib/index.js'];
 const LOCAL_MODELS=['Qwen2.5-1.5B-Instruct-q4f16_1-MLC']; // the 3B model could lock up laptop graphics chips
-let lastTap=0,ljBusy=0,ljStrikes=0,ljRest=300,ljMs=0,ljAvg=0;const LJ_SLOW=7000;const ansAt={};
-setInterval(()=>{const now=Date.now(),gap=now-(window._ljBeat||now);window._ljBeat=now;if(ljBusy&&gap>2500){ljStrikes++;ljRest=Math.min(4000,ljRest*2);if(ljStrikes>=4)stopLocal('The built-in judge was slowing this laptop down, so it paused for this game. Tap Restart the judge to try again.')}},500);
+let lastTap=0,ljBusy=0,ljStrikes=0,ljRest=300,ljMs=0,ljAvg=0;const LJ_SLOW=2500;const LJSTALL='scat-lj-stall-v1';const ansAt={};
+let ljLastEnd=0,ljFrame=0;
+(function ljWatch(t){ // watch the screen's frames: if the judge's work makes the display hitch, turn it off
+ if(ljFrame&&document.visibilityState==='visible'&&(ljBusy||performance.now()-ljLastEnd<800)&&t-ljFrame>700&&local.engine){lsSet(LJSTALL,Date.now());stopLocal('The built-in judge made this laptop stutter, so it turned itself off to keep the game smooth. It stays off on this laptop; tap Restart the judge to try again.')}
+ ljFrame=t;requestAnimationFrame(ljWatch)})(0);
+document.addEventListener('visibilitychange',()=>{ljFrame=0});
 function toast(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:60;max-width:640px;background:#11163f;color:#fff;padding:14px 20px;border-radius:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.35)';document.body.appendChild(d);setTimeout(()=>d.remove(),8000)}
 function stopLocal(why){try{local.engine&&local.engine.unload&&local.engine.unload()}catch(e){}local.engine=null;local.state='paused';local.msg=why||'';ljBusy=0;ljStrikes=0;ljRest=300;initBrain();paintLocal();if(role==='host'&&S){if(S.phase==='review')rerenderReview();if(S.phase==='summary')rerenderSum()}if(why)toast(why)}
 let local={state:'off',pct:0,msg:'',engine:null,model:''};
 async function gpuOK(){try{if(!navigator.gpu)return false;const a=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!a)return false;if(a.isFallbackAdapter||(a.info&&/swiftshader|llvmpipe|software|basic render/i.test((a.info.architecture||'')+' '+(a.info.description||'')+' '+(a.info.vendor||''))))return false;return true}catch(e){return false}}
 async function startLocal(){
  if(['checking','loading','ready'].includes(local.state))return;if(lsGet(LSK))return; // a Claude key judges instead
+ if(!startLocal.manual){const st=lsGet(LJSTALL);if(st&&Date.now()-st<30*864e5){local.state='paused';local.msg='The built-in judge is off on this laptop because it made the game stutter before. Tap Restart the judge to try again.';paintLocal();return}}startLocal.manual=false;
  local.state='checking';local.msg='';paintLocal();
  if(!await gpuOK()){local.state='unsupported';paintLocal();return}
  let wl=null;for(const u of WEBLLM){try{const m=await import(u);if(m&&m.CreateMLCEngine){wl=m;break}}catch(e){}}
@@ -1357,7 +1362,7 @@ async function startLocal(){
   try{local.state='loading';local.pct=0;local.model=id;paintLocal();
    local.engine=await wl.CreateMLCEngine(id,{initProgressCallback:p=>{local.pct=Math.round((p.progress||0)*100);local.msg=String(p.text||'');paintLocal()}});
    try{const t0=Date.now();await local.engine.chat.completions.create({messages:[{role:'user',content:tinyJudgePrompt('Fruits','Apple')}],temperature:0,max_tokens:8});ljMs=Date.now()-t0}catch(e){ljMs=99999}
-   if(ljMs>LJ_SLOW){const sec=Math.round(ljMs/1000);try{local.engine.unload&&local.engine.unload()}catch(e){}local.engine=null;local.state='slow';local.msg=`This laptop's graphics chip needs about ${sec} seconds per answer, which is too slow for game night, so the built-in judge stays off here. Answers on my lists still show Good answer instantly.`;paintLocal();if(role==='host'&&S&&S.phase==='review')rerenderReview();return}
+   if(ljMs>LJ_SLOW){lsSet(LJSTALL,Date.now());const sec=Math.round(ljMs/1000);try{local.engine.unload&&local.engine.unload()}catch(e){}local.engine=null;local.state='slow';local.msg=`This laptop's graphics chip needs about ${sec} seconds per answer, which is too slow for game night, so the built-in judge stays off here. Answers on my lists still show Good answer instantly.`;paintLocal();if(role==='host'&&S&&S.phase==='review')rerenderReview();return}
    local.state='ready';lsSet(LJ,'1');initBrain();paintLocal();
    if(role==='host'&&S&&S.phase==='review')rerenderReview();
    if(role==='host'&&S&&S.phase==='summary')rerenderSum();
@@ -1376,7 +1381,7 @@ function makeLocalSample(){
     const took=Date.now()-t0;ljAvg=ljAvg?ljAvg*0.7+took*0.3:took;if(ljAvg>LJ_SLOW*1.5)setTimeout(()=>stopLocal('The built-in judge got too slow on this laptop, so it paused for this game. The group decides the rest.'),0)
     return {text:String(r.choices?.[0]?.message?.content||''),truncated:false}}
    catch(e){if(/device|lost|gpu|memory/i.test(String(e&&e.message||e)))setTimeout(()=>stopLocal('The built-in judge ran out of graphics memory, so it was turned off. The group votes instead.'),0);throw e}
-   finally{ljBusy--}};
+   finally{ljBusy--;ljLastEnd=performance.now()}};
   const p=queue.then(run,run);queue=p.catch(()=>{});return p};
  const fn=(i,o)=>call(i,o);fn.local=true;
  fn.json=async(i,o)=>{const {text}=await call(i,o);const a=text.search(/[\[{]/),b=Math.max(text.lastIndexOf('}'),text.lastIndexOf(']'));if(a<0||b<a)throw {code:'bad_json',message:'No JSON'};return JSON.parse(text.slice(a,b+1))};

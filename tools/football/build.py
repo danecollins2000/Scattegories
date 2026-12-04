@@ -249,6 +249,18 @@ for prompt,v in SJ['prompts'].items():
     key(prompt,'p',[sid[x] for x in v['players']],True)
     if prompt in keys and v['pos']: keys[prompt]['pos']=v['pos']
 
+# ---- "gettable" answers: people most fans would actually name ----
+FAMOUS=set(pid[pp['name']] for pp in pl.values())|set(i for n,(ps,tl,i) in tp.items())|set(dids)
+FAMOUS|=set(eid[(n.lower(),'person')] for n in list(dict.fromkeys(COACHES_ALL.split('|')+COACHES.split('|')))+KICKERS.split('|') if (n.lower(),'person') in eid)
+for nid,pi in SJ['players'].items():
+    if pi['best']>=280: FAMOUS.add(sid[nid])
+for k,v in keys.items():
+    if 'f' in v: continue
+    if v['ids'] and all(ents[i][3] in ('player','person') for i in v['ids']):
+        fam=[i for i in v['ids'] if i in FAMOUS]
+        v['ids']=fam+[i for i in v['ids'] if i not in FAMOUS]
+        v['f']=fam
+
 # rank colleges by how well known they are: power conferences, then the rest of FBS, then smaller schools.
 # a college prompt only counts the FBS schools when deciding if a letter has enough answers ("f").
 TIER={'SEC':0,'Big Ten':0,'ACC':0,'Big 12':0,'Pac-12':0,'Independent':0,'AAC':1,'Sun Belt':1,'MAC':1,'Mountain West':1,'C-USA':1}

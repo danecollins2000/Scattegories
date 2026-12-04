@@ -160,6 +160,23 @@ key("QBs with 40,000 career passing yards",'p',[person(n,'40,000+ career passing
 key("Receivers with a 1,500-yard season",'p',[person(n,'1,500-yard receiving season') for n in REC1500.split('|')]);softk("Receivers with a 1,500-yard season");posk("Receivers with a 1,500-yard season",'WR')
 key("Running backs with a 1,500-yard rushing season",'p',[person(n,'1,500-yard rushing season') for n in RUSH1500.split('|')]);softk("Running backs with a 1,500-yard rushing season");posk("Running backs with a 1,500-yard rushing season",'RB')
 
+# ---- big knowledge lists: lots of real answers for every letter ----
+from data3 import *
+def dplayer(pos,name):
+    if name in pid: return pid[name]
+    k=(name.lower(),'person')
+    if k in eid:
+        i=eid[k];ents[i][1]=f"{pos} · "+ents[i][1];ents[i][3]='player';pid[name]=i;return i
+    i=add(name,f"{pos} · Defense",[],'player');pid[name]=i;return i
+dids=[dplayer(*l.split('|')) for l in DEFENDERS.strip().split('\n') if l.strip()]
+key("NFL defensive players (any era)",'p',dids);softk("NFL defensive players (any era)")
+for pos,label in [('QB','NFL quarterbacks (any era)'),('RB','NFL running backs (any era)'),('WR','NFL wide receivers (any era)'),('TE','NFL tight ends (any era)')]:
+    key(label,'p',[i for i,e in enumerate(ents) if e[3]=='player' and str(e[1]).startswith(pos+' ')]);softk(label);posk(label,pos)
+key("Football coaches (NFL or college)",'p',[person(n,'Coach') for n in list(dict.fromkeys(COACHES_ALL.split('|')+COACHES.split('|')))]);softk("Football coaches (NFL or college)")
+key("NFL kickers and punters",'p',[person(n,'Kicker or punter') for n in KICKERS.split('|')]);softk("NFL kickers and punters")
+key("NFL stadiums, past or present",'x',[add(n,'Football stadium',[],'stadium') for n in NFL_STADIUMS.split('|')]);softk("NFL stadiums, past or present")
+key("College football stadiums",'x',[add(n,'Football stadium',[],'stadium') for n in COLLEGE_STADIUMS.split('|')]);softk("College football stadiums")
+
 # rank colleges by how well known they are: power conferences, then the rest of FBS, then smaller schools.
 # a college prompt only counts the FBS schools when deciding if a letter has enough answers ("f").
 TIER={'SEC':0,'Big Ten':0,'ACC':0,'Big 12':0,'Pac-12':0,'Independent':0,'AAC':1,'Sun Belt':1,'MAC':1,'Mountain West':1,'C-USA':1}

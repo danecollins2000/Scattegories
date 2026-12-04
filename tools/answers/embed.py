@@ -5,7 +5,7 @@ import json,os
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(os.path.dirname(HERE))
 ab=json.load(open(os.path.join(HERE,'ab.json')));AB=ab['ab'];D=ab['decks']
 fbkeys=json.load(open(os.path.join(ROOT,'tools/football/fb.json')))['keys']
-sports=[k for k in json.load(open(os.path.join(ROOT,'tools/football/prompts.json'))) if k in fbkeys]+D['sports']
+sports=[k for k in json.load(open(os.path.join(ROOT,'tools/football/prompts.json'))) if k in fbkeys] # stats/knowledge prompts only
 def rep_arr(s,name,arr):
     i=s.index('const '+name+'=[');j=s.index('];',i)+2
     return s[:i]+'const '+name+'='+json.dumps(arr,ensure_ascii=False)+';'+s[j:]

@@ -175,7 +175,7 @@ for pos,label in [('QB','NFL quarterbacks (any era)'),('RB','NFL running backs (
 key("Football coaches (NFL or college)",'p',[person(n,'Coach') for n in list(dict.fromkeys(COACHES_ALL.split('|')+COACHES.split('|')))]);softk("Football coaches (NFL or college)")
 key("NFL kickers and punters",'p',[person(n,'Kicker or punter') for n in KICKERS.split('|')]);softk("NFL kickers and punters")
 key("NFL stadiums, past or present",'x',[add(n,'Football stadium',[],'stadium') for n in NFL_STADIUMS.split('|')]);softk("NFL stadiums, past or present")
-key("College football stadiums",'x',[add(n,'Football stadium',[],'stadium') for n in COLLEGE_STADIUMS.split('|')]);softk("College football stadiums")
+# College football stadiums removed at the owner's request (too obscure)
 
 # rank colleges by how well known they are: power conferences, then the rest of FBS, then smaller schools.
 # a college prompt only counts the FBS schools when deciding if a letter has enough answers ("f").
@@ -188,7 +188,7 @@ for k,v in keys.items():
 
 creative=[c for c in dict.fromkeys(CREATIVE) if c not in keys]
 FB={'ents':ents,'keys':keys}
-prompts=list(keys.keys())+creative
+prompts=list(keys.keys()) # football is stats and knowledge only: no stat-free prompts
 open(os.path.join(HERE,'fb.json'),'w').write(json.dumps(FB,separators=(',',':')))
 open(os.path.join(HERE,'prompts.json'),'w').write(json.dumps(prompts))
 print('entities',len(ents),'keyed prompts',len(keys),'creative',len(creative),'total',len(prompts),'json KB',round(len(json.dumps(FB,separators=(',',':')))/1024))

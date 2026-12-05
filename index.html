@@ -489,7 +489,7 @@ function joinBlock(big){const url=joinURL();const short=url?url.replace(/^https?
 
 /* ---------------- host state ---------------- */
 let S=null, role=null; // role: 'host' | 'phone' | null(landing)
-const defSettings={auto:true,pace:10,decks:['classic'],rounds:3,time:120,count:10,mode:'phones',allit:true,hard:false,claude:true,custom:''};
+const defSettings={anon:true,auto:true,pace:10,decks:['classic'],rounds:3,time:120,count:10,mode:'phones',allit:true,hard:false,claude:true,custom:''};
 function freshState(prev){
  if(prev&&prev.settings&&!Array.isArray(prev.settings.decks)&&prev.settings.deck){const o=prev.settings.deck;prev.settings.decks=o==='mix'?['classic','sports','adult']:[o];}
  return {v:2,phase:'setup',players:prev?.players?.length?prev.players.map(p=>({name:p.name})):[],settings:Object.assign({},defSettings,prev?.settings||{}),code:prev?.code||genCode(),round:-1,rounds:[],usedCats:[],usedLetters:[],timer:{running:false,endsAt:0,remain:0},rc:0,view:'one',seen:[]};
@@ -545,7 +545,7 @@ function sameAnswer(r,c,p,q){
 function roundScore(r,p){let t=0;for(let c=0;c<r.cats.length;c++)t+=grade(r,c,p).pts;return t}
 function totals(upto){const n=upto??S.rounds.length;return S.players.map((_,p)=>{let t=0;for(let k=0;k<n;k++)t+=roundScore(S.rounds[k],p);return t})}
 function revealed(){return S&&['summary','final'].includes(S.phase)}
-function seenScore(r,p){if(revealed())return roundScore(r,p);if(S.phase!=='review')return 0;const seen=S.view==='table'?r.cats.map((_,i)=>i):(S.seen||[]);let t=0;seen.forEach(c=>{if(c<r.cats.length)t+=grade(r,c,p).pts});return t}
+function seenScore(r,p){if(revealed())return roundScore(r,p);if(S.phase!=='review')return 0;if(anonOn())return 0;const seen=S.view==='table'?r.cats.map((_,i)=>i):(S.seen||[]);let t=0;seen.forEach(c=>{if(c<r.cats.length)t+=grade(r,c,p).pts});return t}
 function shownTotals(){if(revealed()||S.round<0)return totals();const base=totals(S.round);const r=cur();if(!r||S.phase!=='review')return base;return base.map((t,p)=>t+seenScore(r,p))}
 let lastBoard={};
 function standings(){const tot=shownTotals();const r=cur();const rs=r&&(revealed()||S.phase==='review')?S.players.map((_,p)=>seenScore(r,p)):null;const list=named().map(x=>({...x,tot:tot[x.i],rs:rs?rs[x.i]:null}));list.sort((a,b)=>b.tot-a.tot||a.i-b.i);let rank=0,last=null;list.forEach((x,k)=>{if(x.tot!==last){rank=k+1;last=x.tot}x.rank=rank});return list}
@@ -802,6 +802,7 @@ function renderSetup(){
  <div class="setrow"><span class="lbl">Rounds</span><div class="seg" data-k="rounds">${[1,2,3,4,5,6,8,10].map(v=>`<button class="${st.rounds===v?'on':''}" data-v="${v}">${v}</button>`).join('')}</div></div>
  <div class="setrow"><span class="lbl">Timer</span><div class="seg" data-k="time">${[[60,'1:00'],[90,'1:30'],[120,'2:00'],[150,'2:30'],[180,'3:00']].map(([v,l])=>`<button class="${st.time===v?'on':''}" data-v="${v}">${l}</button>`).join('')}</div></div>
  <div class="setrow"><span class="lbl">Categories per round</span><div class="seg" data-k="count">${[6,8,10,12].map(v=>`<button class="${st.count===v?'on':''}" data-v="${v}">${v}</button>`).join('')}</div></div>
+ <div class="setrow"><span class="lbl">Hide names while scoring<small>Answers show without names until the scores, so nobody judges by who wrote it</small></span><button class="tog ${st.anon!==false?'on':''}" data-a="tog" data-k="anon" aria-label="Hide names while scoring"></button></div>
  <div class="setrow"><span class="lbl">Alliteration scores double<small>"Silly Sally" for S counts 2 points</small></span><button class="tog ${st.allit?'on':''}" data-a="tog" data-k="allit" aria-label="Alliteration double points"></button></div>
  <div class="setrow"><span class="lbl">Include hard letters<small>Adds E, I, J, K, O, Q, U, V, Y and Z</small></span><button class="tog ${st.hard?'on':''}" data-a="tog" data-k="hard" aria-label="Hard letters"></button></div>
  ${phones&&sample?`<div class="setrow"><span class="lbl">Claude checks answers<small>Flags answers that don't fit the category. You can always overrule.</small></span><button class="tog ${st.claude?'on':''}" data-a="tog" data-k="claude" aria-label="Claude judge"></button></div>`:''}
@@ -852,9 +853,9 @@ function rollAnim(){
 function reviewHTML(){
  const r=cur();const c=S.rc;const paper=r.mode==='paper';
  const chips=`<div class="chips">${r.cats.map((_,i)=>`<button class="${i===c&&S.view==='one'?'on':S.seen.includes(i)?'seen':''}" data-a="cat" data-i="${i}" aria-label="Category ${i+1}">${i+1}</button>`).join('')}</div>`;
- const viewSeg=paper?'':`<div class="seg" data-k="view"><button class="${S.view==='one'?'on':''}" data-v="one">One at a time</button><button class="${S.view==='table'?'on':''}" data-v="table">Full table</button></div>`;
+ const anon=anonOn();const viewSeg=paper||anon?'':`<div class="seg" data-k="view"><button class="${S.view==='one'?'on':''}" data-v="one">One at a time</button><button class="${S.view==='table'?'on':''}" data-v="table">Full table</button></div>`;
  let main='';
- if(S.view==='table'&&!paper)main=tableHTML();
+ if(S.view==='table'&&!paper&&!anon)main=tableHTML();
  else main=`<div class="revtop"><div class="letterchip">${esc(r.letter)}</div><h2><small>Category ${c+1} of ${r.cats.length}</small>${esc(r.cats[c])}</h2></div>${paper?paperHTML(c):cardsHTML(c)}`;
  const last=c===r.cats.length-1;
  return `<div class="rev"><div class="revbar">${chips}<span class="sp"></span>${viewSeg}</div>
@@ -873,9 +874,11 @@ function judgeHTML(){
  if(st==='error')return `<div class="judge">Claude couldn't check this round. Letter, repeat and alliteration checks still apply. <button class="btn ghost sm" data-a="judge">Try again</button></div>`;
  return `<div class="judge"><button class="btn sm" data-a="judge">${sample&&sample.local?'Judge these answers':'Ask Claude to check answers'}</button>Letter, repeats and alliteration are already checked.</div>`;
 }
+function anonOn(){const r=cur();return !!(S&&S.settings.anon&&S.phase==='review'&&r&&r.mode!=='paper')}
+function anonOrder(list,c){const r=cur();const h=x=>{let v=2166136261;for(const ch of (S.gid||'')+'|'+S.round+'|'+c+'|'+x.i+'|'+(r&&r.letter)){v^=ch.charCodeAt(0);v=Math.imul(v,16777619)}return v>>>0};return list.slice().sort((a,b)=>h(a)-h(b))}
 function cardsHTML(c){
- const r=cur();
- return `<div class="cards">${named().map(x=>{const p=x.i;const a=(r.ans[p]?.[c]||'').trim();const g=grade(r,c,p);const editing=editCell===c+'-'+p;
+ const r=cur();const anon=anonOn();
+ return `<div class="cards">${(anon?anonOrder(named(),c):named()).map(x=>{const p=x.i;const a=(r.ans[p]?.[c]||'').trim();const g=grade(r,c,p);const editing=editCell===c+'-'+p;
  const ov=r.ov[c+'-'+p];const asking=r.cjAsk&&r.cjAsk[c+'-'+p];const cjk=r.cj[c+'-'+p];
  let badge='',why='';
  if(g.tag==='blank')badge='<span class="badge">No answer</span>';
@@ -883,15 +886,15 @@ function cardsHTML(c){
  else if(g.tag==='ok'&&ov===undefined&&abHit(r.cats[c],a))badge='<span class="badge ok">Good answer</span>';
  else if(g.tag==='ok')badge=(r.mode==='phones'&&!r.cj[c+'-'+p]&&ov===undefined&&!sample)?'<span class="badge" title="Claude has not checked this answer">Letter OK · not checked</span>':'<span class="badge ok">Counts</span>';
  else if(g.tag==='allit')badge='<span class="badge allit">Alliteration x2</span>';
- else if(g.tag==='rep'){badge='<span class="badge rep">Repeat</span>';why=`<div class="why" style="color:#8a4a00">Same as ${esc(named()[g.with]?.name||'another player')}</div>`}
+ else if(g.tag==='rep'){badge='<span class="badge rep">Repeat</span>';why=`<div class="why" style="color:#8a4a00">Same as ${anon?'another answer':esc(named()[g.with]?.name||'another player')}</div>`}
  else if(g.tag==='bad'){const stretch=g.reason==='claude'&&g.cj&&g.cj.fit==='stretch';badge='<span class="badge '+(stretch||g.reason==='fbunk'?'rep':'bad')+'">'+(g.reason==='letter'?'Wrong letter':g.reason==='fbno'?'Doesn\'t fit':g.reason==='fbunk'?'Not on my list':g.reason==='claude'?(stretch?'Stretch':'Doesn\'t fit'):g.reason==='junk'?'Looks made up':'Rejected')+'</span>';if(g.reason==='claude'&&g.cj&&g.cj.why)why=`<div class="why">${esc(g.cj.why)}${stretch?' · tap to allow':''}</div>`}
  if(g.tag==='bad'&&g.reason==='fbno'&&g.fb&&g.fb.known)why=`<div class="why">${esc(g.fb.known[0])}: ${esc(g.fb.known[1])}</div>`;
  if(g.tag==='bad'&&g.reason==='fbunk')why='<div class="why" style="color:#8a4a00">Not in my football answer list · tap to allow</div>';
  if((g.tag==='ok'||g.tag==='allit'||g.tag==='rep')&&g.fb&&g.fb.hit&&ov===undefined){if(g.tag!=='rep')badge=g.tag==='allit'?badge:'<span class="badge ok">Verified</span>';if(g.tag!=='rep')why=`<div class="why" style="color:#0b6b3f">${esc(g.fb.hit[0])} · ${esc(g.fb.hit[1])}</div>`}
  const cjx=r.cj[c+'-'+p];
  if((g.tag==='ok'||g.tag==='allit')&&!(g.fb&&g.fb.hit)&&cjx&&cjx.key&&norm(cjx.key)!==norm(a))why=`<div class="why" style="color:#0b6b3f">Read as “${esc(cjx.key)}”</div>`;
- return `<div class="card ${g.tag==='bad'?'bad':''}" ${editing||!a?'':`data-a="cyc" data-c="${c}" data-p="${p}" role="button" tabindex="0"`}><div class="who"><i style="background:${pColor(p)}"></i>${esc(x.name)}</div>
- ${editing?`<input id="edit" value="${esc(a)}" maxlength="60" placeholder="Type ${esc(x.name)}'s answer"><div style="display:flex;gap:8px"><button class="btn sm" data-a="saveedit">Save</button><button class="btn ghost sm" style="color:var(--pi)" data-a="canceledit">Cancel</button></div>`:
+ return `<div class="card ${g.tag==='bad'?'bad':''}" ${editing||!a?'':`data-a="cyc" data-c="${c}" data-p="${p}" role="button" tabindex="0"`}><div class="who">${anon?'<i style="background:#c9cdf5"></i>Name hidden':`<i style="background:${pColor(p)}"></i>${esc(x.name)}`}</div>
+ ${editing?`<input id="edit" value="${esc(a)}" maxlength="60" placeholder="Type ${anon?'the':esc(x.name)+'\''+'s'} answer"><div style="display:flex;gap:8px"><button class="btn sm" data-a="saveedit">Save</button><button class="btn ghost sm" style="color:var(--pi)" data-a="canceledit">Cancel</button></div>`:
  `<div class="ans ${a?'':'none'}">${a?esc(a):'Nothing written'}</div>${why}<div class="foot">${asking?'<span class="badge"><span class="spin" style="display:inline-block;width:11px;height:11px;border-width:2px;vertical-align:-1px;border-color:#c9cdf5;border-top-color:var(--bg)"></span> Asking the judge…</span>':badge}<span class="pt">${g.pts}</span></div>${sample&&!asking&&g.tag!=='blank'&&!(FB.keys[r.cats[c]]&&(sample.local||(g.fb&&(g.fb.hit||g.fb.known))))&&!(g.tag==='bad'&&g.reason==='letter')&&!(cjk&&cjk.asked)&&(!cjk||ov!==undefined||!cjk.ok)?`<button class="askbtn" data-a="askj" data-c="${c}" data-p="${p}">${cjk?'Ask the judge again':'Ask judge'}</button>`:''}${ov!==undefined?`<div class="ov">${ov?'Accepted by the group':'Rejected by the group'}</div>`:''}<button class="editbtn" data-a="edit" data-c="${c}" data-p="${p}">${a?'Edit':'Add answer'}</button>`}</div>`}).join('')}</div>`;
 }
 function tableHTML(){
@@ -1097,6 +1100,7 @@ function summaryHTML(){
  const list=standings();const max=Math.max(1,...list.map(x=>x.tot));const lastRound=S.round+1>=S.settings.rounds;const r=cur();
  return `<div class="sum"><div style="display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap"><h1>After round ${S.round+1}</h1><span class="pill">Letter <b>${esc(r.letter)}</b></span></div>
  ${r.mode==='phones'&&!lastRound?`<div style="display:flex">${miniJoin()}</div>`:''}<div class="ranks">${list.map((x,k)=>`<div class="rank ${x.rank===1&&x.tot>0?'first':''}" style="animation-delay:${k*90}ms"><span class="pos">${x.rank}</span><div><div class="nm">${x.rank===1&&x.tot>0?crown:''}${esc(x.name)}<span class="plus">+${x.rs||0} this round</span></div><div class="barwrap"><div class="barfill" style="width:0;background:${x.rank===1&&x.tot>0?'var(--pi)':pColor(x.i)}" data-w="${(x.tot/max*100).toFixed(1)}"></div></div></div><span class="tot">${x.tot}</span></div>`).join('')}</div>
+ ${r.mode!=='paper'?`<details class="whowrote" ${S.settings.anon?'open':''}><summary style="cursor:pointer;font-weight:800;margin:6px 0 10px">${S.settings.anon?'The reveal: who wrote what':'See who wrote what'}</summary>${tableHTML()}</details>`:''}
  <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn big" data-a="${lastRound?'final':'nextround'}">${lastRound?'Reveal the winner':'Roll round '+(S.round+2)}</button><button class="btn ghost" data-a="backrev">Back to scoring</button>${lastRound?'':`<button class="btn ghost" data-a="final">End game now</button>`}</div>${picksHTML()}</div>`;
 }
 function finalHTML(){
@@ -1141,6 +1145,7 @@ function settingsHTML(){
  ${localRow()}
  ${brainRow()}
  <div class="setrow"><span class="lbl">Autopilot<small>Starts the clock and rolls the next round. Scoring waits for you.</small></span><button class="tog ${st.auto!==false?'on':''}" data-a="tog" data-k="auto" aria-label="Autopilot"></button></div>
+ <div class="setrow"><span class="lbl">Hide names while scoring<small>Answers show without names until the scores, so nobody judges by who wrote it</small></span><button class="tog ${st.anon!==false?'on':''}" data-a="tog" data-k="anon" aria-label="Hide names while scoring"></button></div>
  <div class="setrow"><span class="lbl">Alliteration scores double</span><button class="tog ${st.allit?'on':''}" data-a="tog" data-k="allit" aria-label="Alliteration double points"></button></div>
  <div class="setrow"><span class="lbl">Include hard letters<small>Q, U, V, Y and Z, from the next roll</small></span><button class="tog ${st.hard?'on':''}" data-a="tog" data-k="hard" aria-label="Hard letters"></button></div>
  ${phones&&sample?`<div class="setrow"><span class="lbl">Judge every answer automatically<small>${sample.local?'Slow with the built-in judge. When off, tap Ask judge on any answer the group argues about.':'When off, tap Ask judge on any answer the group argues about.'}</small></span><button class="tog ${judgeAuto()?'on':''}" data-a="autojtog" aria-label="Judge automatically"></button></div>`:''}
@@ -1178,7 +1183,7 @@ function act(a,el){
  case 'delp':S.players.splice(+d.i,1);save();renderSetup();pushHost();return;
  case 'shufp':S.players=shuffle(S.players);save();renderSetup();pushHost();return;
  case 'mode':S.settings.mode=d.v;save();renderSetup();pushHost();return;
- case 'tog':S.settings[d.k]=!S.settings[d.k];save();el.classList.toggle('on',S.settings[d.k]);return;
+ case 'tog':S.settings[d.k]=!S.settings[d.k];save();el.classList.toggle('on',S.settings[d.k]);if(d.k==='anon'&&S.phase==='review'){if(S.settings.anon&&S.view==='table')S.view='one';render()}return;
  case 'start':S.players=S.players.map((p,i)=>({name:(p.name||'').trim()||('Player '+(i+1))}));S.rounds=[];S.usedLetters=[];S.gid=Math.random().toString(36).slice(2,9);planCustoms();save();warmClaude();return startRound();
  case 'go':return startClock();
  case 'reroll':{const r=cur();dropPairs(r.cats,r.letter);r.letter=pickLetter();FBL=r.letter;const bad=r.cats.map((c,i)=>!letterOK(c,r.letter)?i:-1).filter(i=>i>=0);if(bad.length){const repl=pickCats(bad.length,r.cats,-1);bad.forEach((i,k)=>{if(repl[k])r.cats[i]=repl[k]});r.ans=S.players.map(()=>r.cats.map(()=>''))}addPairs(r.cats,r.letter);save();rollAnim();return}

@@ -32,6 +32,9 @@ Make each change in both, test it, then publish both.
 - Deepening: `tools/answers/deep_<letter>.txt` hold extra answers for existing prompts in any deck (same `Prompt :: answers` format); build_ab.py merges them into whichever deck has that prompt. `tools/answers/cuts.txt` lists prompts removed as dull or duplicate. Use `test/letgap.py`-style checks (prompts with 3-4 answers for a letter) to find where to add.
 - Default letters are the friendly ones (`STD`); "Include hard letters" adds E, I, J, K, O, Q, U, V, Y, Z.
 
+## Hidden names while scoring
+- Setting `anon` (default on, "Hide names while scoring"): during review in phones mode, cards show "Name hidden" in a shuffled order (`anonOrder`), repeats say "Same as another answer", the full-table view is hidden and the live scoreboard holds the round's points (`seenScore`) until the scores screen, which opens "The reveal: who wrote what" table. Turn it off to see names while scoring.
+
 ## Repeats
 - `scat-used-v1` holds prompt history; `scat-pairs-v1` holds every prompt+letter pair played. A prompt never returns with a letter it already had, and old prompts only recycle after the whole deck is used.
 - In the Claude version (and the website with an API key), Claude writes new prompts in the background, 10 at a time with 90 answers each; only ones with 4+ answers on at least 10 friendly letters join the deck (`topUp`, saved in `scat-extra-v1`). The 21+ prompt asks for raunchy categories.

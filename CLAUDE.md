@@ -33,7 +33,7 @@ Make each change in both, test it, then publish both.
 - Default letters are the friendly ones (`STD`); "Include hard letters" adds E, I, J, K, O, Q, U, V, Y, Z.
 
 ## Hidden names while scoring
-- Setting `anon` (default on, "Hide names while scoring"): during review in phones mode, cards show "Name hidden" in a shuffled order (`anonOrder`), repeats say "Same as another answer", the full-table view is hidden and the live scoreboard holds the round's points (`seenScore`) until the scores screen, which opens "The reveal: who wrote what" table. Turn it off to see names while scoring.
+- Setting `anon` (default on, "Hide names while scoring"): during review in phones mode, cards show "Name hidden" in a shuffled order (`anonOrder`), repeats say "Same as another answer", the play screen shows "writing" instead of how many answers each player has filled in, the full-table view is hidden and the live scoreboard holds the round's points (`seenScore`) until the scores screen, which opens "The reveal: who wrote what" table. Turn it off to see names while scoring.
 
 ## Repeats
 - `scat-used-v1` holds prompt history; `scat-pairs-v1` holds every prompt+letter pair played. A prompt never returns with a letter it already had, and old prompts only recycle after the whole deck is used.

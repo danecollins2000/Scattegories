@@ -745,7 +745,7 @@ function stageHTML(){
  return `<div class="stage">${left}${pad}</div>`;
 }
 function renderProgress(){const el=$('#progress');const r=cur();if(!el||!r||r.mode!=='phones')return;const cs=connectedSet();
- el.innerHTML=named().map(x=>{const n=(r.ans[x.i]||[]).filter(a=>a&&a.trim()).length;const d=r.done[x.i];return `<span class="prog ${d?'done':''}"><span class="av" style="background:${pColor(x.i)}"></span>${esc(x.name)} · ${d?'done':cs.has(x.i)?n+'/'+r.cats.length:'no phone'}</span>`}).join('');
+ el.innerHTML=named().map(x=>{const n=(r.ans[x.i]||[]).filter(a=>a&&a.trim()).length;const d=r.done[x.i];return `<span class="prog ${d?'done':''}"><span class="av" style="background:${pColor(x.i)}"></span>${esc(x.name)} · ${d?'done':cs.has(x.i)?(S.settings.anon?'writing':n+'/'+r.cats.length):'no phone'}</span>`}).join('');
  const cnt=S.players.length;const done=named().filter(x=>r.done[x.i]).length;
  const onPh=named().filter(x=>cs.has(x.i)||r.done[x.i]!==undefined||(r.ans[x.i]||[]).some(Boolean));const phDone=onPh.length>0&&onPh.every(x=>r.done[x.i]);
  if(autoOn()&&S.phase==='play'){if(phDone)arm('end:'+S.round,5,'Everyone\'s done. Ending in {n}s','End now',()=>{if(S.phase==='play')timeUp()});else if(A.key.startsWith('end:'))disarm()}if(phDone&&S.phase==='play'&&!el.dataset.all&&!autoOn()){el.dataset.all='1';el.insertAdjacentHTML('afterend','<div class="hint" style="font-weight:800;color:#0b6b3f">Everyone on a phone is done. Hit End round when you are ready.</div>')}}

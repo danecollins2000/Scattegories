@@ -296,6 +296,35 @@ for div,teams in DIV.items():
 key("Player who is 6'5\" or taller",'p',[person(n,'Listed 6\'5" or taller') for n in TALL.split('|')]+[i for r,i in rid if r['ht']>=77]);softk("Player who is 6'5\" or taller")
 key("Players who weighed over 300 pounds",'p',[person(n,'Listed over 300 lbs') for n in HEAVY.split('|')]+[i for r,i in rid if r['wt']>300]);softk("Players who weighed over 300 pounds")
 
+# ---- career length and journeymen, from every roster 1970-2025 (seasons counted from 1970 on, so soft lists) ----
+BEST={}
+for nid,pi in SJ['players'].items(): BEST[sid[nid]]=max(BEST.get(sid[nid],0),pi['best'])
+STAR=set(pid.values())|set(dids)
+RN={i:r['n'] for r,i in rid}
+from collections import Counter as _C
+_cnt=_C(i for r,i in rid)
+def _same(r,i):  # a roster row shared by two same-name players only counts if its position matches the player we know
+    if _cnt[i]<2: return True
+    p=pos_of(i)
+    return r['pos']==p or (p in DEFP and r['pos'] in ('DL','LB','DB'))
+rid2=[(r,i) for r,i in rid if _same(r,i)]
+def rkey(p,ids,pos=None,pg=None):
+    ids=sorted(dict.fromkeys(ids),key=lambda i:(i not in STAR,-BEST.get(i,0),-RN.get(i,0)))  # best-known first, for top answers
+    key(p,'p',ids);softk(p)
+    if pos: posk(p,pos)
+    if pg and p in keys: keys[p]['pg']=pg
+def rpos(r,i,pos): return pos_of(i)==pos
+rkey("Player who played 15 or more NFL seasons",[i for r,i in rid2 if r['n']>=15 and r['pos'] not in('K','P')])
+rkey("QB who played 12 or more NFL seasons",[i for r,i in rid2 if r['n']>=12 and rpos(r,i,'QB')],'QB')
+rkey("Receiver who played 12 or more NFL seasons",[i for r,i in rid2 if r['n']>=12 and rpos(r,i,'WR')],'WR')
+rkey("Running back who played 10 or more NFL seasons",[i for r,i in rid2 if r['n']>=10 and rpos(r,i,'RB')],'RB')
+rkey("Defensive player who played 13 or more NFL seasons",[i for r,i in rid2 if r['n']>=13 and pos_of(i) in DEFP],pg=DEFP)
+rkey("Player who played for 5 or more NFL teams",[i for r,i in rid2 if len(r['teams'])>=5])
+rkey("QB who played for 4 or more NFL teams",[i for r,i in rid2 if len(r['teams'])>=4 and rpos(r,i,'QB')],'QB')
+rkey("Receiver who played for 4 or more NFL teams",[i for r,i in rid2 if len(r['teams'])>=4 and rpos(r,i,'WR')],'WR')
+rkey("Player who spent a 10+ season career with one team",[i for r,i in rid2 if r['n']>=10 and len(r['teams'])==1 and r['pos'] not in('K','P')])
+rkey("Defensive player who played for 5 or more NFL teams",[i for r,i in rid2 if len(r['teams'])>=5 and pos_of(i) in DEFP],pg=DEFP)
+
 # ---- "gettable" answers: people most fans would actually name ----
 FAMOUS=set(pid[pp['name']] for pp in pl.values())|set(i for n,(ps,tl,i) in tp.items())|set(dids)
 FAMOUS|=set(eid[(n.lower(),'person')] for n in list(dict.fromkeys(COACHES_ALL.split('|')+COACHES.split('|')))+KICKERS.split('|') if (n.lower(),'person') in eid)

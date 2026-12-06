@@ -325,6 +325,15 @@ rkey("Receiver who played for 4 or more NFL teams",[i for r,i in rid2 if len(r['
 rkey("Player who spent a 10+ season career with one team",[i for r,i in rid2 if r['n']>=10 and len(r['teams'])==1 and r['pos'] not in('K','P')])
 rkey("Defensive player who played for 5 or more NFL teams",[i for r,i in rid2 if len(r['teams'])>=5 and pos_of(i) in DEFP],pg=DEFP)
 
+# ---- players by decade, from every roster 1970-2025 (soft lists: a player counts if any season fell in that decade) ----
+def indec(r,d): return r['first']<=d+9 and r['last']>=d
+rkey("QB who played in the 1980s",[i for r,i in rid2 if indec(r,1980) and rpos(r,i,'QB')],'QB')
+for d in (1980,1990,2000,2010):
+    rkey(f"Running back who played in the {d}s",[i for r,i in rid2 if indec(r,d) and rpos(r,i,'RB')],'RB')
+    rkey(f"Receiver who played in the {d}s",[i for r,i in rid2 if indec(r,d) and rpos(r,i,'WR')],'WR')
+    rkey(f"Defensive player who played in the {d}s",[i for r,i in rid2 if indec(r,d) and pos_of(i) in DEFP],pg=DEFP)
+rkey("Tight end who played in the 2010s",[i for r,i in rid2 if indec(r,2010) and rpos(r,i,'TE')],'TE')  # TE lists for older decades were too thin
+
 # ---- "gettable" answers: people most fans would actually name ----
 FAMOUS=set(pid[pp['name']] for pp in pl.values())|set(i for n,(ps,tl,i) in tp.items())|set(dids)
 FAMOUS|=set(eid[(n.lower(),'person')] for n in list(dict.fromkeys(COACHES_ALL.split('|')+COACHES.split('|')))+KICKERS.split('|') if (n.lower(),'person') in eid)

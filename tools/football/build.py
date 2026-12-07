@@ -334,6 +334,29 @@ for d in (1980,1990,2000,2010):
     rkey(f"Defensive player who played in the {d}s",[i for r,i in rid2 if indec(r,d) and pos_of(i) in DEFP],pg=DEFP)
 rkey("Tight end who played in the 2010s",[i for r,i in rid2 if indec(r,2010) and rpos(r,i,'TE')],'TE')  # TE lists for older decades were too thin
 
+# ---- single-game feats, defensive seasons, picks-thrown seasons and the draft (nflverse/derive2.py, complete lists) ----
+SJ2=json.load(open(os.path.join(HERE,'nflverse','stat_prompts2.json')))
+sid2={}
+for nid,pi in SJ2['players'].items():
+    k=lk(pi['name'])
+    if k in nk2:
+        i=nk2[k];e=ents[i]
+        if e[3]=='person': e[1]=f"{pi['pos']} · "+e[1];e[3]='player'
+        if pi['teams']:
+            if 'NFL:' in e[1]:
+                have=e[1].split('NFL: ')[1].split(', ');extra_t=[t for t in pi['teams'] if t not in have]
+                if extra_t: e[1]+=', '+', '.join(extra_t)
+            else: e[1]+=' · NFL: '+', '.join(pi['teams'])
+    else:
+        i=add(pi['name'],f"{pi['pos']} · "+(('NFL: '+', '.join(pi['teams'])) if pi['teams'] else 'NFL'),[],'player');nk2[k]=i
+    sid2[nid]=i
+for prompt,v in SJ2['prompts'].items():
+    key(prompt,'p',[sid2[x] for x in v['players']],True)
+    if prompt not in keys: continue
+    if v['pos']: keys[prompt]['pos']=v['pos']
+    if prompt.startswith('Defensive player'): keys[prompt]['pg']=DEFP
+    if prompt.startswith('Pro Bowler'): keys[prompt].pop('a',None);keys[prompt]['soft']=1  # Pro Bowl counts can lag a season behind
+
 # ---- "gettable" answers: people most fans would actually name ----
 FAMOUS=set(pid[pp['name']] for pp in pl.values())|set(i for n,(ps,tl,i) in tp.items())|set(dids)
 FAMOUS|=set(eid[(n.lower(),'person')] for n in list(dict.fromkeys(COACHES_ALL.split('|')+COACHES.split('|')))+KICKERS.split('|') if (n.lower(),'person') in eid)

@@ -357,6 +357,30 @@ for prompt,v in SJ2['prompts'].items():
     if prompt.startswith('Defensive player'): keys[prompt]['pg']=DEFP
     if prompt.startswith('Pro Bowler'): keys[prompt].pop('a',None);keys[prompt]['soft']=1  # Pro Bowl counts can lag a season behind
 
+# ---- playoffs, Super Bowl touchdowns, more single-game feats and first-round picks by position (nflverse/derive3.py, complete lists) ----
+SJ3=json.load(open(os.path.join(HERE,'nflverse','stat_prompts3.json')))
+PG3={'Linebacker':['LB','OLB','ILB','MLB'],'Defensive back':['DB','CB','S','SS','FS'],'Defensive lineman':['DL','DE','DT','NT'],'Defensive player':DEFP}
+sid3={}
+for nid,pi in SJ3['players'].items():
+    k=lk(pi['name'])
+    if k in nk2:
+        i=nk2[k];e=ents[i]
+        if e[3]=='person': e[1]=f"{pi['pos']} · "+e[1];e[3]='player'
+        if pi['teams']:
+            if 'NFL:' in e[1]:
+                have=e[1].split('NFL: ')[1].split(', ');extra_t=[t for t in pi['teams'] if t not in have]
+                if extra_t: e[1]+=', '+', '.join(extra_t)
+            else: e[1]+=' · NFL: '+', '.join(pi['teams'])
+    else:
+        i=add(pi['name'],f"{pi['pos']} · "+(('NFL: '+', '.join(pi['teams'])) if pi['teams'] else 'NFL'),[],'player');nk2[k]=i
+    sid3[nid]=i
+for prompt,v in SJ3['prompts'].items():
+    key(prompt,'p',[sid3[x] for x in v['players']],True)
+    if prompt not in keys: continue
+    if v['pos']: keys[prompt]['pos']=v['pos']
+    for lab,pg in PG3.items():
+        if prompt.startswith(lab): keys[prompt]['pg']=pg
+
 # ---- "gettable" answers: people most fans would actually name ----
 FAMOUS=set(pid[pp['name']] for pp in pl.values())|set(i for n,(ps,tl,i) in tp.items())|set(dids)
 FAMOUS|=set(eid[(n.lower(),'person')] for n in list(dict.fromkeys(COACHES_ALL.split('|')+COACHES.split('|')))+KICKERS.split('|') if (n.lower(),'person') in eid)

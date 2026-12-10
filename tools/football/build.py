@@ -405,6 +405,30 @@ for prompt,v in SJ4['prompts'].items():
     if v['pos']: keys[prompt]['pos']=v['pos']
     if prompt.startswith('Defensive player'): keys[prompt]['pg']=DEFP
 
+# ---- career milestones, defensive seasons, playoff defense, playoff-winning QBs, two-point conversions (nflverse/derive5.py, complete lists) ----
+SJ5=json.load(open(os.path.join(HERE,'nflverse','stat_prompts5.json')))
+DROP5={"QB who ran for a touchdown in a playoff game (1999-2025)"}  # prompts with too few well-known answers per letter
+sid5={}
+for nid,pi in SJ5['players'].items():
+    k=lk(pi['name'])
+    if k in nk2:
+        i=nk2[k];e=ents[i]
+        if e[3]=='person': e[1]=f"{pi['pos']} · "+e[1];e[3]='player'
+        if pi['teams']:
+            if 'NFL:' in e[1]:
+                have=e[1].split('NFL: ')[1].split(', ');extra_t=[t for t in pi['teams'] if t not in have]
+                if extra_t: e[1]+=', '+', '.join(extra_t)
+            else: e[1]+=' · NFL: '+', '.join(pi['teams'])
+    else:
+        i=add(pi['name'],f"{pi['pos']} · "+(('NFL: '+', '.join(pi['teams'])) if pi['teams'] else 'NFL'),[],'player');nk2[k]=i
+    sid5[nid]=i
+for prompt,v in SJ5['prompts'].items():
+    if prompt in DROP5: continue
+    key(prompt,'p',[sid5[x] for x in v['players']],True)
+    if prompt not in keys: continue
+    if v['pos']: keys[prompt]['pos']=v['pos']
+    if prompt.startswith('Defensive player'): keys[prompt]['pg']=DEFP
+
 # ---- "gettable" answers: people most fans would actually name ----
 FAMOUS=set(pid[pp['name']] for pp in pl.values())|set(i for n,(ps,tl,i) in tp.items())|set(dids)
 FAMOUS|=set(eid[(n.lower(),'person')] for n in list(dict.fromkeys(COACHES_ALL.split('|')+COACHES.split('|')))+KICKERS.split('|') if (n.lower(),'person') in eid)

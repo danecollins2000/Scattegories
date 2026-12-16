@@ -201,96 +201,82 @@ function phoneRoom(code,onStatus){
 <script>
 {
 const COLORS=['#ffd23f','#4cc9f0','#ff8fc7','#9be564','#ff9f43','#b9a3ff','#5ee7d0','#ff7b7b','#d4f06a','#f9c5d1'];
-const BANK=`What's your biggest red flag?
-What's your toxic trait?
-What's your biggest ick?
-Who's your celebrity hall pass?
-Who was your first celebrity crush?
-Who in this group would you call to bail you out of jail?
-Who in this group would survive the longest in a horror movie?
-Who in this group is most likely to get famous?
-Who in this group texts back the slowest?
-Who in this group is the worst driver?
-Who in this group would be the worst roommate?
-Who in this group would you swap lives with for a day?
-Who in this group would win in a fight?
-Who in this group would you trust to plan your wedding?
-Who in this group gives the best advice?
-Who in this group is most likely to cry at a movie?
-Who in this group would forget your birthday?
-Who in this group would you want with you in a zombie apocalypse?
-Who in this group has the messiest room?
-If you had to marry someone in this room, who?
-What's the pettiest thing you've ever done?
-What's the most trouble you've ever gotten in?
-What's the last lie you told?
-What's a lie you tell all the time?
-What's your go-to excuse to get out of plans?
-What's the worst date you've ever been on, in three words?
-What's the first thing you notice about someone you're into?
-What's your ideal first date?
-What's your love language?
+const BANK=`What's your middle name?
+What city were you born in?
+When's your birthday?
+What's your mom's first name?
+What's your dad's first name?
+How many siblings do you have?
+Are you the oldest, middle, youngest or only child?
+What does your mom do for work?
+What does your dad do for work?
+Where is your family from originally?
+What does your family call you?
+Who in your family are you closest to?
 How many kids do you want?
 At what age do you want to get married?
-What's your most irrational fear?
-What's your guilty-pleasure song?
-What's your go-to karaoke song?
-What's your comfort movie?
-What show have you rewatched the most?
-What's your most controversial food opinion?
-What's the weirdest thing you've ever eaten?
+Who was your childhood best friend?
+Who's your best friend outside this group?
+Who was your first crush?
+Who was your first boyfriend or girlfriend?
+How long was your longest relationship?
+Who in this group did you meet first?
+Who in this group do you text the most?
+Who in this group would you trust with your phone unlocked?
+Who in this group have you known the longest?
+What's your favorite memory of this group, in a few words?
+What's your favorite thing we do as a group?
+What did you want to be when you grew up?
+What was your favorite subject in school?
+What was your least favorite subject in school?
+What sport did you play growing up?
+What instrument did you play, if any?
+What high school did you go to?
+What elementary school did you go to?
+Who was your favorite teacher?
+What was your first job?
+What was your first car?
+How old were you when you got your first phone?
+What was your first pet's name?
+What was your favorite toy as a kid?
+What were you scared of as a kid?
+What was your favorite TV show as a kid?
+What's the first concert you went to?
+Have you ever broken a bone? Which one?
+What's the worst injury you've ever had?
+What's the farthest you've ever been from home?
+What languages can you speak, even a little?
+What hand do you write with?
+How tall are you?
+What's your shoe size?
+What's the first app you open in the morning?
+What app do you spend the most time on?
+What's your phone wallpaper?
+What's your favorite season?
+What's your favorite holiday?
+What's your favorite food?
+What's your favorite restaurant around here?
+What do you always order when we go out to eat?
 What's your go-to fast food order?
-What's your go-to late-night food?
-What's your coffee shop order?
-What do you spend way too much money on?
-What's the most money you've ever wasted on one thing?
-What would you do with a free $10,000 this weekend?
-What's the first thing you'd buy if you won the lottery?
-What's one thing you'd never do, even for $1 million?
-What's your dream car?
-What's your dream job if money didn't matter?
-Where would you live if you could live anywhere?
-What job would you be the worst at?
-What's your hidden talent?
-What's the most childish thing you still do?
-What's something you pretend to like?
-What's a trend you secretly love?
-What's a hill you'll die on?
-What's your worst habit?
+What's your go-to drink?
+What's your coffee order?
+What's your favorite candy?
+What's your go-to road trip snack?
+What's your go-to gas station snack?
+What's your favorite movie?
+What's your favorite color?
 What's your biggest pet peeve?
-What's something you're weirdly competitive about?
-What's the dumbest way you've ever hurt yourself?
-What's your worst cooking disaster?
-What's the most famous person you've ever met?
-What would your prison nickname be?
-If you got a tattoo today, what would it be?
-What animal are you most like?
-Which fictional character are you most like?
-What's your most-used emoji?
-What app would you delete forever if you had to pick one?
-What's your daily screen time, honestly?
-How many unread texts do you have right now?
-What's the last thing you searched on your phone?
-What's a smell you secretly love?
-What do you do when you can't sleep?
-What's the craziest thing on your bucket list?
-What's your biggest regret from high school?
-What's the most rebellious thing you've ever done?
-What's your favorite thing to do on a day off?
-What's your favorite thing about yourself?
-What would your exes say is your worst quality?
-What's the most embarrassing thing in your camera roll?
-What's the longest you've gone without showering?
-What's a word you always mispronounce?
-What subject were you worst at in school?
-What's the best gift you've ever gotten?
-What's your most-played song this year?
-What's a food you refuse to eat?
-What holiday do you love the most?
-What would you name your future dog?
-What's the worst haircut you've ever had?
-What's your signature dance move?
-What's your biggest fear about the future?`.split('\n');
+What's your go-to Chipotle order?
+What's your comfort show when you're sad?
+What's a phrase you say all the time?
+What's a food everyone loves that you hate?
+What's your biggest ick?
+Who's your celebrity hall pass?
+What's your dream car?
+What's your go-to excuse to get out of plans?
+What's your love language?
+What time do you usually go to bed?
+What was your first phone?`.split('\n');
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -314,7 +300,7 @@ const isPhone=!!roomParam;
 let room=null,peers=[],net='idle';
 
 /* ================= HOST ================= */
-const KEY='wkw-host-v5',SEEN='wkw-seen-v5';
+const KEY='wkw-host-v5',SEEN='wkw-seen-v6',BAN='wkw-ban-v1';
 const fresh=prev=>({phase:'setup',bots:[],names:prev?prev.names.filter((_,i)=>!(prev.bots||[]).includes(i)):['','','',''],perP:prev?prev.perP:3,custom:prev?prev.custom:'',gid:'',code:prev&&prev.code||genCode(),
   rn:0,cur:null,score:[],know:[],queue:[],used:[],log:[]});
 let S=null,hist=[],hv=null,lastView='';
@@ -397,8 +383,10 @@ function drawQuestion(){
     const i=Math.floor(Math.random()*S.queue.length);return {q:S.queue.splice(i,1)[0],grp:true};
   }
   const seen=ls.get(SEEN)||[];
-  let pool=BANK.filter(q=>!S.used.includes(q)&&!seen.includes(q));
-  if(!pool.length){ls.set(SEEN,[]);pool=BANK.filter(q=>!S.used.includes(q))}
+  const ban=ls.get(BAN)||[],ok=q=>!ban.includes(q);
+  let pool=BANK.filter(q=>ok(q)&&!S.used.includes(q)&&!seen.includes(q));
+  if(!pool.length){ls.set(SEEN,[]);pool=BANK.filter(q=>ok(q)&&!S.used.includes(q))}
+  if(!pool.length)pool=BANK.filter(ok);
   if(!pool.length)pool=BANK.slice();
   const q=pool[Math.floor(Math.random()*pool.length)];
   S.used.push(q);ls.set(SEEN,[...seen,q].slice(-BANK.length+10));
@@ -454,7 +442,7 @@ round(){const c=S.cur,on=online(),got=others().filter(g=>c.subs[g]).length,ans=!
   <p class="center"><strong>${nm(c.who)}</strong> answers secretly. Everyone else: type how you think ${nm(c.who)} will answer.</p>
   <div class="status">${[c.who,...others()].map(i=>{const d=!!c.subs[i];return `<div class="st ${d?'done':''} ${i===c.who?'me':''}">${tok(S.names[i],i)}<span>${nm(i)}<small>${d?(i===c.who?'Answer locked':'Guess locked'):(i===c.who?'Answering…':on.has(i)?'Guessing…':'No phone')}</small></span>${d?'':`<button type="button" data-type="${i}">Type here</button>`}</div>`}).join('')}</div>
   <button type="button" class="big" id="reveal" ${ans?'':'disabled'}>${!ans?`Waiting for ${nm(c.who)}'s answer`:got<others().length?`Reveal now (${got}/${others().length} guesses in)`:'Everyone\'s in. Reveal!'}</button>
-  <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="swapQ">New question</button><button type="button" class="ghost" id="skipR">Skip this round</button></div>`},
+  <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="swapQ">New question</button>${c.grp?'':'<button type="button" class="ghost" id="banQ">Never ask this again</button>'}<button type="button" class="ghost" id="skipR">Skip this round</button></div>`},
 
 reveal(){const c=S.cur,r=roundPts(),m=others().filter(g=>c.match[g]).length,last=S.rn+1>=total();
   return `<p class="kicker">${c.grp?'Group question':'Round '+(S.rn+1)+' of '+total()} · ${nm(c.who)} answered</p><h2>${esc(c.q)}</h2>
@@ -541,6 +529,7 @@ function hostClick(b){
   if(id==='toSetup'){stripBots();S.phase='setup';pushHost();hostRender(true);return}
   if(id==='startGame'){snap();startGame();pushHost();hostRender(true);return}
   if(b.dataset.type!=null){hv='type:'+b.dataset.type;hostRender(true);return}
+  if(id==='banQ'&&!S.cur.grp){snap();const ban=ls.get(BAN)||[];ban.push(S.cur.q);ls.set(BAN,ban);swapQuestion();pushHost();hostRender(true);toast('Removed. It won\'t come up again.');return}
   if(id==='swapQ'){snap();swapQuestion();pushHost();hostRender(true);toast('New question');return}
   if(id==='skipR'){snap();skipRound();return}
   if(id==='reveal'){snap();const c=S.cur;for(const g of others())c.match[g]=similar(c.subs[g],c.subs[c.who]);S.phase='reveal';pushHost();hostRender(true);const m=others().filter(g=>c.match[g]).length;if(m)confetti(14+m*14);return}

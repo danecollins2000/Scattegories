@@ -6,6 +6,6 @@ Play: https://danecollins2000.github.io/Scattegories/
 
 ## Who Knows Who?
 
-A 4-player "how well do you know your friends" game. Everyone answers questions about themselves on their phone, then you go one player at a time writing down what you think they said. You judge the guesses yourselves: close is 1 point, exactly right is 2.
+A party game for 2-10 players. Each round one player answers a question secretly on their phone, everyone else types how they think that person answered, and every match scores a point for the guesser and the answerer. Add your own group questions on the setup screen.
 
 Play: https://danecollins2000.github.io/Scattegories/who-knows-who/

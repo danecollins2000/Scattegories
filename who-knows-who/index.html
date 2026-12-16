@@ -140,6 +140,30 @@ summary{font-weight:900;cursor:pointer;min-height:28px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:99px;font-weight:800;z-index:9;animation:pop .25s}
 .cf{position:fixed;top:-12px;width:10px;height:14px;border-radius:2px;z-index:8;pointer-events:none;animation:fall 1.8s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.8}}
+
+.secs{display:grid;gap:10px;margin:0 0 14px}
+.secs>div{background:var(--soft2);border-radius:18px;padding:12px 14px}
+.secs b{font:700 18px Fredoka,sans-serif}.secs small{display:block;color:var(--mute);font-weight:700;font-size:13px;margin:2px 0 8px}
+.secs .seg{margin:0}
+.secbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.secbar span{font-weight:800;font-size:13px;color:#fff;background:rgba(0,0,0,.16);padding:4px 12px;border-radius:99px}
+.secbar span.on{background:var(--acc);color:var(--accInk)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.chips span{background:var(--card);border:2px solid var(--line);border-radius:99px;padding:6px 14px;font-weight:800}
+.stm{display:grid;gap:8px;margin-top:16px;text-align:left}
+.stm div{display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px;font:600 19px/1.25 Fredoka,sans-serif}
+.stm em,.ab{font-style:normal;font:700 14px Fredoka,sans-serif;min-width:30px;height:30px;padding:0 6px;border-radius:9px;display:grid;place-items:center;background:var(--soft);flex:none}
+.stm.rev{margin:4px 0 24px}.stm.rev .lie{background:var(--acc);border-color:var(--accd);color:var(--accInk);transform:rotate(-1deg)}.stm.rev .lie em{background:var(--bad);color:#fff}
+.stm.rev .tru{opacity:.75}
+.order{list-style:none;counter-reset:o;padding:0;margin:4px 0 24px;display:grid;gap:8px}
+.order li{counter-increment:o;display:flex;gap:12px;align-items:center;background:var(--acc);color:var(--accInk);border-radius:16px;padding:10px 16px;font:600 22px Fredoka,sans-serif}
+.order li::before{content:counter(o);font:700 16px Fredoka,sans-serif;background:var(--accInk);color:var(--acc);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none}
+.mini{margin:0;padding-left:22px;font-weight:800;flex:1}.mini li.ok{color:var(--ok)}
+.rk{display:grid;gap:8px}
+.rki{display:flex;align-items:center;gap:12px;text-align:left;background:var(--soft2);color:var(--ink);border:3px solid transparent;font-size:18px;padding:12px 14px}
+.rki em{font-style:normal;font:700 17px Fredoka,sans-serif;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px dashed var(--line);flex:none}
+.rki.on{border-color:var(--acc);background:var(--soft)}.rki.on em{background:var(--acc);color:var(--accInk);border:0}
+.liel{color:var(--bad)}
 </style>
 <main>
 <div id="stage" class="in"><p class="kicker">Loading…</p></div>
@@ -401,56 +425,99 @@ const roomParam=(params.get('room')||'').toUpperCase().replace(/[^A-Z]/g,'').sli
 const isPhone=!!roomParam;
 let room=null,peers=[],net='idle';
 
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const RANKS=`Rank these fast food spots|Chick-fil-A|Chipotle|Taco Bell|McDonald's
+Rank these candies|Reese's|Skittles|Kit Kat|Sour Patch Kids
+Rank these holidays|Christmas|Halloween|Thanksgiving|4th of July
+Rank these seasons|Summer|Fall|Winter|Spring
+Rank these drinks|Coffee|Soda|Energy drinks|Sweet tea
+Rank these chips|Doritos|Cheetos|Lay's|Takis
+Rank these apps|TikTok|Instagram|Snapchat|YouTube
+Rank these streaming services|Netflix|Hulu|Disney+|Max
+Rank these sports to watch|Football|Basketball|Baseball|Soccer
+Rank these movie genres|Comedy|Horror|Action|Romance
+Rank these vacations|Beach|Big city|Mountains|Theme park
+Rank these breakfast foods|Pancakes|Waffles|French toast|Bagels
+Rank these chores, least hated first|Dishes|Laundry|Vacuuming|Taking out the trash
+Rank these date ideas|Dinner|Movie|Mini golf|Picnic
+Rank these desserts|Ice cream|Cookies|Brownies|Cheesecake
+Rank these pizza toppings|Pepperoni|Sausage|Mushrooms|Pineapple
+Rank these restaurants|Olive Garden|Texas Roadhouse|Applebee's|Chili's
+Rank these game night games|Uno|Monopoly|Cards Against Humanity|Charades
+Rank these pets|Dog|Cat|Fish|Hamster
+Rank these ways to spend a Saturday|Sleeping in|Going out|Gaming|Shopping
+Rank these Disney movies|The Lion King|Frozen|Toy Story|Moana
+Rank these sauces|Ranch|BBQ|Honey mustard|Buffalo
+Rank these Thanksgiving foods|Turkey|Mashed potatoes|Stuffing|Mac and cheese
+Rank these cereals|Cinnamon Toast Crunch|Lucky Charms|Froot Loops|Frosted Flakes
+Rank these ice cream flavors|Chocolate|Vanilla|Cookie dough|Mint chip
+Rank these kinds of weather|Sunny and hot|Snow|Rain|Cloudy and cool
+Rank these school subjects|Math|English|Science|History
+Rank these shoe brands|Nike|Adidas|New Balance|Crocs
+Rank these road trip jobs|Driver|DJ|Navigator|Snack manager
+Rank these Christmas movies|Elf|Home Alone|The Grinch|A Christmas Story
+Rank these fruits|Strawberries|Watermelon|Mango|Grapes
+Rank these music genres|Pop|Rap|Country|Rock
+Rank these workouts|Lifting|Running|Yoga|Biking
+Rank these birthday dinners|Hibachi|Steakhouse|Sushi|Italian
+Rank these TV comedies|The Office|Friends|Parks and Rec|Brooklyn Nine-Nine
+Rank these cookies|Chocolate chip|Oreo|Sugar|Snickerdoodle
+Rank these potatoes|Fries|Mashed|Tater tots|Baked
+Rank these kids' shows|SpongeBob|iCarly|Hannah Montana|Phineas and Ferb
+Rank these days of the week|Friday|Saturday|Sunday|Monday
+Rank these meals|Breakfast|Lunch|Dinner
+Rank these snacks|Popcorn|Pretzels|Goldfish|Gummy bears|Trail mix
+Rank these sweet drinks|Lemonade|Milkshake|Smoothie|Hot chocolate
+Rank these places to live|Big city|Suburbs|Small town|Middle of nowhere
+Rank these party foods|Pizza|Wings|Sliders|Nachos
+Rank these ways to travel|Plane|Car|Train|Cruise
+Rank these colors|Blue|Green|Black|Pink|Red
+Rank these sandwiches|Grilled cheese|BLT|PB&J|Turkey club`.split('\n').map(l=>{const a=l.split('|');return {q:a[0],items:a.slice(1)}});
+const SEC={rank:'Rank it',lie:'Two truths and a lie',q:'Write-in'};
+
 /* ================= HOST ================= */
-const KEY='wkw-host-v5',SEEN='wkw-seen-v6',BAN='wkw-ban-v1';
-const fresh=prev=>({phase:'setup',bots:[],names:prev?prev.names.filter((_,i)=>!(prev.bots||[]).includes(i)):['','','',''],perP:prev?prev.perP:3,custom:prev?prev.custom:'',gid:'',code:prev&&prev.code||genCode(),
-  rn:0,cur:null,score:[],know:[],queue:[],used:[],log:[]});
-let S=null,hist=[],hv=null,lastView='';
+const KEY='wkw-host-v6',SEEN='wkw-seen-v6',SEENR='wkw-seenr-v1',BAN='wkw-ban-v1';
+const fresh=prev=>({phase:'setup',bots:[],names:prev?prev.names.filter((_,i)=>!(prev.bots||[]).includes(i)):['','','',''],
+  per:prev&&prev.per||{rank:1,lie:1,q:2},custom:prev?prev.custom:'',gid:'',code:prev&&prev.code||genCode(),
+  plan:[],ri:0,cur:null,score:[],know:[],fooled:[],queue:[],used:[],usedR:[],lies:{},liesDone:false,log:[]});
+let S=null,hist=[],hv=null,lastView='',tmpRank=[];
 const N=()=>S.names.length;
-const total=()=>N()*S.perP;
+const planLen=()=>(N()===1&&S.phase==='setup'?4:N())*(S.per.rank+S.per.lie+S.per.q);
+const total=()=>S.plan.length||planLen();
 const nm=i=>esc(S.names[i]||`Player ${i+1}`);
 const save=()=>ls.set(KEY,S);
 function snap(){hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()}
 function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());hv=null;pushHost();hostRender(true);toast('Undone')}
 const others=()=>S.cur?[...Array(N()).keys()].filter(i=>i!==S.cur.who):[];
-const roundPts=()=>{const p=Array(N()).fill(0),c=S.cur;if(!c||S.phase!=='reveal'||c.banked)return p;for(const g of others())if(c.match[g]){p[g]++;p[c.who]++}return p};
-const liveScore=()=>{const r=roundPts();return S.score.map((s,i)=>s+r[i])};
-const joinURL=()=>location.protocol==='file:'?null:location.origin+location.pathname+'?room='+S.code;
 const isBot=i=>(S.bots||[]).includes(i);
 const online=()=>new Set([...peers.filter(p=>!p.isMe&&p.presence&&p.presence.gid===S.gid&&Number.isInteger(p.presence.seat)).map(p=>p.presence.seat),...(S.bots||[])]);
 function addBots(){S.bots=[];for(const n of ['Ava (bot)','Max (bot)','Zoe (bot)']){S.bots.push(S.names.length);S.names.push(n)}}
 function stripBots(){S.names=S.names.filter((_,i)=>!isBot(i));S.bots=[]}
-const GEN=['Pizza','Sleeping','Tacos','Being late','Spiders','Taylor Swift','My phone','Tokyo','Netflix','Singing in the shower','Never','Coffee','Dogs','Online shopping','The Office','Chicken nuggets','Overthinking','Snacks','Hawaii','Mom','Lying','Shoes','A golden retriever','Ice cream','Clowns','TikTok','Nothing','Cheese','Laughing too loud','Paris'];
-const pick=a=>a[Math.floor(Math.random()*a.length)];
-function botAnswer(q,self){
-  if(/^(who in this group|if you had to marry someone)/i.test(q))return pick(S.names.filter((_,i)=>i!==self));
-  if(/screen time/i.test(q))return (2+Math.floor(Math.random()*8))+' hours';
-  if(/^(how many|at what age)/i.test(q))return String(/age/i.test(q)?24+Math.floor(Math.random()*10):Math.floor(Math.random()*5));
-  return pick(GEN);
-}
-const botWait={};
-setInterval(()=>{
-  if(isPhone||!S||!(S.bots||[]).length||S.phase!=='round'||!S.cur)return;
-  const c=S.cur,now=Date.now();let ch=false;
-  const k=c.id;botWait[k]=botWait[k]||{t0:now};
-  for(const b of S.bots){
-    if(c.subs[b])continue;
-    const w=botWait[k][b]??(botWait[k][b]=1500+Math.random()*4000);
-    if(now-botWait[k].t0<w)continue;
-    if(b===c.who){c.subs[b]=botAnswer(c.q,b);ch=true;continue}
-    const ans=c.subs[c.who];
-    if(!ans&&now-botWait[k].t0<w+10000)continue;
-    c.subs[b]=ans&&Math.random()<.4?(Math.random()<.5?ans.toLowerCase()+'!':ans):botAnswer(c.q,c.who);ch=true;
+function roundPts(){
+  const p=Array(N()).fill(0),c=S.cur;if(!c||S.phase!=='reveal'||c.banked)return p;
+  for(const g of others()){
+    if(c.t==='lie'){if(c.subs[g]==null)continue;if(c.match[g])p[g]++;else p[c.who]++}
+    else if(c.match[g]){p[g]++;p[c.who]++}
   }
-  if(ch){save();pushHost();if(!hv)hostRender()}
-},700);
+  return p;
+}
+const liveScore=()=>{const r=roundPts();return S.score.map((s,i)=>s+r[i])};
+const joinURL=()=>location.protocol==='file:'?null:location.origin+location.pathname+'?room='+S.code;
+const liesIn=()=>[...Array(N()).keys()].filter(i=>S.lies[i]);
+const remainingQ=()=>S.plan.slice(S.ri).filter(p=>p.t==='q').length;
 
 function pushHost(){
   if(!room)return;
   const c=S.cur;
-  room.presence({g:{gid:S.gid,names:S.names.map((n,i)=>n||`Player ${i+1}`),phase:S.phase==='setup'?'lobby':S.phase,rn:S.rn,total:total(),score:liveScore(),
-    round:c?{id:c.id,who:c.who,q:c.q}:null,
-    rev:c&&S.phase==='reveal'?{ans:c.subs[c.who]||'',match:others().filter(g=>c.match[g])}:null}});
+  let rev=null;
+  if(c&&S.phase==='reveal'){
+    const match=others().filter(g=>c.match[g]);
+    rev=c.t==='q'?{ans:c.subs[c.who]||'',match}:c.t==='rank'?{ans:c.subs[c.who]||[],match}:{lie:c.lieIdx,match,fooled:others().filter(g=>c.subs[g]!=null&&!c.match[g]).length};
+  }
+  room.presence({g:{gid:S.gid,names:S.names.map((n,i)=>n||`Player ${i+1}`),phase:S.phase==='setup'?'lobby':S.phase,ri:S.ri,total:total(),score:liveScore(),
+    sec:S.plan[S.ri]?S.plan[S.ri].t:null,
+    round:c&&['round','reveal'].includes(S.phase)?{id:c.id,t:c.t,who:c.who,q:c.q,items:c.items||null,stmts:c.stmts||null}:null,rev}});
 }
 function openHost(){
   if(room)return;
@@ -463,70 +530,154 @@ function openHost(){
   room.onPeers(ch=>{peers=ch.peers.slice();onPeersHost()});
 }
 function netLine(){return ({open:'<span class="dot"></span>Room is open. Phones can join.',connecting:'Opening the room…',reconnecting:'Reconnecting…',offline:'Can\'t reach the connection service. Check this screen\'s internet.',nolib:'Connection library didn\'t load. Check the internet and refresh.',idle:'Starting…'})[net]||'Starting…'}
+const validSub=(c,v)=>{
+  if(c.t==='q')return typeof v==='string'&&v.trim()?v.trim().slice(0,60):null;
+  if(c.t==='rank')return Array.isArray(v)&&v.length===c.items.length&&new Set(v).size===v.length&&v.every(x=>Number.isInteger(x)&&x>=0&&x<c.items.length)?v.slice():null;
+  if(c.t==='lie')return Number.isInteger(v)&&v>=0&&v<3?v:null;
+  return null;
+};
+const validLies=v=>Array.isArray(v)&&v.length===3&&v.every(x=>typeof x==='string'&&x.trim())?v.map(x=>x.trim().slice(0,90)):null;
 let lastSig='';
 function onPeersHost(){
   let changed=false;const c=S.cur;
   for(const p of peers){
     if(p.isMe)continue;const v=p.presence||{};
     if(v.gid!==S.gid||!Number.isInteger(v.seat)||v.seat<0||v.seat>=N())continue;
-    if(c&&S.phase==='round'&&v.sub&&v.sub.id===c.id&&typeof v.sub.t==='string'){
-      const t=v.sub.t.trim().slice(0,60);
-      if(t&&c.subs[v.seat]!==t){c.subs[v.seat]=t;changed=true}
+    if(!S.liesDone&&v.lies){const l=validLies(v.lies);if(l&&JSON.stringify(l)!==JSON.stringify(S.lies[v.seat])){S.lies[v.seat]=l;changed=true}}
+    if(c&&S.phase==='round'&&v.sub&&v.sub.id===c.id){
+      if(c.t==='lie'&&v.seat===c.who)continue;
+      const x=validSub(c,v.sub.v);
+      if(x!=null&&JSON.stringify(c.subs[v.seat])!==JSON.stringify(x)){c.subs[v.seat]=x;changed=true}
     }
   }
   const sig=[...online()].sort().join(',');
   if(sig!==lastSig){lastSig=sig;changed=true}
-  if(changed){save();if(!hv&&['lobby','round'].includes(S.phase))hostRender()}
+  if(changed){save();if(!hv&&['lobby','round','liecollect'].includes(S.phase))hostRender()}
 }
 
 function drawQuestion(){
-  const remaining=total()-S.rn;
+  const remaining=remainingQ();
   if(S.queue.length&&(S.queue.length>=remaining||Math.random()<S.queue.length/remaining)){
     const i=Math.floor(Math.random()*S.queue.length);return {q:S.queue.splice(i,1)[0],grp:true};
   }
-  const seen=ls.get(SEEN)||[];
-  const ban=ls.get(BAN)||[],ok=q=>!ban.includes(q);
+  const ban=ls.get(BAN)||[],ok=q=>!ban.includes(q),seen=ls.get(SEEN)||[];
   let pool=BANK.filter(q=>ok(q)&&!S.used.includes(q)&&!seen.includes(q));
   if(!pool.length){ls.set(SEEN,[]);pool=BANK.filter(q=>ok(q)&&!S.used.includes(q))}
-  if(!pool.length)pool=BANK.filter(ok);
-  if(!pool.length)pool=BANK.slice();
-  const q=pool[Math.floor(Math.random()*pool.length)];
-  S.used.push(q);ls.set(SEEN,[...seen,q].slice(-BANK.length+10));
+  if(!pool.length)pool=BANK.filter(ok);if(!pool.length)pool=BANK.slice();
+  const q=pick(pool);S.used.push(q);ls.set(SEEN,[...seen,q].slice(-(BANK.length-20)));
   return {q,grp:false};
 }
-function newRound(){const d=drawQuestion();S.cur={id:rid(),who:S.rn%N(),q:d.q,grp:d.grp,subs:{},match:{},banked:false};S.phase='round'}
-function swapQuestion(){const c=S.cur;if(c.grp)S.queue.push(c.q);const d=drawQuestion();Object.assign(c,{id:rid(),q:d.q,grp:d.grp,subs:{},match:{}});S.phase='round'}
+function drawRank(){
+  const ban=ls.get(BAN)||[],ok=r=>!ban.includes(r.q),seen=ls.get(SEENR)||[];
+  let pool=RANKS.filter(r=>ok(r)&&!S.usedR.includes(r.q)&&!seen.includes(r.q));
+  if(!pool.length){ls.set(SEENR,[]);pool=RANKS.filter(r=>ok(r)&&!S.usedR.includes(r.q))}
+  if(!pool.length)pool=RANKS.filter(ok);if(!pool.length)pool=RANKS.slice();
+  const r=pick(pool);S.usedR.push(r.q);ls.set(SEENR,[...seen,r.q].slice(-(RANKS.length-8)));
+  return {q:r.q,items:shuffle(r.items)};
+}
+function startRound(){
+  while(S.ri<S.plan.length){
+    const p=S.plan[S.ri];
+    if(p.t==='lie'&&!S.liesDone){S.phase='liecollect';S.cur=null;return}
+    if(p.t==='lie'&&!S.lies[p.who]){S.ri++;continue}
+    const c={id:rid(),t:p.t,who:p.who,subs:{},match:{},banked:false,grp:false};
+    if(p.t==='q'){const d=drawQuestion();c.q=d.q;c.grp=d.grp}
+    else if(p.t==='rank'){const d=drawRank();c.q=d.q;c.items=d.items}
+    else{const order=shuffle([0,1,2]);c.q='Two truths and a lie';c.stmts=order.map(i=>S.lies[p.who][i]);c.lieIdx=order.indexOf(2)}
+    S.cur=c;S.phase='round';return;
+  }
+  endGame();
+}
+function swapQuestion(){
+  const c=S.cur;if(c.t==='lie')return;
+  if(c.grp)S.queue.push(c.q);
+  if(c.t==='q'){const d=drawQuestion();Object.assign(c,{q:d.q,grp:d.grp})}else{const d=drawRank();Object.assign(c,{q:d.q,items:d.items})}
+  Object.assign(c,{id:rid(),subs:{},match:{}});S.phase='round';
+}
+const fmtSub=(c,v)=>v==null?'':c.t==='q'?v:c.t==='rank'?v.map(k=>c.items[k]).join(' › '):c.stmts[v];
 function bank(){
   const c=S.cur;if(!c||c.banked)return;
-  const r=roundPts();r.forEach((p,i)=>S.score[i]+=p);
-  for(const g of others())if(c.match[g])S.know[g][c.who]++;
-  S.log.push({who:c.who,q:c.q,ans:c.subs[c.who]||'',g:others().map(g=>[g,c.subs[g]||'',!!c.match[g]])});
+  roundPts().forEach((p,i)=>S.score[i]+=p);
+  for(const g of others()){if(c.match[g])S.know[g][c.who]++;else if(c.t==='lie'&&c.subs[g]!=null)S.fooled[c.who]++}
+  S.log.push({t:c.t,who:c.who,q:c.q,ans:c.t==='lie'?c.stmts[c.lieIdx]:fmtSub(c,c.subs[c.who]),g:others().map(g=>[g,fmtSub(c,c.subs[g]),!!c.match[g]])});
   c.banked=true;
 }
 function endGame(){if(S.phase==='reveal')bank();S.phase='end';S.custom='';S.queue=[];S.cur=null}
 function startGame(){
   S.names=S.names.map((n,i)=>n.trim()||`Player ${i+1}`);
-  S.score=Array(N()).fill(0);S.know=S.names.map(()=>Array(N()).fill(0));
-  S.queue=lines(S.custom);S.used=[];S.log=[];S.rn=0;newRound();
+  S.score=Array(N()).fill(0);S.know=S.names.map(()=>Array(N()).fill(0));S.fooled=Array(N()).fill(0);
+  S.plan=[];for(const t of ['rank','lie','q'])for(let k=0;k<S.per[t];k++)for(let i=0;i<N();i++)S.plan.push({t,who:i});
+  S.queue=lines(S.custom);S.used=[];S.usedR=[];S.lies={};S.liesDone=false;S.log=[];S.ri=0;startRound();
+}
+function advance(){bank();S.ri++;if(S.ri>=S.plan.length)endGame();else startRound()}
+function doReveal(){
+  const c=S.cur;
+  for(const g of others()){
+    const v=c.subs[g];
+    c.match[g]=v==null?false:c.t==='q'?similar(v,c.subs[c.who]):c.t==='rank'?JSON.stringify(v)===JSON.stringify(c.subs[c.who]):v===c.lieIdx;
+  }
+  S.phase='reveal';
 }
 
+/* bots */
+const GEN=['Pizza','Sleeping','Tacos','Being late','Spiders','My phone','Netflix','Coffee','Dogs','Online shopping','The Office','Chicken nuggets','Snacks','Mom','Shoes','Ice cream','Cheese','Basketball','Ohio','Blue','Gaming'];
+const BOTFACTS=['I\'ve been to Canada','I broke my arm in third grade','I can\'t swim','I\'ve met a famous athlete','I hate pickles','I was born in a different state','I\'ve never seen Star Wars','I can solve a Rubik\'s cube','I\'ve been on TV','I\'m scared of birds','I\'ve never broken a bone','I won a spelling bee','I have a twin cousin','I\'ve been skydiving','I can juggle'];
+function botAnswer(q,self){
+  if(/^(who in this group|if you had to marry someone)/i.test(q))return pick(S.names.filter((_,i)=>i!==self));
+  if(/^(how many|how old|at what age|how tall|how long)/i.test(q))return String(1+Math.floor(Math.random()*6));
+  return pick(GEN);
+}
+const botWait={};
+setInterval(()=>{
+  if(isPhone||!S||!(S.bots||[]).length)return;
+  let ch=false;const now=Date.now();
+  if(S.phase==='liecollect'){for(const b of S.bots)if(!S.lies[b]&&Math.random()<.3){S.lies[b]=shuffle(BOTFACTS).slice(0,3);ch=true}}
+  if(S.phase==='round'&&S.cur){
+    const c=S.cur,k=c.id;botWait[k]=botWait[k]||{t0:now};
+    for(const b of S.bots){
+      if(c.subs[b]!=null)continue;if(c.t==='lie'&&b===c.who)continue;
+      const w=botWait[k][b]??(botWait[k][b]=1500+Math.random()*4000);
+      if(now-botWait[k].t0<w)continue;
+      if(c.t==='lie'){c.subs[b]=Math.floor(Math.random()*3);ch=true;continue}
+      if(b===c.who){c.subs[b]=c.t==='q'?botAnswer(c.q,b):shuffle(c.items.map((_,i)=>i));ch=true;continue}
+      const ans=c.subs[c.who];
+      if(ans==null&&now-botWait[k].t0<w+10000)continue;
+      const copy=ans!=null&&Math.random()<.4;
+      c.subs[b]=c.t==='q'?(copy?(Math.random()<.5?ans.toLowerCase()+'!':ans):botAnswer(c.q,c.who)):(copy?ans.slice():shuffle(c.items.map((_,i)=>i)));ch=true;
+    }
+  }
+  if(ch){save();pushHost();if(!hv)hostRender()}
+},700);
+
+/* shared widgets */
+function rankBox(items,draft,id){
+  return `<div class="rk" id="${id}">${items.map((it,k)=>{const p=draft.indexOf(k);return `<button type="button" class="rki ${p>=0?'on':''}" data-rk="${k}"><em>${p>=0?p+1:''}</em><span>${esc(it)}</span></button>`}).join('')}
+  <p class="hint" style="margin:4px 0 0">${draft.length<items.length?`Tap them in order, favorite first. ${items.length-draft.length} to go.`:'All ranked. Tap one to redo from there.'}</p></div>`;
+}
+const rankTap=(draft,k)=>{const p=draft.indexOf(k);if(p>=0)draft.splice(p);else draft.push(k);return draft};
+const lieInputs=(pre,vals)=>[['Truth','Something true about you'],['Truth','Another true thing'],['The lie','Something believable but fake']].map(([l,ph],i)=>`<div class="q"><label for="${pre}${i}" class="${i===2?'liel':''}">${l}</label><input type="text" id="${pre}${i}" maxlength="90" autocomplete="off" placeholder="${ph}" value="${esc((vals||[])[i]||'')}"></div>`).join('');
+
 const H={
-setup(){const cq=lines(S.custom).length,R=total();return `<p class="kicker">Game setup</p><h2>Who's playing?</h2>
+setup(){const cq=lines(S.custom).length,R=planLen(),qr=(N()===1?4:N())*S.per.q;return `<p class="kicker">Game setup</p><h2>Who's playing?</h2>
 <div class="two"><div>
 <p class="lbl">Number of players</p>
 <div class="step"><button type="button" id="pminus" aria-label="Fewer players">−</button><b>${N()}</b><button type="button" id="pplus" aria-label="More players">+</button></div>
-${N()===1?'<div class="note">Test mode: 3 bots (Ava, Max and Zoe) will join you and type their own answers and guesses.</div>':''}
+${N()===1?'<div class="note">Test mode: 3 bots (Ava, Max and Zoe) will join you and play along.</div>':''}
 <div class="names">${S.names.map((n,i)=>`<label>${tok(n||String(i+1),i)}<input type="text" id="n${i}" value="${esc(n)}" maxlength="16" placeholder="Player ${i+1}" aria-label="Player ${i+1} name"></label>`).join('')}</div>
 </div><div>
-<p class="lbl">Questions per player</p>
-<div class="seg">${[1,2,3,4,5].map(n=>`<button type="button" data-per="${n}" class="${S.perP===n?'sel':''}">${n}</button>`).join('')}</div>
-<p class="hint" id="rinfo" style="margin-top:-8px">${R} rounds total. Everyone answers ${S.perP} and guesses on the rest.</p>
-<p class="lbl">Your group's questions</p>
-<p class="hint" style="margin:0 0 6px">One per line. Every one gets asked to someone at random during the game, then they're cleared when the game ends.</p>
-<textarea id="custom" placeholder="Who would you text first if you won the lottery?&#10;What's Luke's real reason for always being late?">${esc(S.custom)}</textarea>
-<p class="hint" id="cinfo">${cinfo(cq,R)}</p>
+<p class="lbl">The rounds, in order</p>
+<div class="secs">
+<div><b>1. Rank it</b><small>Rank 3 to 5 things. You only score with the exact order.</small><div class="seg">${[0,1,2,3].map(n=>`<button type="button" data-sec="rank" data-n="${n}" class="${S.per.rank===n?'sel':''}">${n||'Off'}</button>`).join('')}</div></div>
+<div><b>2. Two truths and a lie</b><small>Everyone writes three facts, one fake. Spot the lie.</small><div class="seg">${[0,1].map(n=>`<button type="button" data-sec="lie" data-n="${n}" class="${S.per.lie===n?'sel':''}">${n?'On':'Off'}</button>`).join('')}</div></div>
+<div><b>3. Write-in questions</b><small>Type how you think they answered.</small><div class="seg">${[0,1,2,3,4,5].map(n=>`<button type="button" data-sec="q" data-n="${n}" class="${S.per.q===n?'sel':''}">${n||'Off'}</button>`).join('')}</div></div>
+</div>
+<p class="hint" style="margin:-4px 0 16px">Numbers are turns per player. ${R} rounds total${R?`, about ${Math.max(5,Math.round(R*1.3))} minutes`:''}.</p>
+<p class="lbl">Your group's write-in questions</p>
+<p class="hint" style="margin:0 0 6px">One per line. Every one gets asked to someone during the write-in rounds, then they're cleared when the game ends.</p>
+<textarea id="custom" placeholder="What's Luke's real reason for always being late?">${esc(S.custom)}</textarea>
+<p class="hint" id="cinfo">${cinfo(cq,qr)}</p>
 </div></div>
-<button type="button" class="big" id="toLobby">Next: get everyone's phones in</button>`},
+<button type="button" class="big" id="toLobby" ${R?'':'disabled'}>Next: get everyone's phones in</button>`},
 
 lobby(){const on=online(),url=joinURL();return `<p class="kicker">Join the game</p><h2>Scan to join</h2>
 <div class="lobby"><div class="qr">${qrSVG(url)||'<p class="hint" style="padding:20px">QR code didn\'t load. Use the room code.</p>'}</div><div>
@@ -537,70 +688,94 @@ lobby(){const on=online(),url=joinURL();return `<p class="kicker">Join the game<
 ${on.size<N()?`<p class="hint">Anyone without a phone can still play: the main screen has a "Type here" button for them each round.</p>`:''}
 <div class="row"><button type="button" class="ghost" id="toSetup">Back to setup</button><button type="button" class="big" id="startGame">${on.size>=N()?'Everyone\'s here. Start!':`Start the game (${on.size}/${N()} joined)`}</button></div>`},
 
-round(){const c=S.cur,on=online(),got=others().filter(g=>c.subs[g]).length,ans=!!c.subs[c.who];
-  return `<div class="qcard" style="margin-top:60px">${tok(S.names[c.who],c.who,'lg')}
-  <span class="tag ${c.grp?'grp':''}">${c.grp?'Group question':'Round '+(S.rn+1)+' of '+total()} · for ${nm(c.who)}</span>
-  <h2>${esc(c.q)}</h2></div>
-  <p class="center"><strong>${nm(c.who)}</strong> answers secretly. Everyone else: type how you think ${nm(c.who)} will answer.</p>
-  <div class="status">${[c.who,...others()].map(i=>{const d=!!c.subs[i];return `<div class="st ${d?'done':''} ${i===c.who?'me':''}">${tok(S.names[i],i)}<span>${nm(i)}<small>${d?(i===c.who?'Answer locked':'Guess locked'):(i===c.who?'Answering…':on.has(i)?'Guessing…':'No phone')}</small></span>${d?'':`<button type="button" data-type="${i}">Type here</button>`}</div>`}).join('')}</div>
-  <button type="button" class="big" id="reveal" ${ans?'':'disabled'}>${!ans?`Waiting for ${nm(c.who)}'s answer`:got<others().length?`Reveal now (${got}/${others().length} guesses in)`:'Everyone\'s in. Reveal!'}</button>
-  <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="swapQ">New question</button>${c.grp?'':'<button type="button" class="ghost" id="banQ">Never ask this again</button>'}<button type="button" class="ghost" id="skipR">Skip this round</button></div>`},
+liecollect(){const n=liesIn().length,on=online();return `<div class="qcard"><span class="tag grp">Part 2</span><h2>Two truths and a lie</h2></div>
+<p class="center">Everyone: on your phone, write two true things about yourself and one believable lie. Then we'll go around and try to spot each person's lie.</p>
+<div class="status">${S.names.map((x,i)=>{const d=!!S.lies[i];return `<div class="st ${d?'done':''}">${tok(x,i)}<span>${nm(i)}<small>${d?'Locked in':on.has(i)?'Writing…':'No phone'}</small></span>${d?'':`<button type="button" data-lie="${i}">Type here</button>`}</div>`}).join('')}</div>
+<button type="button" class="big" id="startLies" ${n?'':'disabled'}>${n>=N()?'Everyone\'s in. Start!':n?`Start now (${n}/${N()} in, the rest get skipped)`:'Waiting for everyone'}</button>`},
 
-reveal(){const c=S.cur,r=roundPts(),m=others().filter(g=>c.match[g]).length,last=S.rn+1>=total();
-  return `<p class="kicker">${c.grp?'Group question':'Round '+(S.rn+1)+' of '+total()} · ${nm(c.who)} answered</p><h2>${esc(c.q)}</h2>
-  <div class="answer">${esc(c.subs[c.who])}</div>
-  <div class="guesses">${others().map((g,k)=>{const t=c.subs[g],y=!!c.match[g];return `<div class="gc ${y?'m':''}" style="animation-delay:${.15+k*.12}s"><header>${tok(S.names[g],g)}${nm(g)}<em>${y?'+1':''}</em></header><q class="${t?'':'none'}">${t?esc(t):'No guess'}</q>
-  <div class="mt"><button type="button" class="y ${y?'on':''}" data-mt="${g}" data-v="1">Match</button><button type="button" class="n ${y?'':'on'}" data-mt="${g}" data-v="0">No match</button></div></div>`}).join('')}</div>
-  <div class="sum"><span>${m} match${m===1?'':'es'}</span><span>${nm(c.who)} +${r[c.who]}</span><span class="hint" style="background:none;padding:0">You're the judges: tap Match for close enough.</span></div>
-  <button type="button" class="big" id="nextR">${last?'See final results':`Next: ${nm((S.rn+1)%N())}'s turn`}</button>`},
+round(){const c=S.cur,on=online(),guessers=others(),got=guessers.filter(g=>c.subs[g]!=null).length,ans=c.t==='lie'||c.subs[c.who]!=null;
+  const p=S.plan[S.ri];
+  const lead=c.t==='q'?`<strong>${nm(c.who)}</strong> answers secretly. Everyone else: type how you think ${nm(c.who)} will answer.`
+    :c.t==='rank'?`<strong>${nm(c.who)}</strong> ranks these from favorite to least favorite. Everyone else: guess ${nm(c.who)}'s exact order.`
+    :`One of these is ${nm(c.who)}'s lie. Everyone else: pick it on your phone. ${nm(c.who)}, poker face.`;
+  const body=c.t==='rank'?`<div class="chips">${c.items.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:c.t==='lie'?`<div class="stm">${c.stmts.map((s,k)=>`<div><em>${'ABC'[k]}</em>${esc(s)}</div>`).join('')}</div>`:'';
+  return `<div class="qcard" style="margin-top:60px">${tok(S.names[c.who],c.who,'lg')}
+  <span class="tag ${c.grp?'grp':''}">${SEC[c.t]}${c.grp?' · group question':''} · for ${nm(c.who)}</span>
+  <h2>${esc(c.q)}</h2>${body}</div>
+  <p class="center">${lead}</p>
+  <div class="status">${(c.t==='lie'?guessers:[c.who,...guessers]).map(i=>{const d=c.subs[i]!=null;return `<div class="st ${d?'done':''} ${i===c.who?'me':''}">${tok(S.names[i],i)}<span>${nm(i)}<small>${d?(i===c.who?'Answer locked':'Guess locked'):(i===c.who?'Answering…':on.has(i)?'Guessing…':'No phone')}</small></span>${d?'':`<button type="button" data-type="${i}">Type here</button>`}</div>`}).join('')}</div>
+  <button type="button" class="big" id="reveal" ${ans?'':'disabled'}>${!ans?`Waiting for ${nm(c.who)}'s answer`:got<guessers.length?`Reveal now (${got}/${guessers.length} guesses in)`:'Everyone\'s in. Reveal!'}</button>
+  <div class="row" style="margin-top:10px">${c.t==='lie'?'':'<button type="button" class="ghost" id="swapQ">New question</button>'}${c.t==='lie'||c.grp?'':'<button type="button" class="ghost" id="banQ">Never ask this again</button>'}<button type="button" class="ghost" id="skipR">Skip this round</button></div>`},
+
+reveal(){const c=S.cur,r=roundPts(),last=S.ri+1>=S.plan.length,nx=S.plan[S.ri+1];
+  const m=others().filter(g=>c.match[g]).length;
+  let top,cards;
+  if(c.t==='lie'){
+    top=`<div class="stm rev">${c.stmts.map((s,k)=>`<div class="${k===c.lieIdx?'lie':'tru'}"><em>${k===c.lieIdx?'LIE':'True'}</em>${esc(s)}</div>`).join('')}</div>`;
+    cards=others().map((g,k)=>{const v=c.subs[g],y=!!c.match[g];return `<div class="gc ${y?'m':''}" style="animation-delay:${.15+k*.12}s"><header>${tok(S.names[g],g)}${nm(g)}<em>${y?'+1':''}</em></header><q class="${v==null?'none':''}">${v==null?'No pick':esc(c.stmts[v])}</q><span class="hint">${v==null?'':y?'Spotted the lie':'Fooled! +1 '+nm(c.who)}</span></div>`}).join('');
+  }else{
+    top=c.t==='q'?`<div class="answer">${esc(c.subs[c.who])}</div>`:`<ol class="order">${c.subs[c.who].map(k=>`<li>${esc(c.items[k])}</li>`).join('')}</ol>`;
+    cards=others().map((g,k)=>{const v=c.subs[g],y=!!c.match[g];return `<div class="gc ${y?'m':''}" style="animation-delay:${.15+k*.12}s"><header>${tok(S.names[g],g)}${nm(g)}<em>${y?'+1':''}</em></header>${c.t==='q'?`<q class="${v?'':'none'}">${v?esc(v):'No guess'}</q>`:v?`<ol class="mini">${v.map((x,j)=>`<li class="${c.subs[c.who][j]===x?'ok':''}">${esc(c.items[x])}</li>`).join('')}</ol>`:'<q class="none">No guess</q>'}
+    <div class="mt"><button type="button" class="y ${y?'on':''}" data-mt="${g}" data-v="1">Match</button><button type="button" class="n ${y?'':'on'}" data-mt="${g}" data-v="0">No match</button></div></div>`}).join('');
+  }
+  const sum=c.t==='lie'?`<span>${m} spotted it</span><span>${nm(c.who)} fooled ${r[c.who]}</span>`:`<span>${m} match${m===1?'':'es'}</span><span>${nm(c.who)} +${r[c.who]}</span>${c.t==='rank'?'<span class="hint" style="background:none;padding:0">Exact order only.</span>':'<span class="hint" style="background:none;padding:0">You\'re the judges: tap Match for close enough.</span>'}`;
+  const nextLbl=last?'See final results':nx.t!==c.t?`Next: ${SEC[nx.t]}`:`Next: ${nm(nx.who)}'s turn`;
+  return `<p class="kicker">${SEC[c.t]} · ${nm(c.who)}${c.t==='lie'?'\'s lie':' answered'}</p><h2>${esc(c.q)}</h2>${top}
+  <div class="guesses">${cards}</div><div class="sum">${sum}</div>
+  <button type="button" class="big" id="nextR">${nextLbl}</button>`},
 
 end(){
   const order=[...Array(N()).keys()].sort((a,b)=>S.score[b]-S.score[a]);
   const top3=[order[1],order[0],order[2]].filter(i=>i!=null);
   const guessed=i=>S.know[i].reduce((a,b)=>a+b,0),matched=i=>S.know.reduce((s,row)=>s+row[i],0);
-  const best=(f)=>{const v=[...Array(N()).keys()].map(f),mx=Math.max(...v);return [v.map((x,i)=>x===mx?i:-1).filter(i=>i>=0),mx]};
-  const [mr,mrv]=best(guessed),[ob,obv]=best(matched);
+  const best=f=>{const v=[...Array(N()).keys()].map(f),mx=Math.max(...v);return [v.map((x,i)=>x===mx?i:-1).filter(i=>i>=0),mx]};
+  const [mr,mrv]=best(guessed),[ob,obv]=best(matched),[bl,blv]=best(i=>S.fooled[i]||0);
   let duo=[0,1],dv=-1;for(let a=0;a<N();a++)for(let b=a+1;b<N();b++){const v=S.know[a][b]+S.know[b][a];if(v>dv){dv=v;duo=[a,b]}}
-  const who=a=>a.map(nm).join(' & ');
-  return `<p class="kicker">Game over</p><h2>${who(order.filter(i=>S.score[i]===S.score[order[0]]))} ${order.filter(i=>S.score[i]===S.score[order[0]]).length>1?'tie':'wins'}!</h2>
+  const who=a=>a.map(nm).join(' & '),win=order.filter(i=>S.score[i]===S.score[order[0]]);
+  return `<p class="kicker">Game over</p><h2>${who(win)} ${win.length>1?'tie':'wins'}!</h2>
   <div class="podium">${top3.map(i=>{const pl=order.indexOf(i);return `<div class="p${pl+1}">${tok(S.names[i],i)}${nm(i)}<b>${S.score[i]}</b>${['1st','2nd','3rd'][pl]}</div>`}).join('')}</div>
   ${N()>3?`<div class="rank">${order.slice(3).map((i,k)=>`<div>${tok(S.names[i],i)}<span>${k+4}. ${nm(i)}</span><b>${S.score[i]}</b></div>`).join('')}</div>`:''}
   <div class="award">
-   <div><h3>Mind reader</h3><p>${who(mr)}, ${mrv} match${mrv===1?'':'es'}</p></div>
-   <div><h3>Open book</h3><p>${who(ob)}, matched ${obv} time${obv===1?'':'s'}</p></div>
-   <div><h3>Best duo</h3><p>${nm(duo[0])} & ${nm(duo[1])}, ${dv} between them</p></div>
+   <div><h3>Mind reader</h3><p>${who(mr)}, ${mrv} right</p></div>
+   <div><h3>Open book</h3><p>${who(ob)}, figured out ${obv} time${obv===1?'':'s'}</p></div>
+   ${blv?`<div><h3>Best liar</h3><p>${who(bl)}, fooled ${blv}</p></div>`:''}
+   ${N()>1?`<div><h3>Best duo</h3><p>${nm(duo[0])} & ${nm(duo[1])}, ${dv} between them</p></div>`:''}
   </div>
-  <details><summary>Every answer from this game</summary><div class="recap">${S.log.map(l=>`<div><strong>${nm(l.who)}:</strong> ${esc(l.q)}<br>Answer: <strong>${esc(l.ans)}</strong><br><span class="hint">${l.g.map(([g,t,y])=>`${nm(g)}: ${t?esc(t):'-'}${y?' ✓':''}`).join(' · ')}</span></div>`).join('')}</div></details>
+  <details><summary>Every answer from this game</summary><div class="recap">${S.log.map(l=>`<div><strong>${SEC[l.t]} · ${nm(l.who)}:</strong> ${esc(l.q)}<br>${l.t==='lie'?'The lie':'Answer'}: <strong>${esc(l.ans)}</strong><br><span class="hint">${l.g.map(([g,t,y])=>`${nm(g)}: ${t?esc(t):'-'}${y?' ✓':''}`).join(' · ')}</span></div>`).join('')}</div></details>
   <p class="hint">Your group's questions were cleared for next time.</p>
   <div class="row"><button type="button" class="ghost" id="toSetup2">Change players</button><button type="button" class="big" id="again">Play again</button></div>`},
 
-type(i){const c=S.cur,me=i===c.who;return `<div class="center">${tok(S.names[i],i,'lg')}<p class="kicker">Only ${nm(i)} should look</p><h2>${me?esc(c.q):`How would ${nm(c.who)} answer?`}</h2>${me?'':`<p style="font-size:20px"><strong>${esc(c.q)}</strong></p>`}</div>
-<form id="tform" data-seat="${i}"><input type="text" id="tin" maxlength="60" autocomplete="off" placeholder="${me?'Your answer':'Your guess'}" value="${esc(c.subs[i]||'')}"><div class="row" style="margin-top:12px"><button type="button" class="ghost" id="back">Cancel</button><button type="submit" class="big">Lock it in</button></div></form>`},
+type(i){const c=S.cur,me=i===c.who;
+  const head=`<div class="center">${tok(S.names[i],i,'lg')}<p class="kicker">Only ${nm(i)} should look</p><h2>${c.t==='lie'?`Which is ${nm(c.who)}'s lie?`:me?esc(c.q):`How would ${nm(c.who)} answer?`}</h2>${!me&&c.t!=='lie'?`<p style="font-size:20px"><strong>${esc(c.q)}</strong></p>`:''}</div>`;
+  if(c.t==='lie')return head+`<div class="opts">${c.stmts.map((s,k)=>`<button type="button" class="opt" data-hpick="${k}"><em class="ab">${'ABC'[k]}</em>${esc(s)}</button>`).join('')}</div><button type="button" class="ghost" id="back" style="width:100%">Cancel</button>`;
+  if(c.t==='rank')return head+rankBox(c.items,tmpRank,'hrk')+`<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="back">Cancel</button><button type="button" class="big" id="hrankGo" data-seat="${i}">Lock it in</button></div>`;
+  return head+`<form id="tform" data-seat="${i}"><input type="text" id="tin" maxlength="60" autocomplete="off" placeholder="${me?'Your answer':'Your guess'}" value="${esc(c.subs[i]||'')}"><div class="row" style="margin-top:12px"><button type="button" class="ghost" id="back">Cancel</button><button type="submit" class="big">Lock it in</button></div></form>`},
 
-settings(){const live=S.phase!=='setup'&&S.phase!=='lobby',sc=liveScore();return `<p class="kicker">Settings</p><h2>Game controls</h2>
-${live&&S.phase!=='end'?`<p class="lbl">Scores</p><div class="adj">${S.names.map((n,i)=>`<div>${tok(n,i)}<input type="text" id="rn${i}" value="${esc(n)}" maxlength="16" aria-label="Rename ${esc(n)}"><button type="button" data-adj="${i}" data-d="-1" aria-label="Minus one">−</button><b>${sc[i]}</b><button type="button" data-adj="${i}" data-d="1" aria-label="Plus one">+</button></div>`).join('')}</div>
-<p class="lbl">Questions per player</p><div class="seg">${[1,2,3,4,5].map(n=>`<button type="button" data-per2="${n}" class="${S.perP===n?'sel':''}" ${n*N()<=S.rn?'disabled':''}>${n}</button>`).join('')}</div>
-<p class="lbl">Group questions still waiting</p><p class="hint" style="margin:0 0 6px">Add more any time. Each one gets asked before the game ends.</p>
-<textarea id="custom2">${esc(S.queue.join('\n'))}</textarea><p class="hint" id="cinfo2">${cinfo(S.queue.length,total()-S.rn-(S.phase==='round'?1:0))}</p>
-<div class="row" style="margin-bottom:10px">${S.phase==='round'?'<button type="button" class="ghost" id="sswap">New question</button><button type="button" class="ghost" id="sskip">Skip this round</button>':''}<button type="button" class="ghost" id="send">End game now</button></div>`:'<p>Scores and round controls show up once the game starts.</p>'}
+lie(i){return `<div class="center">${tok(S.names[i],i,'lg')}<p class="kicker">Only ${nm(i)} should look</p><h2>Two truths and a lie</h2></div>
+<form id="lform" data-seat="${i}">${lieInputs('hl',S.lies[i])}<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="back">Cancel</button><button type="submit" class="big">Lock it in</button></div></form>`},
+
+settings(){const live=!['setup','lobby','end'].includes(S.phase),sc=liveScore();return `<p class="kicker">Settings</p><h2>Game controls</h2>
+${live?`<p class="lbl">Scores</p><div class="adj">${S.names.map((n,i)=>`<div>${tok(n,i)}<input type="text" id="rn${i}" value="${esc(n)}" maxlength="16" aria-label="Rename ${esc(n)}"><button type="button" data-adj="${i}" data-d="-1" aria-label="Minus one">−</button><b>${sc[i]}</b><button type="button" data-adj="${i}" data-d="1" aria-label="Plus one">+</button></div>`).join('')}</div>
+<p class="lbl">Group write-in questions still waiting</p><p class="hint" style="margin:0 0 6px">Add more any time. Each one gets asked before the write-in rounds end.</p>
+<textarea id="custom2">${esc(S.queue.join('\n'))}</textarea><p class="hint" id="cinfo2">${cinfo(S.queue.length,remainingQ()-(S.cur&&S.cur.t==='q'&&S.phase==='round'?1:0))}</p>
+<div class="row" style="margin-bottom:10px">${S.phase==='round'&&S.cur.t!=='lie'?'<button type="button" class="ghost" id="sswap">New question</button>':''}${S.phase==='round'?'<button type="button" class="ghost" id="sskip">Skip this round</button>':''}<button type="button" class="ghost" id="send">End game now</button></div>`:'<p>Scores and round controls show up while a game is going.</p>'}
 <div class="row"><button type="button" class="ghost" id="sreset">Back to setup</button><button type="button" class="big" id="back">Done</button></div>`},
 
 rules(){return `<p class="kicker">How to play</p><h2>The rules</h2>
-<p><strong>Each round</strong>, one player gets a question and answers it secretly on their phone. Everyone else types how they think that person answered.</p>
-<p><strong>Scoring:</strong> each guess that matches gets the guesser 1 point, and the answerer gets 1 point for every person who matched them. Exact matches are marked for you; you're the judges for anything close.</p>
-<p><strong>Turns</strong> go around the group until everyone has answered the number of questions you picked.</p>
-<p><strong>Your group's questions</strong> get mixed in at random, and every one is asked before the game ends.</p>
-<p><strong>Controls:</strong> Undo takes back the last thing tapped on the main screen. Settings has score fixes, renaming, new question, skip round and end game.</p>
-<p class="hint">Keep the main screen open the whole game. Players without a phone can use "Type here".</p>
+<p><strong>The game has three parts</strong>, and every player gets a turn in each.</p>
+<p><strong>1. Rank it.</strong> One player ranks a few things from favorite to least favorite. Everyone else guesses the order. You only get a point if your order is exactly right, and the ranker gets a point for each person who nails it.</p>
+<p><strong>2. Two truths and a lie.</strong> Everyone writes two true facts about themselves and one believable lie. Then, one person at a time, everyone else picks which one is the lie. Spot it and you get a point. Fool someone and you get a point.</p>
+<p><strong>3. Write-in questions.</strong> One player answers a question secretly, and everyone else types how they think that person answered. A match is a point for the guesser and a point for the answerer. Exact matches are marked for you; you're the judges for anything close.</p>
+<p><strong>Controls:</strong> Undo takes back the last thing tapped on the main screen. Settings has score fixes, renaming, new question, skip and end game.</p>
 <button type="button" class="big" id="back">Got it</button>`}
 };
-function cinfo(cq,R){return cq?(cq>R?`<span style="color:var(--bad);font-weight:800">${cq} group questions but only ${R} rounds left. Raise questions per player so they all fit.</span>`:`${cq} group question${cq===1?'':'s'}, all will be asked.`):'No group questions waiting.'}
+function cinfo(cq,R){return cq?(cq>R?`<span style="color:var(--bad);font-weight:800">${cq} group questions but only ${R} write-in rounds. Add write-in turns so they all fit.</span>`:`${cq} group question${cq===1?'':'s'}, all will be asked.`):'No group questions yet.'}
 
 function hostRender(force){
-  const inGame=['round','reveal'].includes(S.phase);
+  const inGame=['round','reveal','liecollect'].includes(S.phase);
   const sc=liveScore(),mx=Math.max(0,...sc);
-  $('#board').innerHTML=S.phase==='setup'?'':S.names.map((n,i)=>`<div class="pl ${inGame&&S.cur&&S.cur.who===i?'on':''} ${S.phase!=='lobby'&&mx>0&&sc[i]===mx?'lead':''}">${tok(n||String(i+1),i)}<b>${nm(i)}</b>${S.phase==='lobby'?'':`<i>${sc[i]}</i>`}</div>`).join('');
-  $('#prog').innerHTML=inGame?`<div class="bar" title="Round ${S.rn+1} of ${total()}"><i style="width:${((S.rn+(S.phase==='reveal'?1:.35))/total()*100).toFixed(1)}%"></i></div>`:'';
+  $('#board').innerHTML=S.phase==='setup'?'':S.names.map((n,i)=>`<div class="pl ${['round','reveal'].includes(S.phase)&&S.cur&&S.cur.who===i?'on':''} ${S.phase!=='lobby'&&mx>0&&sc[i]===mx?'lead':''}">${tok(n||String(i+1),i)}<b>${nm(i)}</b>${S.phase==='lobby'?'':`<i>${sc[i]}</i>`}</div>`).join('');
+  $('#prog').innerHTML=inGame?`<div class="secbar">${['rank','lie','q'].filter(t=>S.per[t]).map(t=>`<span class="${S.plan[S.ri]&&S.plan[S.ri].t===t?'on':''}">${SEC[t]}</span>`).join('')}</div><div class="bar" title="Round ${S.ri+1} of ${total()}"><i style="width:${((S.ri+(S.phase==='reveal'?1:.35))/total()*100).toFixed(1)}%"></i></div>`:'';
   $('#tools').innerHTML=(S.phase!=='setup'?`<span class="chip">Room ${esc(S.code)}</span>`:'')+`<button type="button" id="undoBtn" ${hist.length?'':'disabled'}>Undo</button><button type="button" id="setBtn">Settings</button>`;
   let v=hv||S.phase,arg;
   if(v.includes(':')){[v,arg]=v.split(':');arg=+arg}
@@ -617,34 +792,42 @@ function hostClick(b){
   if(hv==='rules')return;
   if(hv==='settings'){
     if(b.dataset.adj!=null){snap();const i=+b.dataset.adj;S.score[i]=(S.score[i]||0)+ +b.dataset.d;pushHost();hostRender();return}
-    if(b.dataset.per2){snap();S.perP=+b.dataset.per2;pushHost();hostRender();return}
     if(id==='sswap'){snap();swapQuestion();hv=null;pushHost();hostRender(true);toast('New question');return}
-    if(id==='sskip'){snap();skipRound();hv=null;return}
+    if(id==='sskip'){snap();hv=null;skipRound();return}
     if(id==='send'){snap();endGame();hv=null;pushHost();hostRender(true);return}
     if(id==='sreset'){snap();const prev=S;S=fresh(prev);S.custom=prev.phase==='setup'?prev.custom:[...prev.queue,...(prev.cur&&prev.cur.grp?[prev.cur.q]:[])].join('\n')||prev.custom;hv=null;pushHost();hostRender(true);return}
     return;
   }
+  if(hv&&hv.startsWith('type')){
+    const c=S.cur;
+    if(b.dataset.hpick!=null){snap();c.subs[+hv.split(':')[1]]=+b.dataset.hpick;hv=null;pushHost();hostRender(true);return}
+    if(b.dataset.rk!=null){rankTap(tmpRank,+b.dataset.rk);$('#hrk').outerHTML=rankBox(c.items,tmpRank,'hrk');return}
+    if(id==='hrankGo'){if(tmpRank.length!==c.items.length){toast('Rank all of them first');return}snap();c.subs[+b.dataset.seat]=tmpRank.slice();hv=null;pushHost();hostRender(true);return}
+    return;
+  }
   if(id==='pminus'&&N()>1){S.names.pop();hostRender();return}
   if(id==='pplus'&&N()<10){S.names.push('');hostRender();return}
-  if(b.dataset.per){S.perP=+b.dataset.per;hostRender();return}
+  if(b.dataset.sec){S.per[b.dataset.sec]=+b.dataset.n;hostRender();return}
   if(id==='toLobby'){S.names=S.names.map((n,i)=>n.trim()||`Player ${i+1}`);if(N()===1)addBots();if(!S.gid)S.gid=rid();S.phase='lobby';openHost();pushHost();hostRender(true);return}
   if(id==='toSetup'){stripBots();S.phase='setup';pushHost();hostRender(true);return}
   if(id==='startGame'){snap();startGame();pushHost();hostRender(true);return}
-  if(b.dataset.type!=null){hv='type:'+b.dataset.type;hostRender(true);return}
-  if(id==='banQ'&&!S.cur.grp){snap();const ban=ls.get(BAN)||[];ban.push(S.cur.q);ls.set(BAN,ban);swapQuestion();pushHost();hostRender(true);toast('Removed. It won\'t come up again.');return}
+  if(b.dataset.lie!=null){hv='lie:'+b.dataset.lie;hostRender(true);return}
+  if(id==='startLies'){snap();S.liesDone=true;startRound();pushHost();hostRender(true);return}
+  if(b.dataset.type!=null){const i=+b.dataset.type;tmpRank=Array.isArray(S.cur.subs[i])?S.cur.subs[i].slice():[];hv='type:'+i;hostRender(true);return}
   if(id==='swapQ'){snap();swapQuestion();pushHost();hostRender(true);toast('New question');return}
+  if(id==='banQ'&&S.cur.t!=='lie'&&!S.cur.grp){snap();const ban=ls.get(BAN)||[];ban.push(S.cur.q);ls.set(BAN,ban);swapQuestion();pushHost();hostRender(true);toast('Removed. It won\'t come up again.');return}
   if(id==='skipR'){snap();skipRound();return}
-  if(id==='reveal'){snap();const c=S.cur;for(const g of others())c.match[g]=similar(c.subs[g],c.subs[c.who]);S.phase='reveal';pushHost();hostRender(true);const m=others().filter(g=>c.match[g]).length;if(m)confetti(14+m*14);return}
+  if(id==='reveal'){snap();doReveal();pushHost();hostRender(true);const m=others().filter(g=>S.cur.match[g]).length;if(m)confetti(14+m*14);return}
   if(b.dataset.mt!=null){snap();S.cur.match[+b.dataset.mt]=b.dataset.v==='1';pushHost();hostRender();return}
-  if(id==='nextR'){snap();bank();S.rn++;if(S.rn>=total())endGame();else newRound();pushHost();hostRender(true);if(S.phase==='end')confetti(80);return}
+  if(id==='nextR'){snap();advance();pushHost();hostRender(true);if(S.phase==='end')confetti(80);return}
   if(id==='again'){snap();const prev=S;S=fresh(prev);if((prev.bots||[]).length)addBots();S.gid=rid();S.phase='lobby';openHost();pushHost();hostRender(true);return}
   if(id==='toSetup2'){snap();S=fresh(S);hostRender(true);return}
 }
-function skipRound(){const c=S.cur;if(c.grp)S.queue.push(c.q);S.rn++;if(S.rn>=total())endGame();else newRound();pushHost();hostRender(true);toast('Round skipped')}
+function skipRound(){const c=S.cur;if(c&&c.grp)S.queue.push(c.q);if(c)c.banked=true;S.ri++;if(S.ri>=S.plan.length)endGame();else startRound();pushHost();hostRender(true);toast('Round skipped')}
 
 /* ================= PHONE ================= */
-const PK='wkw-phone-v5';
-let P=ls.get(PK);if(!P||P.code!==roomParam)P={code:roomParam,gid:'',seat:null,sub:null,draft:{}};
+const PK='wkw-phone-v6';
+let P=ls.get(PK);if(!P||P.code!==roomParam)P={code:roomParam,gid:'',seat:null,sub:null,draft:{},rk:{},lies:null,liesDone:false};
 let G=null,editing=false,pKey='';
 const saveP=()=>ls.set(PK,P);
 function openPhone(){
@@ -652,14 +835,14 @@ function openPhone(){
   room=phoneRoom(P.code,st=>{net=st;phoneRender(true)});
   room.onPeers(ch=>{peers=ch.peers.slice();const h=peers.find(p=>!p.isMe);const g=h&&h.presence&&h.presence.g;
     if(g&&Array.isArray(g.names)&&Array.isArray(g.score)){
-      if(g.gid!==P.gid){P.gid=g.gid;if(P.seat!=null&&P.seat>=g.names.length)P.seat=null;P.sub=null;P.draft={};saveP();sendMine()}
+      if(g.gid!==P.gid){P.gid=g.gid;if(P.seat!=null&&P.seat>=g.names.length)P.seat=null;P.sub=null;P.draft={};P.rk={};P.lies=null;P.liesDone=false;saveP();sendMine()}
       if(g.round&&P.sub&&P.sub.id!==g.round.id){P.sub=null;editing=false;saveP();sendMine()}
       G=g;
     }
     phoneRender()});
   sendMine();
 }
-function sendMine(){if(room)room.presence({gid:P.gid,seat:P.seat,sub:P.sub})}
+function sendMine(){if(room)room.presence({gid:P.gid,seat:P.seat,sub:P.sub,lies:P.liesDone?P.lies:null})}
 function phoneRender(force){
   $('#foot').style.display='none';$('#tools').innerHTML='';$('#prog').innerHTML='';
   if(!G){
@@ -667,36 +850,48 @@ function phoneRender(force){
     const msg={nolib:'The connection library didn\'t load. Check your internet and refresh.',offline:'Can\'t reach the connection service. Check your internet.',notfound:`Can't find room ${esc(P.code)}. Check the code, and make sure the main screen is open.`,lost:'Lost the main screen. Reconnecting…'}[net]||'Connecting to the main screen…';
     const h=`<p class="kicker">Room ${esc(P.code)}</p><h2>Joining…</h2><p>${msg}</p>`;if(pKey!=='x'){setStage(h);pKey='x'}else $('#stage').innerHTML=h;return}
   const r=G.round,me=P.seat;
-  const core=[G.gid,G.phase,me,editing,P.sub&&P.sub.id,r&&r.id,G.names.join('|')].join('~');
+  const core=[G.gid,G.phase,me,editing,P.sub&&P.sub.id,r&&r.id,P.liesDone,G.names.join('|')].join('~');
   const key=core+'~'+JSON.stringify(G.rev)+JSON.stringify(G.score)+net;
   if(key===pKey&&!force)return;
   const typing=document.activeElement&&document.activeElement.tagName==='INPUT';
   if(typing&&!force&&pKey.startsWith(core+'~')){pKey=key;return}
   const newView=!pKey.startsWith(core+'~');pKey=key;
-  const sc=G.score,mx=Math.max(0,...sc);
-  $('#board').innerHTML=me==null?'':`<div class="pl on">${tok(G.names[me],me)}<b>${esc(G.names[me])}</b>${G.phase==='lobby'?'':`<i>${sc[me]}</i>`}</div>`+(G.phase!=='lobby'?`<span class="chip">${G.phase==='end'?'Final':`Round ${Math.min(G.rn+1,G.total)} of ${G.total}`}</span>`:'');
+  const sc=G.score;
+  $('#board').innerHTML=me==null?'':`<div class="pl on">${tok(G.names[me],me)}<b>${esc(G.names[me])}</b>${G.phase==='lobby'?'':`<i>${sc[me]}</i>`}</div>`+(G.phase!=='lobby'?`<span class="chip">${G.phase==='end'?'Final':`${SEC[G.sec]||''} · ${Math.min(G.ri+1,G.total)} of ${G.total}`}</span>`:'');
   const warn=net!=='open'?`<div class="note warn">Reconnecting to the main screen…</div>`:'';
   let h;
   if(me==null)h=`${warn}<p class="kicker">Room ${esc(P.code)}</p><h2>Who are you?</h2><p>Tap your name.</p><div class="opts">${G.names.map((n,i)=>`<button type="button" class="opt" data-seat="${i}">${tok(n,i)}${esc(n)}</button>`).join('')}</div>`;
   else if(G.phase==='lobby')h=`${warn}<div class="center">${tok(G.names[me],me,'lg')}<p class="kicker">You're in</p><h2>Hey ${esc(G.names[me])}!</h2><p>Keep this page open. Questions show up here when the game starts.</p><button type="button" class="ghost" id="notme">I'm not ${esc(G.names[me])}</button></div>`;
   else if(G.phase==='end'){const place=1+sc.filter(x=>x>sc[me]).length;h=`<div class="center">${tok(G.names[me],me,'lg')}<p class="kicker">Game over</p><h2>${place===1?'You won!':`You came ${place}${['','st','nd','rd'][place]||'th'}`}</h2><p>${sc[me]} points. Check the main screen for the awards.</p></div>`;if(place===1&&newView)setTimeout(()=>confetti(60),300)}
+  else if(G.phase==='liecollect'){
+    h=P.liesDone&&!editing?`${warn}<div class="center">${tok(G.names[me],me,'lg')}<p class="kicker">Locked in</p><h2>Nice. Now keep a straight face.</h2><p>Your lie is <strong>${esc(P.lies[2])}</strong>. Watch the main screen.</p><button type="button" class="ghost" id="pedit">Change them</button></div>`
+      :`${warn}<div class="qcard"><span class="tag grp">Only you can see this</span><h2>Two truths and a lie</h2></div><p>Write two things that are true about you and one believable lie. The main screen mixes them up.</p><form id="lieform">${lieInputs('pl',P.lies)}<p class="hint" id="lerr"></p><button type="submit" class="big">Lock them in</button></form>`;
+  }
   else if(!r)h=`${warn}<h2>Watch the main screen</h2>`;
   else{
-    const mine=r.who===me,an=esc(G.names[r.who]);
+    const mine=r.who===me,an=esc(G.names[r.who]),sub=P.sub&&P.sub.id===r.id?P.sub.v:null;
+    const show=v=>v==null?'nothing':r.t==='q'?esc(v):r.t==='rank'?v.map(k=>esc(r.items[k])).join(' › '):esc(r.stmts[v]);
     if(G.phase==='reveal'&&G.rev){
       const mt=G.rev.match.includes(me),n=G.rev.match.length;
-      h=`<p class="kicker">${mine?'Your question':an+'\'s answer'}</p><h2>${esc(r.q)}</h2><div class="answer">${esc(G.rev.ans)}</div>`+
-        (mine?`<h2 class="center">${n?`${n} ${n===1?'person':'people'} matched you! +${n}`:'Nobody matched you'}</h2>`
-             :`<p class="center">You said <strong>${P.sub&&P.sub.id===r.id?esc(P.sub.t):'nothing'}</strong></p><h2 class="center" style="color:${mt?'var(--ok)':'var(--bad)'}">${mt?'Match! +1':'No match'}</h2>`);
-      if(newView&&(mt||(mine&&n)))setTimeout(()=>confetti(30),200);
-    }else if(P.sub&&P.sub.id===r.id&&!editing){
-      h=`${warn}<div class="center">${tok(G.names[r.who],r.who,'lg')}<p class="kicker">Locked in</p><h2>${mine?'Answer saved':'Guess saved'}</h2><p>You said <strong>${esc(P.sub.t)}</strong>. Watch the main screen for the reveal.</p><button type="button" class="ghost" id="pedit">Change it</button></div>`;
+      const shown=r.t==='q'?`<div class="answer">${esc(G.rev.ans)}</div>`:r.t==='rank'?`<ol class="order">${G.rev.ans.map(k=>`<li>${esc(r.items[k])}</li>`).join('')}</ol>`:`<div class="stm rev">${r.stmts.map((s,k)=>`<div class="${k===G.rev.lie?'lie':'tru'}"><em>${k===G.rev.lie?'LIE':'True'}</em>${esc(s)}</div>`).join('')}</div>`;
+      const fooled=r.t==='lie'?G.names.length-1-n:0;
+      h=`<p class="kicker">${mine?'Your turn':an+'\'s turn'}</p><h2>${esc(r.q)}</h2>${shown}`+
+        (mine?`<h2 class="center">${r.t==='lie'?(G.rev.fooled?`You fooled ${G.rev.fooled}! +${G.rev.fooled}`:'Everyone spotted it'):(n?`${n} ${n===1?'person':'people'} matched you! +${n}`:'Nobody matched you')}</h2>`
+             :`<p class="center">You picked <strong>${show(sub)}</strong></p><h2 class="center" style="color:${mt?'var(--ok)':'var(--bad)'}">${mt?(r.t==='lie'?'You spotted it! +1':'Match! +1'):r.t==='lie'?'Fooled!':'No match'}</h2>`);
+      if(newView&&(mt||(mine&&n&&r.t!=='lie')))setTimeout(()=>confetti(30),200);
+    }else if(r.t==='lie'&&mine){
+      h=`${warn}<div class="center">${tok(G.names[me],me,'lg')}<p class="kicker">It's your lie on the screen</p><h2>Poker face!</h2><p>Everyone's trying to spot which one is fake.</p></div>`;
+    }else if(sub!=null&&!editing){
+      h=`${warn}<div class="center">${tok(G.names[r.who],r.who,'lg')}<p class="kicker">Locked in</p><h2>${mine?'Answer saved':'Guess saved'}</h2><p>You said <strong>${show(sub)}</strong>. Watch the main screen for the reveal.</p><button type="button" class="ghost" id="pedit">Change it</button></div>`;
     }else{
-      const d=P.draft[r.id]||'';
-      h=`${warn}<div class="qcard" style="margin-top:56px">${tok(G.names[r.who],r.who,'lg')}<span class="tag">${mine?'Your question. Only you can see this':'How would '+an+' answer?'}</span><h2>${esc(r.q)}</h2></div>
-      <form id="pform"><input type="text" id="pin" maxlength="60" autocomplete="off" placeholder="${mine?'Your honest answer':'Your guess for '+an}" value="${esc(d)}">
-      <p class="hint" style="margin:8px 0 12px">${mine?'Keep it short so people can match it. One point for every friend who matches you.':'Match '+an+'\'s answer to score a point.'}</p>
-      <button type="submit" class="big">${mine?'Lock in my answer':'Lock in my guess'}</button></form>`;
+      const card=`<div class="qcard" style="margin-top:56px">${tok(G.names[r.who],r.who,'lg')}<span class="tag">${r.t==='lie'?'Which one is '+an+'\'s lie?':mine?'Your turn. Only you can see this':'How would '+an+' answer?'}</span><h2>${esc(r.q)}</h2></div>`;
+      if(r.t==='q'){const d=P.draft[r.id]||'';
+        h=`${warn}${card}<form id="pform"><input type="text" id="pin" maxlength="60" autocomplete="off" placeholder="${mine?'Your honest answer':'Your guess for '+an}" value="${esc(d)}">
+        <p class="hint" style="margin:8px 0 12px">${mine?'Keep it short so people can match it.':'Match '+an+'\'s answer to score a point.'}</p>
+        <button type="submit" class="big">${mine?'Lock in my answer':'Lock in my guess'}</button></form>`}
+      else if(r.t==='rank'){const d=P.rk[r.id]||(P.rk[r.id]=[]);
+        h=`${warn}${card}<p>${mine?'Rank these from your favorite to least favorite.':`Guess ${an}'s exact order, favorite first.`}</p>${rankBox(r.items,d,'prk')}<button type="button" class="big" id="prankGo" style="margin-top:12px">${mine?'Lock in my ranking':'Lock in my guess'}</button>`}
+      else h=`${warn}${card}<div class="opts">${r.stmts.map((s,k)=>`<button type="button" class="opt" data-ppick="${k}"><em class="ab">${'ABC'[k]}</em>${esc(s)}</button>`).join('')}</div><p class="hint">Tap the one you think is the lie.</p>`;
     }
   }
   if(newView||force)setStage(h);else $('#stage').innerHTML=h;
@@ -705,6 +900,10 @@ function phoneClick(b){
   if(b.dataset.seat!=null){P.seat=+b.dataset.seat;saveP();sendMine();phoneRender(true);return}
   if(b.id==='notme'){P.seat=null;saveP();sendMine();phoneRender(true);return}
   if(b.id==='pedit'){editing=true;phoneRender(true);return}
+  const r=G&&G.round;if(!r)return;
+  if(b.dataset.rk!=null){const d=P.rk[r.id]||(P.rk[r.id]=[]);rankTap(d,+b.dataset.rk);saveP();$('#prk').outerHTML=rankBox(r.items,d,'prk');return}
+  if(b.id==='prankGo'){const d=P.rk[r.id]||[];if(d.length!==r.items.length){toast('Rank all of them first');return}P.sub={id:r.id,v:d.slice()};editing=false;saveP();sendMine();phoneRender(true);return}
+  if(b.dataset.ppick!=null){P.sub={id:r.id,v:+b.dataset.ppick};editing=false;saveP();sendMine();phoneRender(true);return}
 }
 
 /* ================= WIRING ================= */
@@ -716,28 +915,39 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
   isPhone?phoneClick(b):hostClick(b)});
 $('#stage').addEventListener('input',e=>{
   const t=e.target;
-  if(isPhone){if(t.id==='pin'&&G&&G.round){P.draft={[G.round.id]:t.value};saveP()}return}
+  if(isPhone){
+    if(t.id==='pin'&&G&&G.round){P.draft={[G.round.id]:t.value};saveP()}
+    if(/^pl\d$/.test(t.id)){P.lies=[0,1,2].map(i=>($('#pl'+i)||{}).value||'');saveP()}
+    return;
+  }
   const m=t.id.match(/^n(\d+)$/);
   if(m){S.names[+m[1]]=t.value;const tk=t.previousElementSibling;if(tk)tk.outerHTML=tok(t.value||String(+m[1]+1),+m[1]);save()}
   const r=t.id.match(/^rn(\d+)$/);
   if(r&&t.value.trim()){S.names[+r[1]]=t.value.trim();save();pushHost();const bd=$('#board');if(bd)bd.querySelectorAll('.pl b')[+r[1]].textContent=t.value.trim()}
-  if(t.id==='custom'){S.custom=t.value;save();$('#cinfo').innerHTML=cinfo(lines(t.value).length,total())}
-  if(t.id==='custom2'){S.queue=lines(t.value);save();$('#cinfo2').innerHTML=cinfo(S.queue.length,total()-S.rn-(S.phase==='round'?1:0))}
+  if(t.id==='custom'){S.custom=t.value;save();$('#cinfo').innerHTML=cinfo(lines(t.value).length,(N()===1?4:N())*S.per.q)}
+  if(t.id==='custom2'){S.queue=lines(t.value);save();$('#cinfo2').innerHTML=cinfo(S.queue.length,remainingQ()-(S.cur&&S.cur.t==='q'&&S.phase==='round'?1:0))}
 });
 $('#stage').addEventListener('submit',e=>{
   e.preventDefault();
-  if(e.target.id==='tform'){const i=+e.target.dataset.seat,v=($('#tin').value||'').trim().slice(0,60);if(v){snap();S.cur.subs[i]=v}hv=null;pushHost();hostRender(true);return}
-  if(e.target.id==='pform'&&G&&G.round){
+  const f=e.target.id;
+  if(f==='tform'){const i=+e.target.dataset.seat,v=($('#tin').value||'').trim().slice(0,60);if(v){snap();S.cur.subs[i]=v}hv=null;pushHost();hostRender(true);return}
+  if(f==='lform'){const i=+e.target.dataset.seat,l=validLies([0,1,2].map(k=>($('#hl'+k)||{}).value||''));if(!l){toast('Fill in all three');return}snap();S.lies[i]=l;hv=null;hostRender(true);return}
+  if(f==='pform'&&G&&G.round){
     const v=($('#pin').value||'').trim().slice(0,60);if(!v){$('#pin').focus();return}
-    P.sub={id:G.round.id,t:v};editing=false;saveP();sendMine();phoneRender(true);
+    P.sub={id:G.round.id,v};editing=false;saveP();sendMine();phoneRender(true);return;
+  }
+  if(f==='lieform'){
+    const l=validLies([0,1,2].map(k=>($('#pl'+k)||{}).value||''));
+    if(!l){$('#lerr').textContent='Fill in all three.';return}
+    P.lies=l;P.liesDone=true;editing=false;saveP();sendMine();phoneRender(true);
   }
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room&&room.poke)room.poke()});
 
 if(isPhone){openPhone();phoneRender(true)}
 else{
-  S=ls.get(KEY);if(!S||!Array.isArray(S.names)||!Array.isArray(S.log))S=fresh();
-  if(!['setup'].includes(S.phase))openHost();
+  S=ls.get(KEY);if(!S||!Array.isArray(S.names)||!Array.isArray(S.plan))S=fresh();
+  if(S.phase!=='setup')openHost();
   hostRender(true);
 }
 }

@@ -6,6 +6,6 @@ Play: https://danecollins2000.github.io/Scattegories/
 
 ## Who Knows Who?
 
-A party game for 2-10 players. Each round one player answers a question secretly on their phone, everyone else types how they think that person answered, and every match scores a point for the guesser and the answerer. Add your own group questions on the setup screen.
+A party game for 2-10 players (or 1 player plus bots to test) in three parts: Rank it (guess someone's exact ranking), Two truths and a lie, and write-in questions where everyone guesses how one player answered. Phones join with a QR code or room code.
 
 Play: https://danecollins2000.github.io/Scattegories/who-knows-who/

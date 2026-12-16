@@ -220,9 +220,6 @@ Who's your best friend outside this group?
 Who was your first crush?
 Who was your first boyfriend or girlfriend?
 How long was your longest relationship?
-Who in this group did you meet first?
-Who in this group do you text the most?
-Who in this group would you trust with your phone unlocked?
 Who in this group have you known the longest?
 What's your favorite memory of this group, in a few words?
 What's your favorite thing we do as a group?
@@ -251,7 +248,6 @@ How tall are you?
 What's your shoe size?
 What's the first app you open in the morning?
 What app do you spend the most time on?
-What's your phone wallpaper?
 What's your favorite season?
 What's your favorite holiday?
 What's your favorite food?
@@ -273,10 +269,22 @@ What's a food everyone loves that you hate?
 What's your biggest ick?
 Who's your celebrity hall pass?
 What's your dream car?
-What's your go-to excuse to get out of plans?
 What's your love language?
 What time do you usually go to bed?
-What was your first phone?`.split('\n');
+What was your first phone?
+What topic can you talk about for hours?
+What's your current obsession?
+What show are you watching right now?
+What do you complain about the most?
+What's something you're really good at?
+What's something you're terrible at?
+What song do you always play when you get the aux?
+What's the best gift someone in this group has given you?
+What snack do you grab first at someone's house?
+What hobby are you into right now?
+What are you saving up for right now?
+What do you spend most of your free time doing?
+What's something you're looking forward to right now?`.split('\n');
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

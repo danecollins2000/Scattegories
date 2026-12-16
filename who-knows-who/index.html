@@ -315,7 +315,7 @@ let room=null,peers=[],net='idle';
 
 /* ================= HOST ================= */
 const KEY='wkw-host-v5',SEEN='wkw-seen-v5';
-const fresh=prev=>({phase:'setup',names:prev?prev.names:['','','',''],perP:prev?prev.perP:3,custom:prev?prev.custom:'',gid:'',code:prev&&prev.code||genCode(),
+const fresh=prev=>({phase:'setup',bots:[],names:prev?prev.names.filter((_,i)=>!(prev.bots||[]).includes(i)):['','','',''],perP:prev?prev.perP:3,custom:prev?prev.custom:'',gid:'',code:prev&&prev.code||genCode(),
   rn:0,cur:null,score:[],know:[],queue:[],used:[],log:[]});
 let S=null,hist=[],hv=null,lastView='';
 const N=()=>S.names.length;
@@ -328,7 +328,34 @@ const others=()=>S.cur?[...Array(N()).keys()].filter(i=>i!==S.cur.who):[];
 const roundPts=()=>{const p=Array(N()).fill(0),c=S.cur;if(!c||S.phase!=='reveal'||c.banked)return p;for(const g of others())if(c.match[g]){p[g]++;p[c.who]++}return p};
 const liveScore=()=>{const r=roundPts();return S.score.map((s,i)=>s+r[i])};
 const joinURL=()=>location.protocol==='file:'?null:location.origin+location.pathname+'?room='+S.code;
-const online=()=>new Set(peers.filter(p=>!p.isMe&&p.presence&&p.presence.gid===S.gid&&Number.isInteger(p.presence.seat)).map(p=>p.presence.seat));
+const isBot=i=>(S.bots||[]).includes(i);
+const online=()=>new Set([...peers.filter(p=>!p.isMe&&p.presence&&p.presence.gid===S.gid&&Number.isInteger(p.presence.seat)).map(p=>p.presence.seat),...(S.bots||[])]);
+function addBots(){S.bots=[];for(const n of ['Ava (bot)','Max (bot)','Zoe (bot)']){S.bots.push(S.names.length);S.names.push(n)}}
+function stripBots(){S.names=S.names.filter((_,i)=>!isBot(i));S.bots=[]}
+const GEN=['Pizza','Sleeping','Tacos','Being late','Spiders','Taylor Swift','My phone','Tokyo','Netflix','Singing in the shower','Never','Coffee','Dogs','Online shopping','The Office','Chicken nuggets','Overthinking','Snacks','Hawaii','Mom','Lying','Shoes','A golden retriever','Ice cream','Clowns','TikTok','Nothing','Cheese','Laughing too loud','Paris'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function botAnswer(q,self){
+  if(/^(who in this group|if you had to marry someone)/i.test(q))return pick(S.names.filter((_,i)=>i!==self));
+  if(/screen time/i.test(q))return (2+Math.floor(Math.random()*8))+' hours';
+  if(/^(how many|at what age)/i.test(q))return String(/age/i.test(q)?24+Math.floor(Math.random()*10):Math.floor(Math.random()*5));
+  return pick(GEN);
+}
+const botWait={};
+setInterval(()=>{
+  if(isPhone||!S||!(S.bots||[]).length||S.phase!=='round'||!S.cur)return;
+  const c=S.cur,now=Date.now();let ch=false;
+  const k=c.id;botWait[k]=botWait[k]||{t0:now};
+  for(const b of S.bots){
+    if(c.subs[b])continue;
+    const w=botWait[k][b]??(botWait[k][b]=1500+Math.random()*4000);
+    if(now-botWait[k].t0<w)continue;
+    if(b===c.who){c.subs[b]=botAnswer(c.q,b);ch=true;continue}
+    const ans=c.subs[c.who];
+    if(!ans&&now-botWait[k].t0<w+10000)continue;
+    c.subs[b]=ans&&Math.random()<.4?(Math.random()<.5?ans.toLowerCase()+'!':ans):botAnswer(c.q,c.who);ch=true;
+  }
+  if(ch){save();pushHost();if(!hv)hostRender()}
+},700);
 
 function pushHost(){
   if(!room)return;
@@ -398,6 +425,7 @@ setup(){const cq=lines(S.custom).length,R=total();return `<p class="kicker">Game
 <div class="two"><div>
 <p class="lbl">Number of players</p>
 <div class="step"><button type="button" id="pminus" aria-label="Fewer players">−</button><b>${N()}</b><button type="button" id="pplus" aria-label="More players">+</button></div>
+${N()===1?'<div class="note">Test mode: 3 bots (Ava, Max and Zoe) will join you and type their own answers and guesses.</div>':''}
 <div class="names">${S.names.map((n,i)=>`<label>${tok(n||String(i+1),i)}<input type="text" id="n${i}" value="${esc(n)}" maxlength="16" placeholder="Player ${i+1}" aria-label="Player ${i+1} name"></label>`).join('')}</div>
 </div><div>
 <p class="lbl">Questions per player</p>
@@ -415,7 +443,7 @@ lobby(){const on=online(),url=joinURL();return `<p class="kicker">Join the game<
 <p>Point your phone camera at the code, then tap your name. Or open this page on your phone and type the room code.</p>
 <p class="lbl" style="margin:0">Room code</p><div class="code">${esc(S.code)}</div>
 <p class="hint" id="net">${netLine()}</p></div></div>
-<div class="status">${S.names.map((n,i)=>`<div class="st ${on.has(i)?'done':''}">${tok(n,i)}<span>${nm(i)}<small>${on.has(i)?'Joined':'Not joined yet'}</small></span></div>`).join('')}</div>
+<div class="status">${S.names.map((n,i)=>`<div class="st ${on.has(i)?'done':''}">${tok(n,i)}<span>${nm(i)}<small>${isBot(i)?'Bot, ready':on.has(i)?'Joined':'Not joined yet'}</small></span></div>`).join('')}</div>
 ${on.size<N()?`<p class="hint">Anyone without a phone can still play: the main screen has a "Type here" button for them each round.</p>`:''}
 <div class="row"><button type="button" class="ghost" id="toSetup">Back to setup</button><button type="button" class="big" id="startGame">${on.size>=N()?'Everyone\'s here. Start!':`Start the game (${on.size}/${N()} joined)`}</button></div>`},
 
@@ -506,11 +534,11 @@ function hostClick(b){
     if(id==='sreset'){snap();const prev=S;S=fresh(prev);S.custom=prev.phase==='setup'?prev.custom:[...prev.queue,...(prev.cur&&prev.cur.grp?[prev.cur.q]:[])].join('\n')||prev.custom;hv=null;pushHost();hostRender(true);return}
     return;
   }
-  if(id==='pminus'&&N()>2){S.names.pop();hostRender();return}
+  if(id==='pminus'&&N()>1){S.names.pop();hostRender();return}
   if(id==='pplus'&&N()<10){S.names.push('');hostRender();return}
   if(b.dataset.per){S.perP=+b.dataset.per;hostRender();return}
-  if(id==='toLobby'){S.names=S.names.map((n,i)=>n.trim()||`Player ${i+1}`);if(!S.gid)S.gid=rid();S.phase='lobby';openHost();pushHost();hostRender(true);return}
-  if(id==='toSetup'){S.phase='setup';pushHost();hostRender(true);return}
+  if(id==='toLobby'){S.names=S.names.map((n,i)=>n.trim()||`Player ${i+1}`);if(N()===1)addBots();if(!S.gid)S.gid=rid();S.phase='lobby';openHost();pushHost();hostRender(true);return}
+  if(id==='toSetup'){stripBots();S.phase='setup';pushHost();hostRender(true);return}
   if(id==='startGame'){snap();startGame();pushHost();hostRender(true);return}
   if(b.dataset.type!=null){hv='type:'+b.dataset.type;hostRender(true);return}
   if(id==='swapQ'){snap();swapQuestion();pushHost();hostRender(true);toast('New question');return}
@@ -518,7 +546,7 @@ function hostClick(b){
   if(id==='reveal'){snap();const c=S.cur;for(const g of others())c.match[g]=similar(c.subs[g],c.subs[c.who]);S.phase='reveal';pushHost();hostRender(true);const m=others().filter(g=>c.match[g]).length;if(m)confetti(14+m*14);return}
   if(b.dataset.mt!=null){snap();S.cur.match[+b.dataset.mt]=b.dataset.v==='1';pushHost();hostRender();return}
   if(id==='nextR'){snap();bank();S.rn++;if(S.rn>=total())endGame();else newRound();pushHost();hostRender(true);if(S.phase==='end')confetti(80);return}
-  if(id==='again'){snap();const prev=S;S=fresh(prev);S.gid=rid();S.phase='lobby';openHost();pushHost();hostRender(true);return}
+  if(id==='again'){snap();const prev=S;S=fresh(prev);if((prev.bots||[]).length)addBots();S.gid=rid();S.phase='lobby';openHost();pushHost();hostRender(true);return}
   if(id==='toSetup2'){snap();S=fresh(S);hostRender(true);return}
 }
 function skipRound(){const c=S.cur;if(c.grp)S.queue.push(c.q);S.rn++;if(S.rn>=total())endGame();else newRound();pushHost();hostRender(true);toast('Round skipped')}

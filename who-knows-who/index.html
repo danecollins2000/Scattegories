@@ -814,7 +814,8 @@ function cinfo(list,R,turns){
   return msg+', all will be asked.';
 }
 
-function hostRender(force){
+function hostRender(force){try{hostRender0(force)}catch(e){console.error(e);$('#stage').innerHTML='<p class="kicker">Something went wrong</p><h2>Let\'s start fresh</h2><p>The saved game on this screen couldn\'t be loaded. Your names and settings are kept where possible.</p><button type="button" class="big" id="hardReset">Start fresh</button>'}}
+function hostRender0(force){
   const inGame=['round','reveal','liecollect'].includes(S.phase);
   const sc=liveScore(),mx=Math.max(0,...sc);
   $('#board').innerHTML=S.phase==='setup'?'':S.names.map((n,i)=>`<div class="pl ${['round','reveal'].includes(S.phase)&&S.cur&&S.cur.who===i?'on':''} ${S.phase!=='lobby'&&mx>0&&sc[i]===mx?'lead':''}">${tok(n||String(i+1),i)}<b>${nm(i)}</b>${S.phase==='lobby'?'':`<i>${sc[i]}</i>`}</div>`).join('');
@@ -872,6 +873,7 @@ function skipRound(){const c=S.cur;if(c&&c.grp)(c.t==='rank'?S.rqueue:S.queue).p
 /* ================= PHONE ================= */
 const PK='wkw-phone-v6';
 let P=ls.get(PK);if(!P||P.code!==roomParam)P={code:roomParam,gid:'',seat:null,sub:null,draft:{},rk:{},lies:null,liesDone:false};
+P=Object.assign({code:roomParam,gid:'',seat:null,sub:null,draft:{},rk:{},lies:null,liesDone:false},P||{});if(!P.draft||typeof P.draft!=='object')P.draft={};if(!P.rk||typeof P.rk!=='object')P.rk={};
 let G=null,editing=false,pKey='';
 const saveP=()=>ls.set(PK,P);
 function openPhone(){
@@ -952,6 +954,7 @@ function phoneClick(b){
 
 /* ================= WIRING ================= */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.type==='submit')return;
+  if(b.id==='hardReset'){const old=S;S=fresh();try{if(old&&Array.isArray(old.names))S.names=old.names.filter((_,i)=>!(old.bots||[]).includes(i))}catch(x){}hist=[];hv=null;hostRender(true);return}
   if(b.id==='undoBtn'){undo();return}
   if(b.id==='setBtn'){hv=hv==='settings'?null:'settings';hostRender(true);return}
   if(b.id==='rulesBtn'){hv='rules';hostRender(true);return}
@@ -991,7 +994,16 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room&&roo
 
 if(isPhone){openPhone();phoneRender(true)}
 else{
-  S=ls.get(KEY);if(!S||!Array.isArray(S.names)||!Array.isArray(S.plan))S=fresh();
+  S=ls.get(KEY);
+  if(!S||typeof S!=='object'||!Array.isArray(S.names)||!S.names.length)S=fresh();
+  else{
+    const d=fresh();
+    for(const k in d)if(S[k]===undefined||S[k]===null&&d[k]!==null)S[k]=d[k];
+    S.per=Object.assign({rank:1,lie:1,q:2},S.per||{});
+    const ok=Array.isArray(S.order)&&S.order.length===3&&['rank','lie','q'].every(t=>S.order.includes(t));
+    if(!ok)S.order=['rank','lie','q'];
+    if(!Array.isArray(S.plan))S.plan=[];
+  }
   if(S.phase!=='setup')openHost();
   hostRender(true);
 }

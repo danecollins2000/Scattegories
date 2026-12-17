@@ -635,7 +635,37 @@ How many different states have you lived in?
 How many cars does your family have right now?
 How many pro sports games have you been to this year?
 How many people are in your immediate family, including you?
-How many weddings are you invited to next year?`.split('\n');
+How many weddings are you invited to next year?
+How many grandkids do your parents have?
+How many years have you been at your current job?
+How many times have you been camping?
+How many trophies or medals have you won?
+How many times have you been on a cruise?
+How many times have you flown on a plane in your life?
+How many years have you known your best friend?
+How many times have you been in love?
+How many times have you been dumped?
+How many times have you broken up with someone?
+How many times has your car been towed?
+How many flat tires have you had?
+How many teeth have you had pulled?
+How many cavities have you had?
+How many times have you had a cast?
+How many pets have you had in your whole life?
+How many years did you play your main sport?
+How many jobs have you been fired from?
+How many times have you quit a job?
+How many phones have you broken?
+How many years have you lived in your current house?
+How many guests do you want at your wedding?
+How old do you want to be when you have your first kid?
+How many road trips over 5 hours have you taken?
+How many parking tickets have you gotten?
+How many relatives live in your town?
+How many people were in your graduating class?
+How many sports teams were you the captain of?
+How many times have you been to the beach this year?
+How many times have you ridden in an ambulance?`.split('\n');
 const numTol=t=>t<10?0:t<30?2:t<50?3:Math.round(t*.1);
 const toNum=v=>{const n=typeof v==='number'?v:parseInt(String(v??'').replace(/[^0-9]/g,''),10);return Number.isFinite(n)&&n>=0&&n<=100000?n:null};
 function makeAwards(){
@@ -914,7 +944,7 @@ setInterval(()=>{
   if(S.phase==='round'&&S.cur){
     const c=S.cur,k=c.id;botWait[k]=botWait[k]||{t0:now};
     for(const b of S.bots){
-      if(c.t==='sd'){const w=botWait[k][b]??(botWait[k][b]=1500+Math.random()*4000);if(now-botWait[k].t0<w)continue;const big=/age|hours/i.test(c.q);
+      if(c.t==='sd'){const w=botWait[k][b]??(botWait[k][b]=1500+Math.random()*4000);if(now-botWait[k].t0<w)continue;const big=/age|hours|how old|guests|graduating class|years/i.test(c.q);
         if(c.ans.includes(b)&&c.subs[b]==null){c.subs[b]=big?18+Math.floor(Math.random()*20):Math.floor(Math.random()*5);ch=true}
         if(c.g.includes(b)&&c.gs[b]==null){const k2=c.ans.filter(j=>j!==b).length;c.gs[b]=Math.max(0,Math.round(k2*(big?28:2)+(Math.random()-.5)*(big?16:4)));ch=true}
         continue}
@@ -922,7 +952,7 @@ setInterval(()=>{
       const w=botWait[k][b]??(botWait[k][b]=1500+Math.random()*4000);
       if(now-botWait[k].t0<w)continue;
       if(c.t==='lie'){c.subs[b]=Math.floor(Math.random()*3);ch=true;continue}
-      if(c.t==='num'){const big=/age|hours/i.test(c.q);c.subs[b]=b===c.who?Math.max(0,Math.round((N()-1)*(big?28:2)+(Math.random()-.5)*(big?16:4))):big?18+Math.floor(Math.random()*20):Math.floor(Math.random()*5);ch=true;continue}
+      if(c.t==='num'){const big=/age|hours|how old|guests|graduating class|years/i.test(c.q);c.subs[b]=b===c.who?Math.max(0,Math.round((N()-1)*(big?28:2)+(Math.random()-.5)*(big?16:4))):big?18+Math.floor(Math.random()*20):Math.floor(Math.random()*5);ch=true;continue}
       if(b===c.who){c.subs[b]=c.t==='q'?botAnswer(c.q,b):shuffle(c.items.map((_,i)=>i));ch=true;continue}
       const ans=c.subs[c.who];
       if(ans==null&&now-botWait[k].t0<w+10000)continue;

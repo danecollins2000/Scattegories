@@ -153,6 +153,7 @@ summary{font-weight:900;cursor:pointer;min-height:28px}
 #rcustom{min-height:110px}
 .secs b{font:700 18px Fredoka,sans-serif}.secs small{display:block;color:var(--mute);font-weight:700;font-size:13px;margin:2px 0 8px}
 .secs .seg{margin:0}
+.adultrow{display:flex;align-items:center;gap:10px;margin-top:8px}.adultrow span{font-weight:800;font-size:13px;color:var(--mute);white-space:nowrap}.adultrow .seg{flex:1}.adultrow button{min-height:36px}
 .secbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
 .secbar span{font-weight:800;font-size:13px;color:#fff;background:rgba(0,0,0,.16);padding:4px 12px;border-radius:99px}
 .secbar span.on{background:var(--acc);color:var(--accInk)}
@@ -589,6 +590,41 @@ Rank these breakfast cereals|Cheerios|Cap'n Crunch|Honey Nut Cheerios|Fruity Peb
 Rank these snacks to share|Chips and salsa|Popcorn|Veggie tray|Cheese and crackers
 Rank these dips|Queso|Guacamole|Salsa|Spinach dip
 Rank these cookout foods|Burgers|Hot dogs|Ribs|Corn on the cob`.split('\n').map(l=>{const a=l.split('|');return {q:a[0],items:a.slice(1)}});
+const CATS=`die|0|Rank these ways to go, scariest first;Rank these ways to die, scariest first|Drowning;Burning alive;Falling from a plane;Shark attack;Bear attack;Buried alive;Plane crash;Struck by lightning;Snake bite;Avalanche;Lost in space;Eaten by a crocodile;Car crash;Elevator drop;Stuck in quicksand
+fear|0|Rank these fears, scariest first;Rank these, what scares you most first|Heights;Spiders;Snakes;The dark;Being alone;Public speaking;Clowns;Deep water;Needles;Small spaces;Failure;Getting old;Dying alone;Ghosts;Bees;Sharks;Getting cheated on;Losing your phone
+feat|0|Rank these features, most attractive first;Rank these, what you notice first|Eyes;Smile;Height;Hair;Teeth;Hands;Jawline;Voice;Arms;Legs;Butt;Style;Tattoos;Dimples;Freckles;How they smell
+pers|0|Rank these traits, most attractive first;Rank these personalities, hottest first|Funny;Confident;Kind;Ambitious;Smart;Loyal;Adventurous;Chill;Romantic;Honest;Generous;Spontaneous;Good listener;Family-oriented;Competitive
+red|0|Rank these red flags, worst first|Rude to waiters;Still texts their ex;Has no friends;Bad hygiene;Lies about small stuff;Goes through your phone;Trash talks every ex;Never says sorry;Always on their phone;Mean to animals;Jealous of your friends;Doesn't tip;Love bombs you;Never asks you questions;Bad with money
+ick|0|Rank these icks, worst first|Chewing loud;Baby talk;Bad texter;Too clingy;Says LOL out loud;Running to catch a bus;Claps when the plane lands;Bad shoes;Mouth breathing;Sends 5-minute voice memos;Posts too many selfies;Bad tipper;Wears sunglasses inside;Calls their mom every hour;Gym selfies
+hook|1|Rank these places to hook up, best first|Car;Shower;Beach;Hotel;Hot tub;Kitchen counter;Couch;Pool;Tent;Bathroom at a party;Airplane bathroom;Parents' house;Office;Movie theater;Elevator;Backyard
+turn|1|Rank these turn-ons, biggest first|Confidence;Good kisser;Smells good;Eye contact;Deep voice;Taking charge;Neck kisses;Whispering;Good hands;Making you laugh;Dressed up;Muscles;Tattoos;Slow dancing;Cooking for you
+time|1|Rank these, best time to hook up first|Morning;Afternoon;Night;Middle of the night;Lunch break;After a date;After a fight;On vacation;On your birthday;Rainy day;After the gym;New Year's Eve
+hip|0|Rank these rappers, favorite first;Rank these hip hop artists, best first|Drake;Kendrick Lamar;J. Cole;Travis Scott;Future;Lil Baby;21 Savage;Kanye West;Nicki Minaj;Cardi B;Post Malone;Tyler the Creator;Lil Uzi Vert;Megan Thee Stallion;Gunna;Doja Cat
+pop|0|Rank these pop stars, favorite first|Taylor Swift;Beyoncé;Ariana Grande;Sabrina Carpenter;Billie Eilish;Olivia Rodrigo;Dua Lipa;Rihanna;Justin Bieber;Harry Styles;The Weeknd;Bruno Mars;Lady Gaga;Ed Sheeran;Chappell Roan;Miley Cyrus
+cty|0|Rank these country artists, favorite first|Morgan Wallen;Luke Combs;Zach Bryan;Kenny Chesney;Chris Stapleton;Luke Bryan;Jason Aldean;Carrie Underwood;Kane Brown;Thomas Rhett;Lainey Wilson;Shaboozey;Bailey Zimmerman;Jelly Roll;Riley Green;Dolly Parton
+goat|0|Rank these athletes, greatest of all time first|LeBron James;Michael Jordan;Tom Brady;Lionel Messi;Cristiano Ronaldo;Serena Williams;Kobe Bryant;Tiger Woods;Muhammad Ali;Usain Bolt;Michael Phelps;Simone Biles;Wayne Gretzky;Babe Ruth;Patrick Mahomes
+celeb|0|Rank these celebrities, who you'd date first;Rank these celebrities, hottest first|Zendaya;Timothée Chalamet;Sydney Sweeney;Jacob Elordi;Margot Robbie;Ryan Gosling;Taylor Swift;Travis Kelce;Austin Butler;Dua Lipa;Michael B. Jordan;Ariana Grande;Glen Powell;Megan Fox;Chris Hemsworth;Selena Gomez;Pedro Pascal;Rihanna
+apps|0|Rank these apps, most used first;Rank these apps by your screen time, most first|TikTok;Instagram;Snapchat;Messages;YouTube;Spotify;X;Facebook;Pinterest;Netflix;Uber Eats;Venmo;Reddit;Hinge;Camera;Google Maps
+give|0|Rank these, hardest to give up for a year first|Your phone;Alcohol;Fast food;Social media;Coffee;Sweets;Music;Netflix;Your car;Hot showers;Video games;Your bed;Your best friend;Air conditioning;Sex
+money|0|Rank these, most likely to do for $10,000 first;Rank these dares for $10,000, easiest first|Shave your head;Eat a bug;Get a tattoo of our names;No phone for a month;No showering for a week;Eat a raw onion like an apple;Text your ex "I miss you";Post an ugly selfie;Kiss a stranger;Sit in an ice bath for 10 minutes;Quit your job;Wear a clown costume for a week;Let us post anything on your Instagram;Eat a spoonful of mayo
+caught|0|Rank these, worst to get caught doing first|Snooping in someone's phone;Singing alone in the car;Talking to yourself;Crying in your car;Picking your nose;Stalking your ex's Instagram;Arguing with yourself in the shower;Dancing in the mirror;Smelling your own armpit;Eating food off the floor;Practicing your Oscar speech
+partner|0|Rank these, most important in a partner first|Looks;Money;Humor;Loyalty;Intelligence;Kindness;Ambition;Family values;Good communication;Height;Style;Gets along with your friends;Good cook;Sex drive
+room|0|Rank these roommate habits, worst first|Dirty dishes;Loud at night;Eats your food;Never pays on time;Always has people over;Hair in the drain;Never takes out the trash;Thermostat wars;Borrows clothes without asking;Leaves lights on;Never cleans the bathroom
+jobs|0|Rank these jobs, most attractive first|Firefighter;Nurse;Pro athlete;Doctor;Pilot;Lawyer;Musician;Chef;Teacher;Cop;Engineer;Personal trainer;Bartender;Soldier;CEO;Farmer
+deal|0|Rank these dealbreakers, worst first|Smokes;Doesn't want kids;Bad with money;Lives far away;Hates dogs;Bad kisser;Rude to your family;No job;Doesn't like your friends;Messy house;Still hung up on an ex;Bad hygiene;Never wants to go out;Too into video games
+forgive|0|Rank these, hardest to forgive a friend for first|Dating your ex;Lying to you;Missing your wedding;Spilling a secret;Stealing money;Talking behind your back;Ditching you for a date;Hooking up with your sibling;Ghosting you for months;Reading your texts;Forgetting your birthday
+phone|1|Rank these, worst to find on your partner's phone first|Flirty texts;A dating app;Nudes from someone else;A secret account;Texts to their ex;A weird Venmo;Deleted messages;Searches about you;A second phone number;Screenshots of your texts;A hidden photo album
+drink|1|Rank these drinks, favorite first|Tequila;Vodka;Beer;Wine;Whiskey;Rum;White Claw;Margarita;Long Island;Fireball;Jägerbombs;Moscow mule;Mimosa;Sangria;Hard cider;Espresso martini
+drunk|1|Rank these drunk foods, best first|Pizza;McDonald's;Taco Bell;Wings;Waffle House;Gas station hot dog;Chick-fil-A;Cheese fries;Mac and cheese;Ramen;Late-night tacos;Wawa or Sheetz;Leftovers;Cereal;Mozzarella sticks
+goals|0|Rank these life goals, most important first|Get married;Get rich;Travel the world;Have kids;Own a house;Be famous;Retire early;Start a business;Run a marathon;Live by the beach;Get in the best shape;Be debt free
+propose|0|Rank these proposals, dream one first|Beach at sunset;In front of family;Private dinner;At a sports game;On a mountain;On a trip abroad;At Disney;Christmas morning;In your living room;On a boat;Where you first met;Flash mob
+movies|0|Rank these movies, best first|Titanic;The Godfather;Avengers: Endgame;Step Brothers;The Dark Knight;Forrest Gump;Top Gun: Maverick;Pulp Fiction;The Notebook;Superbad;Star Wars;Harry Potter;Mean Girls;Jaws;Interstellar;Barbie;Shrek;Grown Ups
+tv|0|Rank these shows, best first|Breaking Bad;The Office;Game of Thrones;Friends;Stranger Things;The Sopranos;Grey's Anatomy;Yellowstone;Outer Banks;Euphoria;Parks and Rec;Modern Family;The Walking Dead;Gilmore Girls;Love Island;Ted Lasso;The Bear
+qb|0|Rank these QBs, best first|Patrick Mahomes;Josh Allen;Joe Burrow;Lamar Jackson;Jalen Hurts;C.J. Stroud;Justin Herbert;Jayden Daniels;Dak Prescott;Jordan Love;Matthew Stafford;Brock Purdy;Caleb Williams;Baker Mayfield;Bo Nix
+nba|0|Rank these NBA players, best first|LeBron James;Stephen Curry;Kevin Durant;Giannis Antetokounmpo;Nikola Jokić;Luka Dončić;Jayson Tatum;Shai Gilgeous-Alexander;Anthony Edwards;Victor Wembanyama;Joel Embiid;Ja Morant;Kawhi Leonard;Jimmy Butler
+rap|0|Rank these rappers, greatest of all time first|Tupac;Biggie;Eminem;Jay-Z;Lil Wayne;Kendrick Lamar;Drake;Kanye West;Nas;Snoop Dogg;50 Cent;J. Cole;Outkast;Ice Cube;Dr. Dre;Nicki Minaj
+hero|0|Rank these superheroes, favorite first|Iron Man;Spider-Man;Captain America;Thor;Black Panther;Hulk;Black Widow;Deadpool;Wolverine;Doctor Strange;Groot;Scarlet Witch;Batman;Superman;Wonder Woman
+villain|0|Rank these villains, best first|Thanos;The Joker;Darth Vader;Voldemort;Loki;Hannibal Lecter;Michael Myers;Freddy Krueger;Scar;Ursula;Bane;Ghostface;Pennywise;Cruella`.split('\n').map(l=>{const a=l.split('|');return {id:a[0],a:a[1]==='1',t:a[2].split(';'),i:a[3].split(';')}});
 const SEC={rank:'Rank it',lie:'Two truths and a lie',num:'Room total',q:'Write-in'};
 const NUMS=`How many siblings do you have?
 How many brothers do you have?
@@ -712,12 +748,12 @@ function makeAwards(){
   return out.sort((a,b)=>b.sc-a.sc).slice(0,5).map(({t,x})=>({t,x}));
 }
 const SECINFO={rank:['Rank it','Rank 3 to 5 things. You only score with the exact order.',[0,1,2,3]],num:['Room total','Everyone else answers a number about themselves. The guesser guesses the total.',[0,1,2,3]],lie:['Two truths and a lie','Everyone writes three facts, one fake. Spot the lie.',[0,1]],q:['Write-in questions','Type how you think they answered.',[0,1,2,3,4,5]]};
-function secCard(t,k){const [title,sub,ns]=SECINFO[t];return `<div><div class="sech"><b>${k+1}. ${title}</b><span><button type="button" data-mv="${t}" data-d="-1" aria-label="Move ${title} earlier" ${k===0?'disabled':''}>↑</button><button type="button" data-mv="${t}" data-d="1" aria-label="Move ${title} later" ${k===S.order.length-1?'disabled':''}>↓</button></span></div><small>${sub}</small><div class="seg">${ns.map(n=>`<button type="button" data-sec="${t}" data-n="${n}" class="${S.per[t]===n?'sel':''}">${t==='lie'?(n?'On':'Off'):(n||'Off')}</button>`).join('')}</div></div>`}
+function secCard(t,k){const [title,sub,ns]=SECINFO[t];return `<div><div class="sech"><b>${k+1}. ${title}</b><span><button type="button" data-mv="${t}" data-d="-1" aria-label="Move ${title} earlier" ${k===0?'disabled':''}>↑</button><button type="button" data-mv="${t}" data-d="1" aria-label="Move ${title} later" ${k===S.order.length-1?'disabled':''}>↓</button></span></div><small>${sub}</small><div class="seg">${ns.map(n=>`<button type="button" data-sec="${t}" data-n="${n}" class="${S.per[t]===n?'sel':''}">${t==='lie'?(n?'On':'Off'):(n||'Off')}</button>`).join('')}</div>${t==='rank'?`<div class="adultrow"><span>21+ lists</span><div class="seg">${[1,0].map(v=>`<button type="button" data-adult="${v}" class="${(S.adult!==false)===!!v?'sel':''}">${v?'On':'Off'}</button>`).join('')}</div></div>`:''}</div>`}
 
 /* ================= HOST ================= */
 const KEY='wkw-host-v6',SEEN='wkw-seen-v6',SEENR='wkw-seenr-v1',BAN='wkw-ban-v1';
 const fresh=prev=>({phase:'setup',bots:[],names:prev?prev.names.filter((_,i)=>!(prev.bots||[]).includes(i)):['','','',''],
-  per:Object.assign({rank:1,lie:1,num:1,q:2},prev&&prev.per||{}),order:prev&&prev.order&&prev.order.includes('num')?prev.order:['rank','lie','num','q'],custom:prev?prev.custom:'',rcustom:prev&&prev.rcustom||'',rqueue:[],gid:'',code:prev&&prev.code||genCode(),
+  per:Object.assign({rank:1,lie:1,num:1,q:2},prev&&prev.per||{}),adult:prev?prev.adult!==false:true,order:prev&&prev.order&&prev.order.includes('num')?prev.order:['rank','lie','num','q'],custom:prev?prev.custom:'',rcustom:prev&&prev.rcustom||'',rqueue:[],gid:'',code:prev&&prev.code||genCode(),
   plan:[],ri:0,cur:null,score:[],know:[],fooled:[],queue:[],used:[],usedR:[],lies:{},liesDone:false,log:[],secScore:{},timeline:[],tb:null,tbDone:false,awards:null});
 let S=null,hist=[],hv=null,lastView='',tmpRank=[];
 const N=()=>S.names.length;
@@ -838,7 +874,17 @@ function drawRank(who){
   if(mine.length&&(mine.length>=myLeft||Math.random()<mine.length/myLeft))take=pick(mine);
   else{const slots=Math.max(1,remainingR()-items.filter(x=>x.to>=0).length);if(gen.length&&(gen.length>=slots||Math.random()<gen.length/slots))take=pick(gen)}
   if(take){S.rqueue.splice(take.i,1);return {q:take.q,items:shuffle(take.items),raw:take.raw,grp:true}}
-  const ban=ls.get(BAN)||[],ok=r=>!ban.includes(r.q),seen=ls.get(SEENR)||[];
+  const ban0=ls.get(BAN)||[];
+  if(Math.random()<.8){
+    const seenC=ls.get('wkw-seenc-v1')||[];S.usedC=S.usedC||[];
+    const okc=c=>(S.adult!==false||!c.a)&&!ban0.includes('cat:'+c.id);
+    let cp=CATS.filter(c=>okc(c)&&!S.usedC.includes(c.id)&&!seenC.includes(c.id));
+    if(!cp.length){ls.set('wkw-seenc-v1',[]);cp=CATS.filter(c=>okc(c)&&!S.usedC.includes(c.id))}
+    if(!cp.length)cp=CATS.filter(okc);
+    if(cp.length){const c=pick(cp),n=Math.random()<.2&&c.i.length>=5?5:4;S.usedC.push(c.id);ls.set('wkw-seenc-v1',[...seenC,c.id].slice(-Math.max(1,CATS.length-6)));
+      return {q:pick(c.t),items:shuffle(c.i).slice(0,n),cat:c.id,grp:false}}
+  }
+  const ban=ban0,ok=r=>!ban.includes(r.q),seen=ls.get(SEENR)||[];
   let pool=RANKS.filter(r=>ok(r)&&!S.usedR.includes(r.q)&&!seen.includes(r.q));
   if(!pool.length){ls.set(SEENR,[]);pool=RANKS.filter(r=>ok(r)&&!S.usedR.includes(r.q))}
   if(!pool.length)pool=RANKS.filter(ok);if(!pool.length)pool=RANKS.slice();
@@ -859,7 +905,7 @@ function startRound(){
     if(p.t==='lie'&&!S.lies[p.who]){S.ri++;continue}
     const c={id:rid(),t:p.t,who:p.who,subs:{},match:{},banked:false,grp:false};
     if(p.t==='q'){const d=drawQuestion(p.who);c.q=d.q;c.grp=d.grp;c.raw=d.raw}
-    else if(p.t==='rank'){const d=drawRank(p.who);c.q=d.q;c.items=d.items;c.grp=d.grp;c.raw=d.raw}
+    else if(p.t==='rank'){const d=drawRank(p.who);c.q=d.q;c.items=d.items;c.grp=d.grp;c.raw=d.raw;c.cat=d.cat||null}
     else if(p.t==='num'){c.q=drawNum()}
     else{const order=shuffle([0,1,2]);c.q='Two truths and a lie';c.stmts=order.map(i=>S.lies[p.who][i]);c.lieIdx=order.indexOf(2)}
     S.cur=c;S.phase='round';return;
@@ -870,7 +916,7 @@ function swapQuestion(){
   const c=S.cur;if(c.t==='lie')return;
   if(c.grp)(c.t==='rank'?S.rqueue:S.queue).push(c.raw||c.q);
   if(c.t==='sd'){c.q=drawNum();Object.assign(c,{id:rid(),subs:{},gs:{},match:{}});S.phase='round';return}
-  if(c.t==='num'){c.q=drawNum()}else if(c.t==='q'){const d=drawQuestion(c.who);Object.assign(c,{q:d.q,grp:d.grp,raw:d.raw})}else{const d=drawRank(c.who);Object.assign(c,{q:d.q,items:d.items,grp:d.grp,raw:d.raw})}
+  if(c.t==='num'){c.q=drawNum()}else if(c.t==='q'){const d=drawQuestion(c.who);Object.assign(c,{q:d.q,grp:d.grp,raw:d.raw})}else{const d=drawRank(c.who);Object.assign(c,{q:d.q,items:d.items,grp:d.grp,raw:d.raw,cat:d.cat||null})}
   Object.assign(c,{id:rid(),subs:{},match:{}});S.phase='round';
 }
 const fmtSub=(c,v)=>v==null?'':c.t==='num'?String(v):c.t==='q'?v:c.t==='rank'?v.map(k=>c.items[k]).join(' › '):c.stmts[v];
@@ -907,7 +953,7 @@ function startGame(){
   S.names=S.names.map((n,i)=>n.trim()||`Player ${i+1}`);
   S.score=Array(N()).fill(0);S.know=S.names.map(()=>Array(N()).fill(0));S.fooled=Array(N()).fill(0);
   S.plan=[];for(const t of S.order)for(let k=0;k<S.per[t];k++)for(let i=0;i<N();i++)S.plan.push({t,who:i});
-  S.queue=lines(S.custom);S.rqueue=lines(S.rcustom);S.used=[];S.usedR=[];S.lies={};S.liesDone=false;S.log=[];S.ri=0;S.secScore={};S.timeline=[];S.tb=null;S.tbDone=false;S.awards=null;startRound();
+  S.queue=lines(S.custom);S.rqueue=lines(S.rcustom);S.used=[];S.usedR=[];S.usedC=[];S.lies={};S.liesDone=false;S.log=[];S.ri=0;S.secScore={};S.timeline=[];S.tb=null;S.tbDone=false;S.awards=null;startRound();
 }
 function advance(){bank();if(S.tb&&!S.tbDone){tbNext();return}S.ri++;if(S.ri>=S.plan.length)finishOrTie();else startRound()}
 function doReveal(){
@@ -1180,6 +1226,7 @@ function hostClick(b){
   }
   if(id==='pminus'&&N()>1){S.names.pop();hostRender();return}
   if(id==='pplus'&&N()<10){S.names.push('');hostRender();return}
+  if(b.dataset.adult!=null){S.adult=b.dataset.adult==='1';hostRender();return}
   if(b.dataset.sec){S.per[b.dataset.sec]=+b.dataset.n;hostRender();return}
   if(b.dataset.mv){const o=S.order,i=o.indexOf(b.dataset.mv),j=i+ +b.dataset.d;if(j>=0&&j<o.length){[o[i],o[j]]=[o[j],o[i]]}hostRender();return}
   if(id==='toLobby'){S.names=S.names.map((n,i)=>n.trim()||`Player ${i+1}`);if(N()===1)addBots();if(!S.gid)S.gid=rid();S.phase='lobby';openHost();pushHost();hostRender(true);return}
@@ -1190,7 +1237,7 @@ function hostClick(b){
   if(id==='startLies'){snap();S.liesDone=true;startRound();pushHost();hostRender(true);return}
   if(b.dataset.type!=null){const i=+b.dataset.type;tmpRank=Array.isArray(S.cur.subs[i])?S.cur.subs[i].slice():[];hv='type:'+i;hostRender(true);return}
   if(id==='swapQ'){snap();swapQuestion();pushHost();hostRender(true);toast('New question');return}
-  if(id==='banQ'&&S.cur.t!=='lie'&&!S.cur.grp){snap();const ban=ls.get(BAN)||[];ban.push(S.cur.q);ls.set(BAN,ban);swapQuestion();pushHost();hostRender(true);toast('Removed. It won\'t come up again.');return}
+  if(id==='banQ'&&S.cur.t!=='lie'&&!S.cur.grp){snap();const ban=ls.get(BAN)||[];ban.push(S.cur.cat?'cat:'+S.cur.cat:S.cur.q);ls.set(BAN,ban);swapQuestion();pushHost();hostRender(true);toast('Removed. It won\'t come up again.');return}
   if(id==='skipR'){snap();skipRound();return}
   if(id==='reveal'){snap();doReveal();pushHost();hostRender(true);const m=S.cur.t==='sd'?(S.cur.best.length===1?3:0):S.cur.t==='num'?(S.cur.match[S.cur.who]?2:0):others().filter(g=>S.cur.match[g]).length;if(m)confetti(14+m*14);return}
   if(b.dataset.mt!=null){snap();S.cur.match[+b.dataset.mt]=b.dataset.v==='1';pushHost();hostRender();return}

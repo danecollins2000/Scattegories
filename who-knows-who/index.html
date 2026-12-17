@@ -39,11 +39,17 @@ header{max-width:960px;margin:0 auto;padding:18px 16px 4px;display:flex;align-it
 .bar{height:10px;border-radius:99px;background:rgba(0,0,0,.18);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .5s}
 #board{max-width:960px;margin:10px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:8px}
-.pl{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.16);border-radius:999px;padding:5px 14px 5px 5px;color:#fff;border:3px solid transparent;transition:transform .2s}
-.pl.on{border-color:var(--acc);background:rgba(0,0,0,.3);transform:translateY(-2px)}
-.pl b{font-size:15px;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl i{font:700 19px Fredoka,sans-serif;font-style:normal;background:rgba(255,255,255,.2);border-radius:99px;padding:0 9px;min-width:30px;text-align:center}
+.pl{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.18);border-radius:18px;padding:8px 10px 8px 8px;color:#fff;border:3px solid transparent;transition:transform .2s;min-width:0}
+.pl.on{border-color:var(--acc);background:rgba(0,0,0,.32);transform:translateY(-2px)}
+.pt{flex:1;min-width:0;line-height:1.15}
+.pl b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl small{display:block;font-size:12.5px;font-weight:800;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl small.up{opacity:1;color:var(--acc);animation:pop .4s}
+.pl i{font:700 26px/1 Fredoka,sans-serif;font-style:normal;background:rgba(255,255,255,.2);border-radius:12px;padding:6px 10px;min-width:44px;text-align:center}
 .pl.lead i{background:var(--acc);color:var(--accInk)}
+#board{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+@media(max-width:520px){#board{grid-template-columns:1fr 1fr;gap:6px}.pl{gap:7px;padding:6px 7px 6px 6px;border-radius:14px}.pl .tok{width:28px;height:28px;font-size:14px}.pl b{font-size:13.5px}.pl small{font-size:11.5px}.pl i{font-size:20px;min-width:34px;padding:4px 7px}}
+.podium small{display:block;font-size:12px}
 .tok{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 17px Fredoka,sans-serif;color:#22142e;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);flex:none}
 .tok.lg{width:84px;height:84px;font-size:40px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 0 0 6px var(--card),0 0 0 9px var(--acc)}
 </style>
@@ -477,6 +483,46 @@ Rank these ways to travel|Plane|Car|Train|Cruise
 Rank these colors|Blue|Green|Black|Pink|Red
 Rank these sandwiches|Grilled cheese|BLT|PB&J|Turkey club`.split('\n').map(l=>{const a=l.split('|');return {q:a[0],items:a.slice(1)}});
 const SEC={rank:'Rank it',lie:'Two truths and a lie',q:'Write-in'};
+function makeAwards(){
+  const n=N(),R=[...Array(n).keys()],L=S.log.filter(l=>!l.tb),out=[],W=i=>nm(i),who=a=>a.map(W).join(' & ');
+  const best=(v,min=1)=>{const mx=Math.max(...v);if(!(mx>=min))return null;const w=R.filter(i=>v[i]===mx);return w.length>2?null:{w,v:mx}};
+  const worst=(v,mask)=>{const xs=R.filter(mask);if(xs.length<2)return null;const mn=Math.min(...xs.map(i=>v[i])),mx=Math.max(...xs.map(i=>v[i]));if(mn===mx)return null;const w=xs.filter(i=>v[i]===mn);return w.length>2?null:{w,v:mn}};
+  const z=()=>R.map(()=>0),right=z(),lieSpot=z(),lieMiss=z(),rankHit=z(),matchedAs=z(),answered=z(),guessedQ=z();
+  const add=(t,x,sc)=>out.push({t,x,sc:sc+Math.random()*1.6});
+  const pl=(k,w)=>`${k} ${w}${k===1?'':'s'}`;
+  L.forEach(l=>{if(l.t!=='lie')answered[l.who]++;l.g.forEach(([g,t,y])=>{if(y)right[g]++;if(l.t==='lie'){if(y)lieSpot[g]++;else if(t)lieMiss[g]++}else{if(y)matchedAs[l.who]++;if(t)guessedQ[g]++}if(l.t==='rank'&&y)rankHit[g]++})});
+  let r;
+  if(r=best(right))add('Mind reader',`${who(r.w)}, ${r.v} right`,3+r.v/4);
+  if(r=best(matchedAs))add('Open book',`${who(r.w)}, figured out ${pl(r.v,'time')}`,2.5+r.v/4);
+  if(r=best(S.fooled||z()))add('Best liar',`${who(r.w)}, fooled ${r.v} ${r.v===1?'person':'people'}`,2.5+r.v/3);
+  if(r=best(lieSpot,2))add('Lie detector',`${who(r.w)}, spotted ${pl(r.v,'lie')}`,2+r.v/3);
+  if(r=best(lieMiss,2))add('Easily fooled',`${who(r.w)}, fell for ${pl(r.v,'lie')}`,1.8+r.v/3);
+  if(r=best(rankHit))add('Ranking royalty',`${who(r.w)}, nailed ${pl(r.v,'exact ranking')}`,2.6+r.v/2);
+  if(r=worst(matchedAs,i=>answered[i]>0))add('Total mystery',`${who(r.w)}, matched only ${pl(r.v,'time')} all game`,2.2);
+  let d=null,dv=1;for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){const v=S.know[a][b]+S.know[b][a];if(v>dv){dv=v;d=[a,b]}}
+  if(d)add('Best duo',`${W(d[0])} & ${W(d[1])}, ${dv} between them`,2+dv/4);
+  let o=null,ov=1;for(let a=0;a<n;a++)for(let b=0;b<n;b++){if(a===b)continue;const v=S.know[a][b]-S.know[b][a];if(v>ov){ov=v;o=[a,b]}}
+  if(o)add('One-way street',`${W(o[0])} read ${W(o[1])} ${S.know[o[0]][o[1]]} times, but ${W(o[1])} only got ${W(o[0])} ${S.know[o[1]][o[0]]}`,2.4+ov/3);
+  let f=null,fv=1;for(let a=0;a<n;a++)for(let b=0;b<n;b++){if(a!==b&&S.know[a][b]>fv){fv=S.know[a][b];f=[a,b]}}
+  if(f)add('Has your number',`${W(f[0])} matched ${W(f[1])} ${fv} times`,2.1+fv/4);
+  const streak=z(),cur=z();L.forEach(l=>l.g.forEach(([g,t,y])=>{cur[g]=y?cur[g]+1:0;streak[g]=Math.max(streak[g],cur[g])}));
+  if(r=best(streak,3))add('Hot streak',`${who(r.w)}, ${r.v} right in a row`,2.6+r.v/3);
+  const T=S.timeline||[];
+  if(T.length>=4){const rank=sc=>R.map(i=>1+sc.filter(x=>x>sc[i]).length),m=rank(T[Math.floor(T.length/2)-1]),e=rank(S.score),gain=R.map(i=>m[i]-e[i]);
+    if(r=best(gain,2))add('Comeback kid',`${who(r.w)}, climbed ${r.v} places in the second half`,3);
+    const top=R.filter(i=>S.score[i]===Math.max(...S.score));if(top.length===1&&T.slice(1).every(sc=>sc[top[0]]>Math.max(...sc.filter((_,i)=>i!==top[0]))))add('Wire to wire',`${W(top[0])} led the whole way`,2.8)}
+  const hive=L.filter(l=>l.t!=='lie'&&l.g.length>=2&&l.g.every(x=>x[2]));
+  if(hive.length){const l=pick(hive);add('Hive mind',`Everyone matched ${W(l.who)} on "${esc(l.q)}"`,2.3)}
+  const none=L.filter(l=>l.t==='q'&&l.g.length>=2&&l.g.every(x=>!x[2])&&l.ans);
+  if(none.length){const l=pick(none);add('Nobody saw it coming',`${W(l.who)}'s answer "${esc(l.ans)}" to "${esc(l.q)}"`,2.2)}
+  const tw={};L.filter(l=>l.t==='q').forEach(l=>{for(let i=0;i<l.g.length;i++)for(let j=i+1;j<l.g.length;j++){const a=l.g[i],b=l.g[j];if(a[1]&&norm(a[1])===norm(b[1])){const k=[a[0],b[0]].sort().join('-');tw[k]=(tw[k]||0)+1}}});
+  const twk=Object.keys(tw).sort((a,b)=>tw[b]-tw[a])[0];
+  if(twk&&tw[twk]>=2){const [a,b]=twk.split('-').map(Number);add('Same brain',`${W(a)} & ${W(b)} wrote the same guess ${tw[twk]} times`,2.4+tw[twk]/3)}
+  const last=R.filter(i=>S.score[i]===Math.min(...S.score));
+  if(n>2&&last.length===1&&(r=best(R.map(i=>i===last[0]?guessedQ[i]:-1),3)))add('Never gave up',`${W(last[0])}, guessed every time anyway`,1.2);
+  if(S.tb&&S.tb.n)add('Overtime',`${who(S.tb.start)} went to ${pl(S.tb.n,'tiebreaker round')}`,4);
+  return out.sort((a,b)=>b.sc-a.sc).slice(0,5).map(({t,x})=>({t,x}));
+}
 const SECINFO={rank:['Rank it','Rank 3 to 5 things. You only score with the exact order.',[0,1,2,3]],lie:['Two truths and a lie','Everyone writes three facts, one fake. Spot the lie.',[0,1]],q:['Write-in questions','Type how you think they answered.',[0,1,2,3,4,5]]};
 function secCard(t,k){const [title,sub,ns]=SECINFO[t];return `<div><div class="sech"><b>${k+1}. ${title}</b><span><button type="button" data-mv="${t}" data-d="-1" aria-label="Move ${title} earlier" ${k===0?'disabled':''}>↑</button><button type="button" data-mv="${t}" data-d="1" aria-label="Move ${title} later" ${k===2?'disabled':''}>↓</button></span></div><small>${sub}</small><div class="seg">${ns.map(n=>`<button type="button" data-sec="${t}" data-n="${n}" class="${S.per[t]===n?'sel':''}">${t==='lie'?(n?'On':'Off'):(n||'Off')}</button>`).join('')}</div></div>`}
 
@@ -484,7 +530,7 @@ function secCard(t,k){const [title,sub,ns]=SECINFO[t];return `<div><div class="s
 const KEY='wkw-host-v6',SEEN='wkw-seen-v6',SEENR='wkw-seenr-v1',BAN='wkw-ban-v1';
 const fresh=prev=>({phase:'setup',bots:[],names:prev?prev.names.filter((_,i)=>!(prev.bots||[]).includes(i)):['','','',''],
   per:prev&&prev.per||{rank:1,lie:1,q:2},order:prev&&prev.order||['rank','lie','q'],custom:prev?prev.custom:'',rcustom:prev&&prev.rcustom||'',rqueue:[],gid:'',code:prev&&prev.code||genCode(),
-  plan:[],ri:0,cur:null,score:[],know:[],fooled:[],queue:[],used:[],usedR:[],lies:{},liesDone:false,log:[]});
+  plan:[],ri:0,cur:null,score:[],know:[],fooled:[],queue:[],used:[],usedR:[],lies:{},liesDone:false,log:[],secScore:{},timeline:[],tb:null,tbDone:false,awards:null});
 let S=null,hist=[],hv=null,lastView='',tmpRank=[];
 const N=()=>S.names.length;
 const planLen=()=>(N()===1&&S.phase==='setup'?4:N())*(S.per.rank+S.per.lie+S.per.q);
@@ -493,13 +539,13 @@ const nm=i=>esc(S.names[i]||`Player ${i+1}`);
 const save=()=>ls.set(KEY,S);
 function snap(){hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()}
 function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());hv=null;pushHost();hostRender(true);toast('Undone')}
-const others=()=>S.cur?[...Array(N()).keys()].filter(i=>i!==S.cur.who):[];
+const others=()=>!S.cur?[]:S.cur.tb?S.cur.g.slice():[...Array(N()).keys()].filter(i=>i!==S.cur.who);
 const isBot=i=>(S.bots||[]).includes(i);
 const online=()=>new Set([...peers.filter(p=>!p.isMe&&p.presence&&p.presence.gid===S.gid&&Number.isInteger(p.presence.seat)).map(p=>p.presence.seat),...(S.bots||[])]);
 function addBots(){S.bots=[];for(const n of ['Ava (bot)','Max (bot)','Zoe (bot)']){S.bots.push(S.names.length);S.names.push(n)}}
 function stripBots(){S.names=S.names.filter((_,i)=>!isBot(i));S.bots=[]}
 function roundPts(){
-  const p=Array(N()).fill(0),c=S.cur;if(!c||S.phase!=='reveal'||c.banked)return p;
+  const p=Array(N()).fill(0),c=S.cur;if(!c||S.phase!=='reveal'||c.banked||c.tb)return p;
   for(const g of others()){
     if(c.t==='lie'){if(c.subs[g]==null)continue;if(c.match[g])p[g]++;else p[c.who]++}
     else if(c.match[g]){p[g]++;p[c.who]++}
@@ -507,6 +553,8 @@ function roundPts(){
   return p;
 }
 const liveScore=()=>{const r=roundPts();return S.score.map((s,i)=>s+r[i])};
+const curSec=()=>S.cur&&!S.cur.tb?S.cur.t:S.plan[S.ri]?S.plan[S.ri].t:null;
+const secLive=()=>{const t=curSec(),r=roundPts(),base=(S.secScore||{})[t]||[];return S.names.map((_,i)=>(base[i]||0)+r[i])};
 const joinURL=()=>location.protocol==='file:'?null:location.origin+location.pathname+'?room='+S.code;
 const liesIn=()=>[...Array(N()).keys()].filter(i=>S.lies[i]);
 const remainingQ=()=>S.plan.slice(S.ri).filter(p=>p.t==='q').length;
@@ -517,11 +565,12 @@ function pushHost(){
   let rev=null;
   if(c&&S.phase==='reveal'){
     const match=others().filter(g=>c.match[g]);
-    rev=c.t==='q'?{ans:c.subs[c.who]||'',match}:c.t==='rank'?{ans:c.subs[c.who]||[],match}:{lie:c.lieIdx,match,fooled:others().filter(g=>c.subs[g]!=null&&!c.match[g]).length};
+    rev=c.tb?{ans:c.subs[c.who]||[],match,tbp:c.tbp}:c.t==='q'?{ans:c.subs[c.who]||'',match}:c.t==='rank'?{ans:c.subs[c.who]||[],match}:{lie:c.lieIdx,match,fooled:others().filter(g=>c.subs[g]!=null&&!c.match[g]).length};
   }
   room.presence({g:{gid:S.gid,names:S.names.map((n,i)=>n||`Player ${i+1}`),phase:S.phase==='setup'?'lobby':S.phase,ri:S.ri,total:total(),score:liveScore(),
     sec:S.plan[S.ri]?S.plan[S.ri].t:null,
-    round:c&&['round','reveal'].includes(S.phase)?{id:c.id,t:c.t,who:c.who,q:c.q,items:c.items||null,stmts:c.stmts||null}:null,rev}});
+    rp:roundPts(),tbp:S.tb?S.tb.p:null,
+    round:c&&['round','reveal'].includes(S.phase)?{id:c.id,t:c.t,who:c.who,q:c.q,items:c.items||null,stmts:c.stmts||null,tb:!!c.tb,g:c.tb?c.g:null}:null,rev}});
 }
 function openHost(){
   if(room)return;
@@ -609,7 +658,7 @@ function startRound(){
     else{const order=shuffle([0,1,2]);c.q='Two truths and a lie';c.stmts=order.map(i=>S.lies[p.who][i]);c.lieIdx=order.indexOf(2)}
     S.cur=c;S.phase='round';return;
   }
-  endGame();
+  finishOrTie();
 }
 function swapQuestion(){
   const c=S.cur;if(c.t==='lie')return;
@@ -620,23 +669,53 @@ function swapQuestion(){
 const fmtSub=(c,v)=>v==null?'':c.t==='q'?v:c.t==='rank'?v.map(k=>c.items[k]).join(' › '):c.stmts[v];
 function bank(){
   const c=S.cur;if(!c||c.banked)return;
-  roundPts().forEach((p,i)=>S.score[i]+=p);
+  if(c.tb){for(const g of c.g)S.tb.pts[g]=(S.tb.pts[g]||0)+(c.tbp[g]||0);S.log.push({tb:true,t:'rank',who:c.who,q:c.q,ans:fmtSub(c,c.subs[c.who]),g:c.g.map(g=>[g,fmtSub(c,c.subs[g]),!!c.match[g]])});c.banked=true;return}
+  const rp=roundPts();rp.forEach((p,i)=>S.score[i]+=p);
+  S.secScore=S.secScore||{};const ss=S.secScore[c.t]||(S.secScore[c.t]=Array(N()).fill(0));rp.forEach((p,i)=>ss[i]=(ss[i]||0)+p);
   for(const g of others()){if(c.match[g])S.know[g][c.who]++;else if(c.t==='lie'&&c.subs[g]!=null)S.fooled[c.who]++}
   S.log.push({t:c.t,who:c.who,q:c.q,ans:c.t==='lie'?c.stmts[c.lieIdx]:fmtSub(c,c.subs[c.who]),g:others().map(g=>[g,fmtSub(c,c.subs[g]),!!c.match[g]])});
+  (S.timeline=S.timeline||[]).push(S.score.slice());
   c.banked=true;
 }
-function endGame(){if(S.phase==='reveal')bank();S.phase='end';S.custom='';S.queue=[];S.rcustom='';S.rqueue=[];S.cur=null}
+function endGame(){if(S.phase==='reveal')bank();S.phase='end';S.custom='';S.queue=[];S.rcustom='';S.rqueue=[];S.cur=null;S.awards=makeAwards()}
+function finishOrTie(){
+  const mx=Math.max(...S.score),tied=S.names.map((_,i)=>i).filter(i=>S.score[i]===mx);
+  if(tied.length>1&&!S.tbDone&&N()>1){S.tb={p:tied,start:tied.slice(),pts:Object.fromEntries(tied.map(i=>[i,0])),n:0,k:0,out:tied.length<N(),last:-1,winner:null};S.cur=null;S.phase='tbintro';return}
+  endGame();
+}
+function tbRound(){
+  const T=S.tb,outs=S.names.map((_,i)=>i).filter(i=>!T.start.includes(i));
+  let who;
+  if(T.out){const pool=outs.filter(i=>i!==T.last);who=pick(pool.length?pool:outs)}
+  else who=T.p[T.k%T.p.length];
+  T.last=who;
+  const d=drawRank(who);
+  S.cur={id:rid(),t:'rank',who,q:d.q,items:d.items,raw:d.raw,grp:false,subs:{},match:{},tbp:{},banked:false,tb:true,g:T.p.filter(i=>i!==who)};
+  S.phase='round';
+}
+function tbNext(){
+  const T=S.tb;T.n++;T.k++;
+  const full=T.out||T.k>=T.p.length;
+  if(full){
+    const mx=Math.max(...T.p.map(i=>T.pts[i])),lead=T.p.filter(i=>T.pts[i]===mx);
+    if(lead.length===1){T.winner=lead[0];S.tbDone=true;endGame();return}
+    if(lead.length<T.p.length){T.p=lead;T.k=0}else if(!T.out)T.k=0;
+    if(T.n>=12){T.winner=-1;S.tbDone=true;endGame();return}
+  }
+  tbRound();
+}
 function startGame(){
   S.names=S.names.map((n,i)=>n.trim()||`Player ${i+1}`);
   S.score=Array(N()).fill(0);S.know=S.names.map(()=>Array(N()).fill(0));S.fooled=Array(N()).fill(0);
   S.plan=[];for(const t of S.order)for(let k=0;k<S.per[t];k++)for(let i=0;i<N();i++)S.plan.push({t,who:i});
-  S.queue=lines(S.custom);S.rqueue=lines(S.rcustom);S.used=[];S.usedR=[];S.lies={};S.liesDone=false;S.log=[];S.ri=0;startRound();
+  S.queue=lines(S.custom);S.rqueue=lines(S.rcustom);S.used=[];S.usedR=[];S.lies={};S.liesDone=false;S.log=[];S.ri=0;S.secScore={};S.timeline=[];S.tb=null;S.tbDone=false;S.awards=null;startRound();
 }
-function advance(){bank();S.ri++;if(S.ri>=S.plan.length)endGame();else startRound()}
+function advance(){bank();if(S.tb&&!S.tbDone){tbNext();return}S.ri++;if(S.ri>=S.plan.length)finishOrTie();else startRound()}
 function doReveal(){
   const c=S.cur;
   for(const g of others()){
     const v=c.subs[g];
+    if(c.tb){const a=c.subs[c.who]||[];c.tbp[g]=v?v.filter((x,j)=>a[j]===x).length:0;c.match[g]=!!v&&c.tbp[g]===a.length;continue}
     c.match[g]=v==null?false:c.t==='q'?similar(v,c.subs[c.who]):c.t==='rank'?JSON.stringify(v)===JSON.stringify(c.subs[c.who]):v===c.lieIdx;
   }
   S.phase='reveal';
@@ -658,7 +737,7 @@ setInterval(()=>{
   if(S.phase==='round'&&S.cur){
     const c=S.cur,k=c.id;botWait[k]=botWait[k]||{t0:now};
     for(const b of S.bots){
-      if(c.subs[b]!=null)continue;if(c.t==='lie'&&b===c.who)continue;
+      if(c.subs[b]!=null)continue;if(c.t==='lie'&&b===c.who)continue;if(c.tb&&b!==c.who&&!c.g.includes(b))continue;
       const w=botWait[k][b]??(botWait[k][b]=1500+Math.random()*4000);
       if(now-botWait[k].t0<w)continue;
       if(c.t==='lie'){c.subs[b]=Math.floor(Math.random()*3);ch=true;continue}
@@ -719,19 +798,25 @@ liecollect(){const n=liesIn().length,on=online();return `<div class="qcard"><spa
 
 round(){const c=S.cur,on=online(),guessers=others(),got=guessers.filter(g=>c.subs[g]!=null).length,ans=c.t==='lie'||c.subs[c.who]!=null;
   const p=S.plan[S.ri];
-  const lead=c.t==='q'?`<strong>${nm(c.who)}</strong> answers secretly. Everyone else: type how you think ${nm(c.who)} will answer.`
+  const lead=c.tb?`Overtime! <strong>${nm(c.who)}</strong> ranks these. ${c.g.map(nm).join(' & ')}: guess the order. A point for every item in the right spot.`:c.t==='q'?`<strong>${nm(c.who)}</strong> answers secretly. Everyone else: type how you think ${nm(c.who)} will answer.`
     :c.t==='rank'?`<strong>${nm(c.who)}</strong> ranks these from favorite to least favorite. Everyone else: guess ${nm(c.who)}'s exact order.`
     :`One of these is ${nm(c.who)}'s lie. Everyone else: pick it on your phone. ${nm(c.who)}, poker face.`;
   const body=c.t==='rank'?`<div class="chips">${c.items.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:c.t==='lie'?`<div class="stm">${c.stmts.map((s,k)=>`<div><em>${'ABC'[k]}</em>${esc(s)}</div>`).join('')}</div>`:'';
   return `<div class="qcard" style="margin-top:60px">${tok(S.names[c.who],c.who,'lg')}
-  <span class="tag ${c.grp?'grp':''}">${SEC[c.t]}${c.grp?' · group question':''} · for ${nm(c.who)}</span>
+  <span class="tag ${c.grp||c.tb?'grp':''}">${c.tb?'Overtime':SEC[c.t]}${c.grp?' · group question':''} · for ${nm(c.who)}</span>
   <h2>${esc(c.q)}</h2>${body}</div>
   <p class="center">${lead}</p>
   <div class="status">${(c.t==='lie'?guessers:[c.who,...guessers]).map(i=>{const d=c.subs[i]!=null;return `<div class="st ${d?'done':''} ${i===c.who?'me':''}">${tok(S.names[i],i)}<span>${nm(i)}<small>${d?(i===c.who?'Answer locked':'Guess locked'):(i===c.who?'Answering…':on.has(i)?'Guessing…':'No phone')}</small></span>${d?'':`<button type="button" data-type="${i}">Type here</button>`}</div>`}).join('')}</div>
   <button type="button" class="big" id="reveal" ${ans?'':'disabled'}>${!ans?`Waiting for ${nm(c.who)}'s answer`:got<guessers.length?`Reveal now (${got}/${guessers.length} guesses in)`:'Everyone\'s in. Reveal!'}</button>
-  <div class="row" style="margin-top:10px">${c.t==='lie'?'':'<button type="button" class="ghost" id="swapQ">New question</button>'}${c.t==='lie'||c.grp?'':'<button type="button" class="ghost" id="banQ">Never ask this again</button>'}<button type="button" class="ghost" id="skipR">Skip this round</button></div>`},
+  <div class="row" style="margin-top:10px">${c.t==='lie'?'':'<button type="button" class="ghost" id="swapQ">New question</button>'}${c.t==='lie'||c.grp?'':'<button type="button" class="ghost" id="banQ">Never ask this again</button>'}${c.tb?'':'<button type="button" class="ghost" id="skipR">Skip this round</button>'}</div>`},
 
-reveal(){const c=S.cur,r=roundPts(),last=S.ri+1>=S.plan.length,nx=S.plan[S.ri+1];
+reveal(){const c=S.cur;
+  if(c.tb){const a=c.subs[c.who]||[],T=S.tb;
+    return `<p class="kicker">Overtime · ${nm(c.who)}'s ranking</p><h2>${esc(c.q)}</h2><ol class="order">${a.map(k=>`<li>${esc(c.items[k])}</li>`).join('')}</ol>
+    <div class="guesses">${c.g.map((g,k)=>{const v=c.subs[g];return `<div class="gc ${c.tbp[g]?'m':''}" style="animation-delay:${.15+k*.12}s"><header>${tok(S.names[g],g)}${nm(g)}<em>+${c.tbp[g]||0}</em></header>${v?`<ol class="mini">${v.map((x,j)=>`<li class="${a[j]===x?'ok':''}">${esc(c.items[x])}</li>`).join('')}</ol>`:'<q class="none">No guess</q>'}</div>`}).join('')}</div>
+    <div class="sum"><span>Overtime points</span>${T.p.map(i=>`<span>${nm(i)} ${(T.pts[i]||0)+(c.g.includes(i)?c.tbp[i]||0:0)}</span>`).join('')}</div>
+    <button type="button" class="big" id="nextR">Continue</button>`}
+  const r=roundPts(),last=S.ri+1>=S.plan.length,nx=S.plan[S.ri+1];
   const m=others().filter(g=>c.match[g]).length;
   let top,cards;
   if(c.t==='lie'){
@@ -749,23 +834,16 @@ reveal(){const c=S.cur,r=roundPts(),last=S.ri+1>=S.plan.length,nx=S.plan[S.ri+1]
   <button type="button" class="big" id="nextR">${nextLbl}</button>`},
 
 end(){
-  const order=[...Array(N()).keys()].sort((a,b)=>S.score[b]-S.score[a]);
+  const tw=S.tb&&S.tb.winner!=null&&S.tb.winner>=0?S.tb.winner:-1;
+  const order=[...Array(N()).keys()].sort((a,b)=>S.score[b]-S.score[a]||(b===tw)-(a===tw));
   const top3=[order[1],order[0],order[2]].filter(i=>i!=null);
-  const guessed=i=>S.know[i].reduce((a,b)=>a+b,0),matched=i=>S.know.reduce((s,row)=>s+row[i],0);
-  const best=f=>{const v=[...Array(N()).keys()].map(f),mx=Math.max(...v);return [v.map((x,i)=>x===mx?i:-1).filter(i=>i>=0),mx]};
-  const [mr,mrv]=best(guessed),[ob,obv]=best(matched),[bl,blv]=best(i=>S.fooled[i]||0);
-  let duo=[0,1],dv=-1;for(let a=0;a<N();a++)for(let b=a+1;b<N();b++){const v=S.know[a][b]+S.know[b][a];if(v>dv){dv=v;duo=[a,b]}}
-  const who=a=>a.map(nm).join(' & '),win=order.filter(i=>S.score[i]===S.score[order[0]]);
-  return `<p class="kicker">Game over</p><h2>${who(win)} ${win.length>1?'tie':'wins'}!</h2>
-  <div class="podium">${top3.map(i=>{const pl=order.indexOf(i);return `<div class="p${pl+1}">${tok(S.names[i],i)}${nm(i)}<b>${S.score[i]}</b>${['1st','2nd','3rd'][pl]}</div>`}).join('')}</div>
+  const win=tw>=0?[tw]:order.filter(i=>S.score[i]===S.score[order[0]]),who=a=>a.map(nm).join(' & ');
+  const aw=S.awards||[];
+  return `<p class="kicker">Game over${tw>=0?' · decided in overtime':''}</p><h2>${who(win)} ${win.length>1?'tie':'wins'}${tw>=0?' in overtime':''}!</h2>
+  <div class="podium">${top3.map(i=>{const pl=order.indexOf(i);return `<div class="p${pl+1}">${tok(S.names[i],i)}${nm(i)}<b>${S.score[i]}</b>${['1st','2nd','3rd'][pl]}${i===tw?'<small>won overtime</small>':''}</div>`}).join('')}</div>
   ${N()>3?`<div class="rank">${order.slice(3).map((i,k)=>`<div>${tok(S.names[i],i)}<span>${k+4}. ${nm(i)}</span><b>${S.score[i]}</b></div>`).join('')}</div>`:''}
-  <div class="award">
-   <div><h3>Mind reader</h3><p>${who(mr)}, ${mrv} right</p></div>
-   <div><h3>Open book</h3><p>${who(ob)}, figured out ${obv} time${obv===1?'':'s'}</p></div>
-   ${blv?`<div><h3>Best liar</h3><p>${who(bl)}, fooled ${blv}</p></div>`:''}
-   ${N()>1?`<div><h3>Best duo</h3><p>${nm(duo[0])} & ${nm(duo[1])}, ${dv} between them</p></div>`:''}
-  </div>
-  <details><summary>Every answer from this game</summary><div class="recap">${S.log.map(l=>`<div><strong>${SEC[l.t]} · ${nm(l.who)}:</strong> ${esc(l.q)}<br>${l.t==='lie'?'The lie':'Answer'}: <strong>${esc(l.ans)}</strong><br><span class="hint">${l.g.map(([g,t,y])=>`${nm(g)}: ${t?esc(t):'-'}${y?' ✓':''}`).join(' · ')}</span></div>`).join('')}</div></details>
+  ${aw.length?`<div class="award">${aw.map(a=>`<div><h3>${esc(a.t)}</h3><p>${a.x}</p></div>`).join('')}</div>`:''}
+  <details><summary>Every answer from this game</summary><div class="recap">${S.log.map(l=>`<div><strong>${l.tb?'Overtime':SEC[l.t]} · ${nm(l.who)}:</strong> ${esc(l.q)}<br>${l.t==='lie'?'The lie':'Answer'}: <strong>${esc(l.ans)}</strong><br><span class="hint">${l.g.map(([g,t,y])=>`${nm(g)}: ${t?esc(t):'-'}${y?' ✓':''}`).join(' · ')}</span></div>`).join('')}</div></details>
   <p class="hint">Your group's questions were cleared for next time.</p>
   <div class="row"><button type="button" class="ghost" id="toSetup2">Change players</button><button type="button" class="big" id="again">Play again</button></div>`},
 
@@ -785,6 +863,10 @@ ${live?`<p class="lbl">Scores</p><div class="adj">${S.names.map((n,i)=>`<div>${t
 <div class="row" style="margin-bottom:10px">${S.phase==='round'&&S.cur.t!=='lie'?'<button type="button" class="ghost" id="sswap">New question</button>':''}${S.phase==='round'?'<button type="button" class="ghost" id="sskip">Skip this round</button>':''}<button type="button" class="ghost" id="send">End game now</button></div>`:'<p>Scores and round controls show up while a game is going.</p>'}
 <div class="row"><button type="button" class="ghost" id="sreset">Back to setup</button><button type="button" class="big" id="back">Done</button></div>`},
 
+tbintro(){const T=S.tb;return `<div class="qcard"><span class="tag grp">Overtime</span><h2>We have a tie!</h2></div>
+<p class="center" style="font-size:19px">${T.p.map(nm).join(' & ')} are tied at ${S.score[T.p[0]]}.</p>
+<div class="note"><strong>Sudden death ranking.</strong> ${T.out?'Someone who isn\'t tied ranks a list, and':'The tied players take turns ranking a list while'} ${T.out?'the tied players':'the others'} guess the order on their phones. You get a point for every item in the right spot. ${T.out?'Most points after a round':'Most points after everyone\'s had a turn'} wins. Still tied? Go again.</div>
+<button type="button" class="big" id="tbGo">Start overtime</button>`},
 rules(){return `<p class="kicker">How to play</p><h2>The rules</h2>
 <p><strong>The game has three parts</strong>, and every player gets a turn in each. You can turn parts off or change their order on the setup screen.</p>
 <p><strong>1. Rank it.</strong> One player ranks a few things from favorite to least favorite. Everyone else guesses the order. You only get a point if your order is exactly right, and the ranker gets a point for each person who nails it.</p>
@@ -816,10 +898,13 @@ function cinfo(list,R,turns){
 
 function hostRender(force){try{hostRender0(force)}catch(e){console.error(e);$('#stage').innerHTML='<p class="kicker">Something went wrong</p><h2>Let\'s start fresh</h2><p>The saved game on this screen couldn\'t be loaded. Your names and settings are kept where possible.</p><button type="button" class="big" id="hardReset">Start fresh</button>'}}
 function hostRender0(force){
-  const inGame=['round','reveal','liecollect'].includes(S.phase);
+  const inGame=['round','reveal','liecollect','tbintro'].includes(S.phase);
   const sc=liveScore(),mx=Math.max(0,...sc);
-  $('#board').innerHTML=S.phase==='setup'?'':S.names.map((n,i)=>`<div class="pl ${['round','reveal'].includes(S.phase)&&S.cur&&S.cur.who===i?'on':''} ${S.phase!=='lobby'&&mx>0&&sc[i]===mx?'lead':''}">${tok(n||String(i+1),i)}<b>${nm(i)}</b>${S.phase==='lobby'?'':`<i>${sc[i]}</i>`}</div>`).join('');
-  $('#prog').innerHTML=inGame?`<div class="secbar">${S.order.filter(t=>S.per[t]).map(t=>`<span class="${S.plan[S.ri]&&S.plan[S.ri].t===t?'on':''}">${SEC[t]}</span>`).join('')}</div><div class="bar" title="Round ${S.ri+1} of ${total()}"><i style="width:${((S.ri+(S.phase==='reveal'?1:.35))/total()*100).toFixed(1)}%"></i></div>`:'';
+  const rp=roundPts(),sl=secLive(),cs=curSec(),showSec=['round','reveal','liecollect'].includes(S.phase)&&cs&&!(S.cur&&S.cur.tb);
+  $('#board').innerHTML=S.phase==='setup'?'':S.names.map((n,i)=>{const on=['round','reveal'].includes(S.phase)&&S.cur&&S.cur.who===i,lobby=S.phase==='lobby';
+    const sub=lobby?'':S.phase==='reveal'&&rp[i]?`<small class="up">+${rp[i]} this round</small>`:S.phase==='reveal'&&S.cur&&S.cur.tb&&S.tb&&S.tb.p.includes(i)?`<small>Overtime: ${(S.tb.pts[i]||0)+(S.cur.tbp[i]||0)}</small>`:showSec?`<small>${SEC[cs]}: ${sl[i]}</small>`:S.phase==='end'?'<small>Final</small>':'<small>&nbsp;</small>';
+    return `<div class="pl ${on?'on':''} ${!lobby&&mx>0&&sc[i]===mx?'lead':''}">${tok(n||String(i+1),i)}<div class="pt"><b>${nm(i)}</b>${sub}</div>${lobby?'':`<i>${sc[i]}</i>`}</div>`}).join('');
+  $('#prog').innerHTML=inGame?`<div class="secbar">${S.order.filter(t=>S.per[t]).map(t=>`<span class="${!S.tb&&S.plan[S.ri]&&S.plan[S.ri].t===t?'on':''}">${SEC[t]}</span>`).join('')}${S.tb?'<span class="on">Overtime</span>':''}</div><div class="bar" title="Round ${S.ri+1} of ${total()}"><i style="width:${((S.ri+(S.phase==='reveal'?1:.35))/total()*100).toFixed(1)}%"></i></div>`:'';
   $('#tools').innerHTML=(S.phase!=='setup'?`<span class="chip">Room ${esc(S.code)}</span>`:'')+`<button type="button" id="undoBtn" ${hist.length?'':'disabled'}>Undo</button><button type="button" id="setBtn">Settings</button>`;
   let v=hv||S.phase,arg;
   if(v.includes(':')){[v,arg]=v.split(':');arg=+arg}
@@ -857,6 +942,7 @@ function hostClick(b){
   if(id==='toSetup'){stripBots();S.phase='setup';pushHost();hostRender(true);return}
   if(id==='startGame'){snap();startGame();pushHost();hostRender(true);return}
   if(b.dataset.lie!=null){hv='lie:'+b.dataset.lie;hostRender(true);return}
+  if(id==='tbGo'){snap();tbRound();pushHost();hostRender(true);return}
   if(id==='startLies'){snap();S.liesDone=true;startRound();pushHost();hostRender(true);return}
   if(b.dataset.type!=null){const i=+b.dataset.type;tmpRank=Array.isArray(S.cur.subs[i])?S.cur.subs[i].slice():[];hv='type:'+i;hostRender(true);return}
   if(id==='swapQ'){snap();swapQuestion();pushHost();hostRender(true);toast('New question');return}
@@ -864,11 +950,11 @@ function hostClick(b){
   if(id==='skipR'){snap();skipRound();return}
   if(id==='reveal'){snap();doReveal();pushHost();hostRender(true);const m=others().filter(g=>S.cur.match[g]).length;if(m)confetti(14+m*14);return}
   if(b.dataset.mt!=null){snap();S.cur.match[+b.dataset.mt]=b.dataset.v==='1';pushHost();hostRender();return}
-  if(id==='nextR'){snap();advance();pushHost();hostRender(true);if(S.phase==='end')confetti(80);return}
+  if(id==='nextR'){snap();advance();pushHost();hostRender(true);if(S.phase==='end')confetti(80);if(S.phase==='tbintro')confetti(30);return}
   if(id==='again'){snap();const prev=S;S=fresh(prev);if((prev.bots||[]).length)addBots();S.gid=rid();S.phase='lobby';openHost();pushHost();hostRender(true);return}
   if(id==='toSetup2'){snap();S=fresh(S);hostRender(true);return}
 }
-function skipRound(){const c=S.cur;if(c&&c.grp)(c.t==='rank'?S.rqueue:S.queue).push(c.raw||c.q);if(c)c.banked=true;S.ri++;if(S.ri>=S.plan.length)endGame();else startRound();pushHost();hostRender(true);toast('Round skipped')}
+function skipRound(){const c=S.cur;if(c&&c.tb){c.banked=true;tbNext();pushHost();hostRender(true);toast('Round skipped');return}if(c&&c.grp)(c.t==='rank'?S.rqueue:S.queue).push(c.raw||c.q);if(c)c.banked=true;S.ri++;if(S.ri>=S.plan.length)endGame();else startRound();pushHost();hostRender(true);toast('Round skipped')}
 
 /* ================= PHONE ================= */
 const PK='wkw-phone-v6';
@@ -897,13 +983,14 @@ function phoneRender(force){
     const h=`<p class="kicker">Room ${esc(P.code)}</p><h2>Joining…</h2><p>${msg}</p>`;if(pKey!=='x'){setStage(h);pKey='x'}else $('#stage').innerHTML=h;return}
   const r=G.round,me=P.seat;
   const core=[G.gid,G.phase,me,editing,P.sub&&P.sub.id,r&&r.id,P.liesDone,G.names.join('|')].join('~');
-  const key=core+'~'+JSON.stringify(G.rev)+JSON.stringify(G.score)+net;
+  const key=core+'~'+JSON.stringify(G.rev)+JSON.stringify(G.score)+JSON.stringify(G.rp)+net;
   if(key===pKey&&!force)return;
   const typing=document.activeElement&&document.activeElement.tagName==='INPUT';
   if(typing&&!force&&pKey.startsWith(core+'~')){pKey=key;return}
   const newView=!pKey.startsWith(core+'~');pKey=key;
   const sc=G.score;
-  $('#board').innerHTML=me==null?'':`<div class="pl on">${tok(G.names[me],me)}<b>${esc(G.names[me])}</b>${G.phase==='lobby'?'':`<i>${sc[me]}</i>`}</div>`+(G.phase!=='lobby'?`<span class="chip">${G.phase==='end'?'Final':`${SEC[G.sec]||''} · ${Math.min(G.ri+1,G.total)} of ${G.total}`}</span>`:'');
+  const rpp=G.rp||[];
+  $('#board').innerHTML=me==null||G.phase==='lobby'?(me==null?'':`<div class="pl on">${tok(G.names[me],me)}<div class="pt"><b>${esc(G.names[me])}</b></div></div>`):G.names.map((n,i)=>`<div class="pl ${i===me?'on':''} ${Math.max(0,...sc)>0&&sc[i]===Math.max(...sc)?'lead':''}">${tok(n,i)}<div class="pt"><b>${esc(n)}${i===me?' (you)':''}</b>${rpp[i]?`<small class="up">+${rpp[i]} this round</small>`:''}</div><i>${sc[i]}</i></div>`).join('')+`<span class="chip" style="grid-column:1/-1;justify-self:start">${G.phase==='end'?'Final scores':G.tbp?'Overtime':`${SEC[G.sec]||''} · ${Math.min(G.ri+1,G.total)} of ${G.total}`}</span>`;
   const warn=net!=='open'?`<div class="note warn">Reconnecting to the main screen…</div>`:'';
   let h;
   if(me==null)h=`${warn}<p class="kicker">Room ${esc(P.code)}</p><h2>Who are you?</h2><p>Tap your name.</p><div class="opts">${G.names.map((n,i)=>`<button type="button" class="opt" data-seat="${i}">${tok(n,i)}${esc(n)}</button>`).join('')}</div>`;
@@ -913,17 +1000,19 @@ function phoneRender(force){
     h=P.liesDone&&!editing?`${warn}<div class="center">${tok(G.names[me],me,'lg')}<p class="kicker">Locked in</p><h2>Nice. Now keep a straight face.</h2><p>Your lie is <strong>${esc(P.lies[2])}</strong>. Watch the main screen.</p><button type="button" class="ghost" id="pedit">Change them</button></div>`
       :`${warn}<div class="qcard"><span class="tag grp">Only you can see this</span><h2>Two truths and a lie</h2></div><p>Write two things that are true about you and one believable lie. The main screen mixes them up.</p><form id="lieform">${lieInputs('pl',P.lies)}<p class="hint" id="lerr"></p><button type="submit" class="big">Lock them in</button></form>`;
   }
+  else if(G.phase==='tbintro')h=`${warn}<div class="center"><p class="kicker">Overtime</p><h2>We have a tie!</h2><p>${(G.tbp||[]).map(i=>esc(G.names[i])).join(' & ')} go to sudden death. Watch the main screen.</p></div>`;
   else if(!r)h=`${warn}<h2>Watch the main screen</h2>`;
   else{
     const mine=r.who===me,an=esc(G.names[r.who]),sub=P.sub&&P.sub.id===r.id?P.sub.v:null;
     const show=v=>v==null?'nothing':r.t==='q'?esc(v):r.t==='rank'?v.map(k=>esc(r.items[k])).join(' › '):esc(r.stmts[v]);
-    if(G.phase==='reveal'&&G.rev){
+    if(r.tb&&r.who!==me&&!(r.g||[]).includes(me)){h=`${warn}<div class="center"><p class="kicker">Overtime</p><h2>${(r.g||[]).map(i=>esc(G.names[i])).join(' vs ')}</h2><p>${an} is ranking. Watch the main screen to see who wins.</p></div>`}
+    else if(G.phase==='reveal'&&G.rev){
       const mt=G.rev.match.includes(me),n=G.rev.match.length;
       const shown=r.t==='q'?`<div class="answer">${esc(G.rev.ans)}</div>`:r.t==='rank'?`<ol class="order">${G.rev.ans.map(k=>`<li>${esc(r.items[k])}</li>`).join('')}</ol>`:`<div class="stm rev">${r.stmts.map((s,k)=>`<div class="${k===G.rev.lie?'lie':'tru'}"><em>${k===G.rev.lie?'LIE':'True'}</em>${esc(s)}</div>`).join('')}</div>`;
       const fooled=r.t==='lie'?G.names.length-1-n:0;
       h=`<p class="kicker">${mine?'Your turn':an+'\'s turn'}</p><h2>${esc(r.q)}</h2>${shown}`+
         (mine?`<h2 class="center">${r.t==='lie'?(G.rev.fooled?`You fooled ${G.rev.fooled}! +${G.rev.fooled}`:'Everyone spotted it'):(n?`${n} ${n===1?'person':'people'} matched you! +${n}`:'Nobody matched you')}</h2>`
-             :`<p class="center">You picked <strong>${show(sub)}</strong></p><h2 class="center" style="color:${mt?'var(--ok)':'var(--bad)'}">${mt?(r.t==='lie'?'You spotted it! +1':'Match! +1'):r.t==='lie'?'Fooled!':'No match'}</h2>`);
+             :r.tb?`<p class="center">You picked <strong>${show(sub)}</strong></p><h2 class="center">${(G.rev.tbp||{})[me]||0} in the right spot</h2>`:`<p class="center">You picked <strong>${show(sub)}</strong></p><h2 class="center" style="color:${mt?'var(--ok)':'var(--bad)'}">${mt?(r.t==='lie'?'You spotted it! +1':'Match! +1'):r.t==='lie'?'Fooled!':'No match'}</h2>`);
       if(newView&&(mt||(mine&&n&&r.t!=='lie')))setTimeout(()=>confetti(30),200);
     }else if(r.t==='lie'&&mine){
       h=`${warn}<div class="center">${tok(G.names[me],me,'lg')}<p class="kicker">It's your lie on the screen</p><h2>Poker face!</h2><p>Everyone's trying to spot which one is fake.</p></div>`;

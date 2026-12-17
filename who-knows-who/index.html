@@ -607,12 +607,12 @@ function pushHost(){
   let rev=null;
   if(c&&S.phase==='reveal'){
     const match=others().filter(g=>c.match[g]);
-    rev=c.t==='num'?{total:c.total,tol:c.tol,guess:c.subs[c.who],match:c.match[c.who]?[c.who]:[]}:c.tb?{ans:c.subs[c.who]||[],match,tbp:c.tbp}:c.t==='q'?{ans:c.subs[c.who]||'',match}:c.t==='rank'?{ans:c.subs[c.who]||[],match}:{lie:c.lieIdx,match,fooled:others().filter(g=>c.subs[g]!=null&&!c.match[g]).length};
+    rev=c.t==='sd'?{best:c.best,total:c.total,all:c.all,target:c.target,gs:c.gs}:c.t==='num'?{total:c.total,tol:c.tol,guess:c.subs[c.who],match:c.match[c.who]?[c.who]:[]}:c.tb?{ans:c.subs[c.who]||[],match,tbp:c.tbp}:c.t==='q'?{ans:c.subs[c.who]||'',match}:c.t==='rank'?{ans:c.subs[c.who]||[],match}:{lie:c.lieIdx,match,fooled:others().filter(g=>c.subs[g]!=null&&!c.match[g]).length};
   }
   room.presence({g:{gid:S.gid,names:S.names.map((n,i)=>n||`Player ${i+1}`),phase:S.phase==='setup'?'lobby':S.phase,ri:S.ri,total:total(),score:liveScore(),
     sec:S.plan[S.ri]?S.plan[S.ri].t:null,
     rp:roundPts(),tbp:S.tb?S.tb.p:null,
-    round:c&&['round','reveal'].includes(S.phase)?{id:c.id,t:c.t,who:c.who,q:c.q,items:c.items||null,stmts:c.stmts||null,tb:!!c.tb,g:c.tb?c.g:null}:null,rev}});
+    round:c&&['round','reveal'].includes(S.phase)?{id:c.id,t:c.t,who:c.who,q:c.q,items:c.items||null,stmts:c.stmts||null,tb:!!c.tb,g:c.tb?c.g:null,ans:c.ans||null,all:!!c.all}:null,rev}});
 }
 function openHost(){
   if(room)return;
@@ -640,6 +640,10 @@ function onPeersHost(){
     if(p.isMe)continue;const v=p.presence||{};
     if(v.gid!==S.gid||!Number.isInteger(v.seat)||v.seat<0||v.seat>=N())continue;
     if(!S.liesDone&&v.lies){const l=validLies(v.lies);if(l&&JSON.stringify(l)!==JSON.stringify(S.lies[v.seat])){S.lies[v.seat]=l;changed=true}}
+    if(c&&S.phase==='round'&&v.sub&&v.sub.id===c.id&&c.t==='sd'){const o=v.sub.v||{};
+      if(c.ans.includes(v.seat)){const a=toNum(o.a);if(a!=null&&c.subs[v.seat]!==a){c.subs[v.seat]=a;changed=true}}
+      if(c.g.includes(v.seat)){const n=toNum(o.n);if(n!=null&&c.gs[v.seat]!==n){c.gs[v.seat]=n;changed=true}}
+      continue}
     if(c&&S.phase==='round'&&v.sub&&v.sub.id===c.id){
       if(c.t==='lie'&&v.seat===c.who)continue;
       const x=validSub(c,v.sub.v);
@@ -714,13 +718,14 @@ function startRound(){
 function swapQuestion(){
   const c=S.cur;if(c.t==='lie')return;
   if(c.grp)(c.t==='rank'?S.rqueue:S.queue).push(c.raw||c.q);
+  if(c.t==='sd'){c.q=drawNum();Object.assign(c,{id:rid(),subs:{},gs:{},match:{}});S.phase='round';return}
   if(c.t==='num'){c.q=drawNum()}else if(c.t==='q'){const d=drawQuestion(c.who);Object.assign(c,{q:d.q,grp:d.grp,raw:d.raw})}else{const d=drawRank(c.who);Object.assign(c,{q:d.q,items:d.items,grp:d.grp,raw:d.raw})}
   Object.assign(c,{id:rid(),subs:{},match:{}});S.phase='round';
 }
 const fmtSub=(c,v)=>v==null?'':c.t==='num'?String(v):c.t==='q'?v:c.t==='rank'?v.map(k=>c.items[k]).join(' › '):c.stmts[v];
 function bank(){
   const c=S.cur;if(!c||c.banked)return;
-  if(c.tb){for(const g of c.g)S.tb.pts[g]=(S.tb.pts[g]||0)+(c.tbp[g]||0);S.log.push({tb:true,t:'rank',who:c.who,q:c.q,ans:fmtSub(c,c.subs[c.who]),g:c.g.map(g=>[g,fmtSub(c,c.subs[g]),!!c.match[g]])});c.banked=true;return}
+  if(c.tb){S.log.push({tb:true,t:'sd',who:-1,q:c.q,ans:c.all?'Each guessed everyone else':'Total '+c.total,g:c.g.map(g=>[g,c.gs[g]==null?'':String(c.gs[g]),(c.best||[]).includes(g)])});c.banked=true;return}
   const rp=roundPts();rp.forEach((p,i)=>S.score[i]+=p);
   S.secScore=S.secScore||{};const ss=S.secScore[c.t]||(S.secScore[c.t]=Array(N()).fill(0));rp.forEach((p,i)=>ss[i]=(ss[i]||0)+p);
   if(c.t==='num'){S.log.push({t:'num',who:c.who,q:c.q,ans:'Total '+c.total,g:[[c.who,c.subs[c.who]==null?'':String(c.subs[c.who]),!!c.match[c.who]],...others().map(g=>[g,c.subs[g]==null?'':String(c.subs[g]),false])]});(S.timeline=S.timeline||[]).push(S.score.slice());c.banked=true;return}
@@ -736,24 +741,15 @@ function finishOrTie(){
   endGame();
 }
 function tbRound(){
-  const T=S.tb,outs=S.names.map((_,i)=>i).filter(i=>!T.start.includes(i));
-  let who;
-  if(T.out){const pool=outs.filter(i=>i!==T.last);who=pick(pool.length?pool:outs)}
-  else who=T.p[T.k%T.p.length];
-  T.last=who;
-  const d=drawRank(who);
-  S.cur={id:rid(),t:'rank',who,q:d.q,items:d.items,raw:d.raw,grp:false,subs:{},match:{},tbp:{},banked:false,tb:true,g:T.p.filter(i=>i!==who)};
+  const T=S.tb,ans=S.names.map((_,i)=>i).filter(i=>!T.p.includes(i)),all=!ans.length;
+  S.cur={id:rid(),t:'sd',tb:true,who:-1,q:drawNum(),g:T.p.slice(),ans:all?T.p.slice():ans,all,subs:{},gs:{},match:{},banked:false};
   S.phase='round';
 }
 function tbNext(){
-  const T=S.tb;T.n++;T.k++;
-  const full=T.out||T.k>=T.p.length;
-  if(full){
-    const mx=Math.max(...T.p.map(i=>T.pts[i])),lead=T.p.filter(i=>T.pts[i]===mx);
-    if(lead.length===1){T.winner=lead[0];S.tbDone=true;endGame();return}
-    if(lead.length<T.p.length){T.p=lead;T.k=0}else if(!T.out)T.k=0;
-    if(T.n>=12){T.winner=-1;S.tbDone=true;endGame();return}
-  }
+  const T=S.tb,c=S.cur;T.n++;
+  if(c&&c.best&&c.best.length===1){T.winner=c.best[0];S.tbDone=true;endGame();return}
+  if(c&&c.best&&c.best.length)T.p=c.best.slice();
+  if(T.n>=12){T.winner=-1;S.tbDone=true;endGame();return}
   tbRound();
 }
 function startGame(){
@@ -765,6 +761,13 @@ function startGame(){
 function advance(){bank();if(S.tb&&!S.tbDone){tbNext();return}S.ri++;if(S.ri>=S.plan.length)finishOrTie();else startRound()}
 function doReveal(){
   const c=S.cur;
+  if(c.t==='sd'){
+    const sumEx=i=>c.ans.filter(j=>j!==i&&c.subs[j]!=null).reduce((a,j)=>a+c.subs[j],0);
+    c.target={};c.dist={};c.total=sumEx(-1);
+    c.g.forEach(g=>{const t=c.all?sumEx(g):c.total;c.target[g]=t;const v=c.gs[g];c.dist[g]=v==null?Infinity:Math.abs(v-t)/(c.all?Math.max(t,1):1)});
+    const mn=Math.min(...c.g.map(g=>c.dist[g]));c.best=mn===Infinity?c.g.slice():c.g.filter(g=>c.dist[g]===mn);
+    S.phase='reveal';return;
+  }
   if(c.t==='num'){const xs=others().map(g=>c.subs[g]).filter(v=>v!=null);c.total=xs.reduce((a,b)=>a+b,0);c.tol=numTol(c.total);const gs=c.subs[c.who];c.match={};c.match[c.who]=gs!=null&&Math.abs(gs-c.total)<=c.tol;S.phase='reveal';return}
   for(const g of others()){
     const v=c.subs[g];
@@ -790,6 +793,10 @@ setInterval(()=>{
   if(S.phase==='round'&&S.cur){
     const c=S.cur,k=c.id;botWait[k]=botWait[k]||{t0:now};
     for(const b of S.bots){
+      if(c.t==='sd'){const w=botWait[k][b]??(botWait[k][b]=1500+Math.random()*4000);if(now-botWait[k].t0<w)continue;const big=/age|hours/i.test(c.q);
+        if(c.ans.includes(b)&&c.subs[b]==null){c.subs[b]=big?18+Math.floor(Math.random()*20):Math.floor(Math.random()*5);ch=true}
+        if(c.g.includes(b)&&c.gs[b]==null){const k2=c.ans.filter(j=>j!==b).length;c.gs[b]=Math.max(0,Math.round(k2*(big?28:2)+(Math.random()-.5)*(big?16:4)));ch=true}
+        continue}
       if(c.subs[b]!=null)continue;if(c.t==='lie'&&b===c.who)continue;if(c.tb&&b!==c.who&&!c.g.includes(b))continue;
       const w=botWait[k][b]??(botWait[k][b]=1500+Math.random()*4000);
       if(now-botWait[k].t0<w)continue;
@@ -851,6 +858,13 @@ liecollect(){const n=liesIn().length,on=online();return `<div class="qcard"><spa
 <button type="button" class="big" id="startLies" ${n?'':'disabled'}>${n>=N()?'Everyone\'s in. Start!':n?`Start now (${n}/${N()} in, the rest get skipped)`:'Waiting for everyone'}</button>`},
 
 round(){const c=S.cur,on=online(),guessers=others(),got=guessers.filter(g=>c.subs[g]!=null).length,ans=c.t==='lie'||c.subs[c.who]!=null;
+  if(c.t==='sd'){const ppl=S.names.map((_,i)=>i).filter(i=>c.ans.includes(i)||c.g.includes(i)),allG=c.g.every(g=>c.gs[g]!=null);
+    const st=i=>{const na=c.ans.includes(i),ng=c.g.includes(i),da=!na||c.subs[i]!=null,dg=!ng||c.gs[i]!=null;return {done:da&&dg,txt:da&&dg?'Locked in':ng&&na?(c.subs[i]==null?'Answering…':'Guessing…'):ng?'Guessing the total…':'Answering…'}};
+    return `<div class="qcard"><span class="tag grp">Overtime · closest wins</span><h2>${esc(c.q)}</h2></div>
+    <p class="center">${c.all?'Everyone: answer for yourself on your phone, then guess the total for everyone else.':`${c.ans.map(nm).join(', ')}: answer for yourself. ${c.g.map(nm).join(' & ')}: guess their total.`} Closest guess wins.</p>
+    <div class="status">${ppl.map(i=>{const x=st(i);return `<div class="st ${x.done?'done':''} ${c.g.includes(i)?'me':''}">${tok(S.names[i],i)}<span>${nm(i)}<small>${x.txt}</small></span>${x.done?'':`<button type="button" data-type="${i}">Type here</button>`}</div>`}).join('')}</div>
+    <button type="button" class="big" id="reveal" ${allG?'':'disabled'}>${allG?(ppl.every(i=>st(i).done)?'Everyone\'s in. Reveal!':'Reveal now'):'Waiting for the guesses'}</button>
+    <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="swapQ">New question</button></div>`}
   if(c.t==='num'){const g=c.subs[c.who]!=null;
     return `<div class="qcard" style="margin-top:60px">${tok(S.names[c.who],c.who,'lg')}<span class="tag">Room total · ${nm(c.who)} is guessing</span><h2>${esc(c.q)}</h2></div>
     <p class="center">Everyone except <strong>${nm(c.who)}</strong>: answer for yourself on your phone. ${nm(c.who)}: guess what everyone else's numbers add up to.</p>
@@ -871,6 +885,13 @@ round(){const c=S.cur,on=online(),guessers=others(),got=guessers.filter(g=>c.sub
   <div class="row" style="margin-top:10px">${c.t==='lie'?'':'<button type="button" class="ghost" id="swapQ">New question</button>'}${c.t==='lie'||c.grp?'':'<button type="button" class="ghost" id="banQ">Never ask this again</button>'}${c.tb?'':'<button type="button" class="ghost" id="skipR">Skip this round</button>'}</div>`},
 
 reveal(){const c=S.cur;
+  if(c.t==='sd'){const one=c.best.length===1,offs=g=>c.gs[g]==null?'no guess':`off by ${Math.abs(c.gs[g]-c.target[g])}`;
+    return `<p class="kicker">Overtime · closest wins</p><h2>${esc(c.q)}</h2>
+    ${c.all?'':`<div class="answer">Total: ${c.total}</div>`}
+    <p class="lbl">${c.all?'Everyone\'s numbers':'Their numbers'}</p><div class="guesses">${c.ans.map((g,k)=>`<div class="gc" style="animation-delay:${.1+k*.08}s"><header>${tok(S.names[g],g)}${nm(g)}</header><q class="${c.subs[g]==null?'none':''}">${c.subs[g]==null?'No answer':c.subs[g]}</q></div>`).join('')}</div>
+    <p class="lbl">The guesses</p><div class="guesses">${c.g.map((g,k)=>{const w=c.best.includes(g);return `<div class="gc ${w?'m':''}" style="animation-delay:${.4+k*.12}s"><header>${tok(S.names[g],g)}${nm(g)} guessed<em>${w&&one?'WINS':''}</em></header><q>${c.gs[g]??'–'}</q><span class="hint">${c.all?`Everyone else's total: ${c.target[g]}, `:''}${offs(g)}</span></div>`}).join('')}</div>
+    <h2 class="center" style="margin:6px 0 18px">${one?`${nm(c.best[0])} wins overtime!`:`Dead even: ${c.best.map(nm).join(' & ')}. Next question!`}</h2>
+    <button type="button" class="big" id="nextR">${one?'See final results':'Next question'}</button>`}
   if(c.t==='num'){const gs=c.subs[c.who],hit=!!c.match[c.who],last=S.ri+1>=S.plan.length,nx=S.plan[S.ri+1];
     return `<p class="kicker">Room total · ${nm(c.who)} guessed</p><h2>${esc(c.q)}</h2>
     <div class="answer">Total: ${c.total}</div>
@@ -911,11 +932,14 @@ end(){
   <div class="podium">${top3.map(i=>{const pl=order.indexOf(i);return `<div class="p${pl+1}">${tok(S.names[i],i)}${nm(i)}<b>${S.score[i]}</b>${['1st','2nd','3rd'][pl]}${i===tw?'<small>won overtime</small>':''}</div>`}).join('')}</div>
   ${N()>3?`<div class="rank">${order.slice(3).map((i,k)=>`<div>${tok(S.names[i],i)}<span>${k+4}. ${nm(i)}</span><b>${S.score[i]}</b></div>`).join('')}</div>`:''}
   ${aw.length?`<div class="award">${aw.map(a=>`<div><h3>${esc(a.t)}</h3><p>${a.x}</p></div>`).join('')}</div>`:''}
-  <details><summary>Every answer from this game</summary><div class="recap">${S.log.map(l=>`<div><strong>${l.tb?'Overtime':SEC[l.t]} · ${nm(l.who)}:</strong> ${esc(l.q)}<br>${l.t==='lie'?'The lie':'Answer'}: <strong>${esc(l.ans)}</strong><br><span class="hint">${l.g.map(([g,t,y])=>`${nm(g)}: ${t?esc(t):'-'}${y?' ✓':''}`).join(' · ')}</span></div>`).join('')}</div></details>
+  <details><summary>Every answer from this game</summary><div class="recap">${S.log.map(l=>`<div><strong>${l.tb?'Overtime':SEC[l.t]+' · '+nm(l.who)}:</strong> ${esc(l.q)}<br>${l.t==='lie'?'The lie':'Answer'}: <strong>${esc(l.ans)}</strong><br><span class="hint">${l.g.map(([g,t,y])=>`${nm(g)}: ${t?esc(t):'-'}${y?' ✓':''}`).join(' · ')}</span></div>`).join('')}</div></details>
   <p class="hint">Your group's questions were cleared for next time.</p>
   <div class="row"><button type="button" class="ghost" id="toSetup2">Change players</button><button type="button" class="big" id="again">Play again</button></div>`},
 
 type(i){const c=S.cur,me=i===c.who;
+  if(c.t==='sd'){const na=c.ans.includes(i),ng=c.g.includes(i);return `<div class="center">${tok(S.names[i],i,'lg')}<p class="kicker">Only ${nm(i)} should look</p><h2>${esc(c.q)}</h2></div>
+<form id="sdform" data-seat="${i}">${na?`<div class="q"><label for="sda">Your number</label><input type="text" id="sda" inputmode="numeric" maxlength="6" autocomplete="off" value="${c.subs[i]??''}"></div>`:''}${ng?`<div class="q"><label for="sdg">Your guess for ${c.all?'everyone else\'s':'their'} total</label><input type="text" id="sdg" inputmode="numeric" maxlength="6" autocomplete="off" value="${c.gs[i]??''}"></div>`:''}
+<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="back">Cancel</button><button type="submit" class="big">Lock it in</button></div></form>`}
   const head=`<div class="center">${tok(S.names[i],i,'lg')}<p class="kicker">Only ${nm(i)} should look</p><h2>${c.t==='num'?(me?'Guess the total':'Answer for yourself'):c.t==='lie'?`Which is ${nm(c.who)}'s lie?`:me?esc(c.q):`How would ${nm(c.who)} answer?`}</h2>${(!me||c.t==='num')&&c.t!=='lie'?`<p style="font-size:20px"><strong>${esc(c.q)}</strong></p>`:''}</div>`;
   if(c.t==='lie')return head+`<div class="opts">${c.stmts.map((s,k)=>`<button type="button" class="opt" data-hpick="${k}"><em class="ab">${'ABC'[k]}</em>${esc(s)}</button>`).join('')}</div><button type="button" class="ghost" id="back" style="width:100%">Cancel</button>`;
   if(c.t==='rank')return head+rankBox(c.items,tmpRank,'hrk')+`<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="back">Cancel</button><button type="button" class="big" id="hrankGo" data-seat="${i}">Lock it in</button></div>`;
@@ -931,9 +955,9 @@ ${live?`<p class="lbl">Scores</p><div class="adj">${S.names.map((n,i)=>`<div>${t
 <div class="row" style="margin-bottom:10px">${S.phase==='round'&&S.cur.t!=='lie'?'<button type="button" class="ghost" id="sswap">New question</button>':''}${S.phase==='round'?'<button type="button" class="ghost" id="sskip">Skip this round</button>':''}<button type="button" class="ghost" id="send">End game now</button></div>`:'<p>Scores and round controls show up while a game is going.</p>'}
 <div class="row"><button type="button" class="ghost" id="sreset">Back to setup</button><button type="button" class="big" id="back">Done</button></div>`},
 
-tbintro(){const T=S.tb;return `<div class="qcard"><span class="tag grp">Overtime</span><h2>We have a tie!</h2></div>
+tbintro(){const T=S.tb,ans=S.names.map((_,i)=>i).filter(i=>!T.p.includes(i));return `<div class="qcard"><span class="tag grp">Overtime</span><h2>We have a tie!</h2></div>
 <p class="center" style="font-size:19px">${T.p.map(nm).join(' & ')} are tied at ${S.score[T.p[0]]}.</p>
-<div class="note"><strong>Sudden death ranking.</strong> ${T.out?'Someone who isn\'t tied ranks a list, and':'The tied players take turns ranking a list while'} ${T.out?'the tied players':'the others'} guess the order on their phones. You get a point for every item in the right spot. ${T.out?'Most points after a round':'Most points after everyone\'s had a turn'} wins. Still tied? Go again.</div>
+<div class="note"><strong>One question, closest wins.</strong> ${ans.length?`${ans.map(nm).join(', ')} answer a number about themselves. ${T.p.map(nm).join(' & ')} guess the total.`:'Everyone answers a number about themselves, then guesses the total for everyone else.'} The closest guess wins. Dead even? Another question, until there's a winner.</div>
 <button type="button" class="big" id="tbGo">Start overtime</button>`},
 rules(){return `<p class="kicker">How to play</p><h2>The rules</h2>
 <p><strong>The game has four parts</strong>, and every player gets a turn in each. You can turn parts off or change their order on the setup screen.</p>
@@ -971,7 +995,7 @@ function hostRender0(force){
   const sc=liveScore(),mx=Math.max(0,...sc);
   const rp=roundPts(),sl=secLive(),cs=curSec(),showSec=['round','reveal','liecollect'].includes(S.phase)&&cs&&!(S.cur&&S.cur.tb);
   $('#board').innerHTML=S.phase==='setup'?'':S.names.map((n,i)=>{const on=['round','reveal'].includes(S.phase)&&S.cur&&S.cur.who===i,lobby=S.phase==='lobby';
-    const sub=lobby?'':S.phase==='reveal'&&rp[i]?`<small class="up">+${rp[i]} this round</small>`:S.phase==='reveal'&&S.cur&&S.cur.tb&&S.tb&&S.tb.p.includes(i)?`<small>Overtime: ${(S.tb.pts[i]||0)+(S.cur.tbp[i]||0)}</small>`:showSec?`<small>${SEC[cs]}: ${sl[i]}</small>`:S.phase==='end'?'<small>Final</small>':'<small>&nbsp;</small>';
+    const sub=lobby?'':S.phase==='reveal'&&rp[i]?`<small class="up">+${rp[i]} this round</small>`:S.cur&&S.cur.tb&&S.tb&&S.tb.p.includes(i)&&['round','reveal'].includes(S.phase)?'<small>In overtime</small>':showSec?`<small>${SEC[cs]}: ${sl[i]}</small>`:S.phase==='end'?'<small>Final</small>':'<small>&nbsp;</small>';
     return `<div class="pl ${on?'on':''} ${!lobby&&mx>0&&sc[i]===mx?'lead':''}">${tok(n||String(i+1),i)}<div class="pt"><b>${nm(i)}</b>${sub}</div>${lobby?'':`<i>${sc[i]}</i>`}</div>`}).join('');
   $('#prog').innerHTML=inGame?`<div class="secbar">${S.order.filter(t=>S.per[t]).map(t=>`<span class="${!S.tb&&S.plan[S.ri]&&S.plan[S.ri].t===t?'on':''}">${SEC[t]}</span>`).join('')}${S.tb?'<span class="on">Overtime</span>':''}</div><div class="bar" title="Round ${S.ri+1} of ${total()}"><i style="width:${((S.ri+(S.phase==='reveal'?1:.35))/total()*100).toFixed(1)}%"></i></div>`:'';
   $('#tools').innerHTML=(S.phase!=='setup'?`<span class="chip">Room ${esc(S.code)}</span>`:'')+`<button type="button" id="undoBtn" ${hist.length?'':'disabled'}>Undo</button><button type="button" id="setBtn">Settings</button>`;
@@ -1017,7 +1041,7 @@ function hostClick(b){
   if(id==='swapQ'){snap();swapQuestion();pushHost();hostRender(true);toast('New question');return}
   if(id==='banQ'&&S.cur.t!=='lie'&&!S.cur.grp){snap();const ban=ls.get(BAN)||[];ban.push(S.cur.q);ls.set(BAN,ban);swapQuestion();pushHost();hostRender(true);toast('Removed. It won\'t come up again.');return}
   if(id==='skipR'){snap();skipRound();return}
-  if(id==='reveal'){snap();doReveal();pushHost();hostRender(true);const m=S.cur.t==='num'?(S.cur.match[S.cur.who]?2:0):others().filter(g=>S.cur.match[g]).length;if(m)confetti(14+m*14);return}
+  if(id==='reveal'){snap();doReveal();pushHost();hostRender(true);const m=S.cur.t==='sd'?(S.cur.best.length===1?3:0):S.cur.t==='num'?(S.cur.match[S.cur.who]?2:0):others().filter(g=>S.cur.match[g]).length;if(m)confetti(14+m*14);return}
   if(b.dataset.mt!=null){snap();S.cur.match[+b.dataset.mt]=b.dataset.v==='1';pushHost();hostRender();return}
   if(id==='nextR'){snap();advance();pushHost();hostRender(true);if(S.phase==='end')confetti(80);if(S.phase==='tbintro')confetti(30);return}
   if(id==='again'){snap();const prev=S;S=fresh(prev);if((prev.bots||[]).length)addBots();S.gid=rid();S.phase='lobby';openHost();pushHost();hostRender(true);return}
@@ -1074,7 +1098,15 @@ function phoneRender(force){
   else{
     const mine=r.who===me,an=esc(G.names[r.who]),sub=P.sub&&P.sub.id===r.id?P.sub.v:null;
     const show=v=>v==null?'nothing':r.t==='num'?String(v):r.t==='q'?esc(v):r.t==='rank'?v.map(k=>esc(r.items[k])).join(' › '):esc(r.stmts[v]);
-    if(r.tb&&r.who!==me&&!(r.g||[]).includes(me)){h=`${warn}<div class="center"><p class="kicker">Overtime</p><h2>${(r.g||[]).map(i=>esc(G.names[i])).join(' vs ')}</h2><p>${an} is ranking. Watch the main screen to see who wins.</p></div>`}
+    if(r.t==='sd'){const na=(r.ans||[]).includes(me),ng=(r.g||[]).includes(me),sv=sub||{};
+      if(G.phase==='reveal'&&G.rev){const R2=G.rev,one=R2.best.length===1,win=one&&R2.best[0]===me;
+        h=`<p class="kicker">Overtime</p><h2>${esc(r.q)}</h2>${R2.all?'':`<div class="answer">Total: ${R2.total}</div>`}${ng?`<p class="center">You guessed <strong>${R2.gs[me]??'nothing'}</strong>${R2.all?` (everyone else's total was ${R2.target[me]})`:''}.</p>`:''}<h2 class="center" style="color:${win?'var(--ok)':'inherit'}">${win?'You win overtime!':one?esc(G.names[R2.best[0]])+' wins overtime!':'Dead even! Another question is coming.'}</h2>`;
+        if(newView&&win)setTimeout(()=>confetti(60),200)}
+      else if(!na&&!ng)h=`${warn}<div class="center"><p class="kicker">Overtime</p><h2>Watch the main screen</h2></div>`;
+      else if(sub!=null&&!editing)h=`${warn}<div class="center"><p class="kicker">Locked in</p><h2>Overtime</h2><p>${na?`Your number: <strong>${sv.a}</strong>. `:''}${ng?`Your guess: <strong>${sv.n}</strong>.`:''}</p><button type="button" class="ghost" id="pedit">Change it</button></div>`;
+      else h=`${warn}<div class="qcard"><span class="tag grp">Overtime · closest wins</span><h2>${esc(r.q)}</h2></div><form id="sdpform">${na?`<div class="q"><label for="spa">Your number</label><input type="text" id="spa" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" value="${sv.a??''}"></div>`:''}${ng?`<div class="q"><label for="spg">${r.all?'Guess the total for everyone else (not you)':'Guess the total of '+(r.ans||[]).map(i=>esc(G.names[i])).join(', ')}</label><input type="text" id="spg" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" value="${sv.n??''}"></div>`:''}<p class="hint">${ng?'Closest guess wins.':'Be honest! This decides the winner.'}</p><button type="submit" class="big">Lock it in</button></form>`;
+    }
+    else if(r.tb&&r.who!==me&&!(r.g||[]).includes(me)){h=`${warn}<div class="center"><p class="kicker">Overtime</p><h2>${(r.g||[]).map(i=>esc(G.names[i])).join(' vs ')}</h2><p>${an} is ranking. Watch the main screen to see who wins.</p></div>`}
     else if(G.phase==='reveal'&&G.rev&&r.t==='num'){const R2=G.rev,hit=R2.match.includes(me);
       h=`<p class="kicker">Room total</p><h2>${esc(r.q)}</h2><div class="answer">Total: ${R2.total}</div>`+(mine?`<p class="center">You guessed <strong>${R2.guess??'nothing'}</strong></p><h2 class="center" style="color:${hit?'var(--ok)':'var(--bad)'}">${hit?(R2.guess===R2.total?'Bullseye! +1':'Close enough! +1'):'Missed it'}</h2>`:`<p class="center">You said <strong>${show(sub)}</strong>. ${an} guessed ${R2.guess??'nothing'}.</p><h2 class="center">${hit?an+' got it!':an+' missed it'}</h2>`);
       if(newView&&hit&&mine)setTimeout(()=>confetti(30),200)}
@@ -1145,12 +1177,14 @@ $('#stage').addEventListener('submit',e=>{
   e.preventDefault();
   const f=e.target.id;
   if(f==='tform'){const i=+e.target.dataset.seat;let v=($('#tin').value||'').trim().slice(0,60);if(S.cur.t==='num'){v=toNum(v);if(v==null){toast('Type a number');return}}if(v!==''&&v!=null){snap();S.cur.subs[i]=v}hv=null;pushHost();hostRender(true);return}
+  if(f==='sdform'){const i=+e.target.dataset.seat,c=S.cur,a=$('#sda')?toNum($('#sda').value):null,g=$('#sdg')?toNum($('#sdg').value):null;if(($('#sda')&&a==null)||($('#sdg')&&g==null)){toast('Type a number');return}snap();if(a!=null)c.subs[i]=a;if(g!=null)c.gs[i]=g;hv=null;pushHost();hostRender(true);return}
   if(f==='lform'){const i=+e.target.dataset.seat,l=validLies([0,1,2].map(k=>($('#hl'+k)||{}).value||''));if(!l){toast('Fill in all three');return}snap();S.lies[i]=l;hv=null;hostRender(true);return}
   if(f==='pform'&&G&&G.round){
     let v=($('#pin').value||'').trim().slice(0,60);if(!v){$('#pin').focus();return}
     if(G.round.t==='num'){v=toNum(v);if(v==null){toast('Type a number');return}}
     P.sub={id:G.round.id,v};editing=false;saveP();sendMine();phoneRender(true);return;
   }
+  if(f==='sdpform'&&G&&G.round){const a=$('#spa')?toNum($('#spa').value):null,n=$('#spg')?toNum($('#spg').value):null;if(($('#spa')&&a==null)||($('#spg')&&n==null)){toast('Type a number');return}P.sub={id:G.round.id,v:{a,n}};editing=false;saveP();sendMine();phoneRender(true);return}
   if(f==='lieform'){
     const l=validLies([0,1,2].map(k=>($('#pl'+k)||{}).value||''));
     if(!l){$('#lerr').textContent='Fill in all three.';return}

@@ -482,7 +482,45 @@ Rank these party foods|Pizza|Wings|Sliders|Nachos
 Rank these ways to travel|Plane|Car|Train|Cruise
 Rank these colors|Blue|Green|Black|Pink|Red
 Rank these sandwiches|Grilled cheese|BLT|PB&J|Turkey club`.split('\n').map(l=>{const a=l.split('|');return {q:a[0],items:a.slice(1)}});
-const SEC={rank:'Rank it',lie:'Two truths and a lie',q:'Write-in'};
+const SEC={rank:'Rank it',lie:'Two truths and a lie',num:'Room total',q:'Write-in'};
+const NUMS=`How many siblings do you have?
+How many brothers do you have?
+How many sisters do you have?
+How many pets do you have right now?
+How many people live in your house?
+How many nieces and nephews do you have?
+How many kids do you want?
+At what age do you want to get married?
+How many sports have you played on a team?
+How many speeding tickets have you gotten?
+How many times have you been pulled over?
+How many car accidents have you been in?
+How many surgeries have you had?
+How many weddings have you been to?
+How many times have you been in a wedding?
+How many bridesmaids or groomsmen do you want at your wedding?
+How many countries have you been to?
+How many times have you been out of the country?
+How many tattoos do you have?
+How many piercings do you have?
+How many times have you moved houses?
+How many jobs have you had?
+How many bones have you broken?
+How many cars have you owned?
+How many alarms do you have set on your phone?
+How many times have you been on a plane this year?
+How many coffees or energy drinks have you had this week?
+How many exes do you have?
+How many first dates have you been on this year?
+How many dogs has your family ever had?
+How many cats has your family ever had?
+How many serious relationships have you been in?
+How many schools have you gone to?
+How many roommates have you had?
+How many bedrooms does your house have?
+How many hours a week do you work?`.split('\n');
+const numTol=t=>t<10?0:t<30?2:t<50?3:Math.round(t*.1);
+const toNum=v=>{const n=typeof v==='number'?v:parseInt(String(v??'').replace(/[^0-9]/g,''),10);return Number.isFinite(n)&&n>=0&&n<=100000?n:null};
 function makeAwards(){
   const n=N(),R=[...Array(n).keys()],L=S.log.filter(l=>!l.tb),out=[],W=i=>nm(i),who=a=>a.map(W).join(' & ');
   const best=(v,min=1)=>{const mx=Math.max(...v);if(!(mx>=min))return null;const w=R.filter(i=>v[i]===mx);return w.length>2?null:{w,v:mx}};
@@ -490,13 +528,16 @@ function makeAwards(){
   const z=()=>R.map(()=>0),right=z(),lieSpot=z(),lieMiss=z(),rankHit=z(),matchedAs=z(),answered=z(),guessedQ=z();
   const add=(t,x,sc)=>out.push({t,x,sc:sc+Math.random()*1.6});
   const pl=(k,w)=>`${k} ${w}${k===1?'':'s'}`;
-  L.forEach(l=>{if(l.t!=='lie')answered[l.who]++;l.g.forEach(([g,t,y])=>{if(y)right[g]++;if(l.t==='lie'){if(y)lieSpot[g]++;else if(t)lieMiss[g]++}else{if(y)matchedAs[l.who]++;if(t)guessedQ[g]++}if(l.t==='rank'&&y)rankHit[g]++})});
+  const numHit=z();L.filter(l=>l.t==='num').forEach(l=>{if(l.g[0]&&l.g[0][2])numHit[l.g[0][0]]++});
+  L.filter(l=>l.t!=='num').forEach(l=>{if(l.t!=='lie')answered[l.who]++;l.g.forEach(([g,t,y])=>{if(y)right[g]++;if(l.t==='lie'){if(y)lieSpot[g]++;else if(t)lieMiss[g]++}else{if(y)matchedAs[l.who]++;if(t)guessedQ[g]++}if(l.t==='rank'&&y)rankHit[g]++})});
   let r;
+  R.forEach(i=>right[i]+=numHit[i]);
   if(r=best(right))add('Mind reader',`${who(r.w)}, ${r.v} right`,3+r.v/4);
   if(r=best(matchedAs))add('Open book',`${who(r.w)}, figured out ${pl(r.v,'time')}`,2.5+r.v/4);
   if(r=best(S.fooled||z()))add('Best liar',`${who(r.w)}, fooled ${r.v} ${r.v===1?'person':'people'}`,2.5+r.v/3);
   if(r=best(lieSpot,2))add('Lie detector',`${who(r.w)}, spotted ${pl(r.v,'lie')}`,2+r.v/3);
   if(r=best(lieMiss,2))add('Easily fooled',`${who(r.w)}, fell for ${pl(r.v,'lie')}`,1.8+r.v/3);
+  if(r=best(numHit))add('Human calculator',`${who(r.w)}, nailed ${pl(r.v,'room total')}`,2.6+r.v/2);
   if(r=best(rankHit))add('Ranking royalty',`${who(r.w)}, nailed ${pl(r.v,'exact ranking')}`,2.6+r.v/2);
   if(r=worst(matchedAs,i=>answered[i]>0))add('Total mystery',`${who(r.w)}, matched only ${pl(r.v,'time')} all game`,2.2);
   let d=null,dv=1;for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){const v=S.know[a][b]+S.know[b][a];if(v>dv){dv=v;d=[a,b]}}
@@ -505,13 +546,13 @@ function makeAwards(){
   if(o)add('One-way street',`${W(o[0])} read ${W(o[1])} ${S.know[o[0]][o[1]]} times, but ${W(o[1])} only got ${W(o[0])} ${S.know[o[1]][o[0]]}`,2.4+ov/3);
   let f=null,fv=1;for(let a=0;a<n;a++)for(let b=0;b<n;b++){if(a!==b&&S.know[a][b]>fv){fv=S.know[a][b];f=[a,b]}}
   if(f)add('Has your number',`${W(f[0])} matched ${W(f[1])} ${fv} times`,2.1+fv/4);
-  const streak=z(),cur=z();L.forEach(l=>l.g.forEach(([g,t,y])=>{cur[g]=y?cur[g]+1:0;streak[g]=Math.max(streak[g],cur[g])}));
+  const streak=z(),cur=z();L.forEach(l=>(l.t==='num'?l.g.slice(0,1):l.g).forEach(([g,t,y])=>{cur[g]=y?cur[g]+1:0;streak[g]=Math.max(streak[g],cur[g])}));
   if(r=best(streak,3))add('Hot streak',`${who(r.w)}, ${r.v} right in a row`,2.6+r.v/3);
   const T=S.timeline||[];
   if(T.length>=4){const rank=sc=>R.map(i=>1+sc.filter(x=>x>sc[i]).length),m=rank(T[Math.floor(T.length/2)-1]),e=rank(S.score),gain=R.map(i=>m[i]-e[i]);
     if(r=best(gain,2))add('Comeback kid',`${who(r.w)}, climbed ${r.v} places in the second half`,3);
     const top=R.filter(i=>S.score[i]===Math.max(...S.score));if(top.length===1&&T.slice(1).every(sc=>sc[top[0]]>Math.max(...sc.filter((_,i)=>i!==top[0]))))add('Wire to wire',`${W(top[0])} led the whole way`,2.8)}
-  const hive=L.filter(l=>l.t!=='lie'&&l.g.length>=2&&l.g.every(x=>x[2]));
+  const hive=L.filter(l=>(l.t==='q'||l.t==='rank')&&l.g.length>=2&&l.g.every(x=>x[2]));
   if(hive.length){const l=pick(hive);add('Hive mind',`Everyone matched ${W(l.who)} on "${esc(l.q)}"`,2.3)}
   const none=L.filter(l=>l.t==='q'&&l.g.length>=2&&l.g.every(x=>!x[2])&&l.ans);
   if(none.length){const l=pick(none);add('Nobody saw it coming',`${W(l.who)}'s answer "${esc(l.ans)}" to "${esc(l.q)}"`,2.2)}
@@ -523,17 +564,17 @@ function makeAwards(){
   if(S.tb&&S.tb.n)add('Overtime',`${who(S.tb.start)} went to ${pl(S.tb.n,'tiebreaker round')}`,4);
   return out.sort((a,b)=>b.sc-a.sc).slice(0,5).map(({t,x})=>({t,x}));
 }
-const SECINFO={rank:['Rank it','Rank 3 to 5 things. You only score with the exact order.',[0,1,2,3]],lie:['Two truths and a lie','Everyone writes three facts, one fake. Spot the lie.',[0,1]],q:['Write-in questions','Type how you think they answered.',[0,1,2,3,4,5]]};
-function secCard(t,k){const [title,sub,ns]=SECINFO[t];return `<div><div class="sech"><b>${k+1}. ${title}</b><span><button type="button" data-mv="${t}" data-d="-1" aria-label="Move ${title} earlier" ${k===0?'disabled':''}>↑</button><button type="button" data-mv="${t}" data-d="1" aria-label="Move ${title} later" ${k===2?'disabled':''}>↓</button></span></div><small>${sub}</small><div class="seg">${ns.map(n=>`<button type="button" data-sec="${t}" data-n="${n}" class="${S.per[t]===n?'sel':''}">${t==='lie'?(n?'On':'Off'):(n||'Off')}</button>`).join('')}</div></div>`}
+const SECINFO={rank:['Rank it','Rank 3 to 5 things. You only score with the exact order.',[0,1,2,3]],num:['Room total','Everyone else answers a number about themselves. The guesser guesses the total.',[0,1,2,3]],lie:['Two truths and a lie','Everyone writes three facts, one fake. Spot the lie.',[0,1]],q:['Write-in questions','Type how you think they answered.',[0,1,2,3,4,5]]};
+function secCard(t,k){const [title,sub,ns]=SECINFO[t];return `<div><div class="sech"><b>${k+1}. ${title}</b><span><button type="button" data-mv="${t}" data-d="-1" aria-label="Move ${title} earlier" ${k===0?'disabled':''}>↑</button><button type="button" data-mv="${t}" data-d="1" aria-label="Move ${title} later" ${k===S.order.length-1?'disabled':''}>↓</button></span></div><small>${sub}</small><div class="seg">${ns.map(n=>`<button type="button" data-sec="${t}" data-n="${n}" class="${S.per[t]===n?'sel':''}">${t==='lie'?(n?'On':'Off'):(n||'Off')}</button>`).join('')}</div></div>`}
 
 /* ================= HOST ================= */
 const KEY='wkw-host-v6',SEEN='wkw-seen-v6',SEENR='wkw-seenr-v1',BAN='wkw-ban-v1';
 const fresh=prev=>({phase:'setup',bots:[],names:prev?prev.names.filter((_,i)=>!(prev.bots||[]).includes(i)):['','','',''],
-  per:prev&&prev.per||{rank:1,lie:1,q:2},order:prev&&prev.order||['rank','lie','q'],custom:prev?prev.custom:'',rcustom:prev&&prev.rcustom||'',rqueue:[],gid:'',code:prev&&prev.code||genCode(),
+  per:Object.assign({rank:1,lie:1,num:1,q:2},prev&&prev.per||{}),order:prev&&prev.order&&prev.order.includes('num')?prev.order:['rank','lie','num','q'],custom:prev?prev.custom:'',rcustom:prev&&prev.rcustom||'',rqueue:[],gid:'',code:prev&&prev.code||genCode(),
   plan:[],ri:0,cur:null,score:[],know:[],fooled:[],queue:[],used:[],usedR:[],lies:{},liesDone:false,log:[],secScore:{},timeline:[],tb:null,tbDone:false,awards:null});
 let S=null,hist=[],hv=null,lastView='',tmpRank=[];
 const N=()=>S.names.length;
-const planLen=()=>(N()===1&&S.phase==='setup'?4:N())*(S.per.rank+S.per.lie+S.per.q);
+const planLen=()=>(N()===1&&S.phase==='setup'?4:N())*S.order.reduce((a,t)=>a+(S.per[t]||0),0);
 const total=()=>S.plan.length||planLen();
 const nm=i=>esc(S.names[i]||`Player ${i+1}`);
 const save=()=>ls.set(KEY,S);
@@ -546,6 +587,7 @@ function addBots(){S.bots=[];for(const n of ['Ava (bot)','Max (bot)','Zoe (bot)'
 function stripBots(){S.names=S.names.filter((_,i)=>!isBot(i));S.bots=[]}
 function roundPts(){
   const p=Array(N()).fill(0),c=S.cur;if(!c||S.phase!=='reveal'||c.banked||c.tb)return p;
+  if(c.t==='num'){if(c.match[c.who])p[c.who]++;return p}
   for(const g of others()){
     if(c.t==='lie'){if(c.subs[g]==null)continue;if(c.match[g])p[g]++;else p[c.who]++}
     else if(c.match[g]){p[g]++;p[c.who]++}
@@ -565,7 +607,7 @@ function pushHost(){
   let rev=null;
   if(c&&S.phase==='reveal'){
     const match=others().filter(g=>c.match[g]);
-    rev=c.tb?{ans:c.subs[c.who]||[],match,tbp:c.tbp}:c.t==='q'?{ans:c.subs[c.who]||'',match}:c.t==='rank'?{ans:c.subs[c.who]||[],match}:{lie:c.lieIdx,match,fooled:others().filter(g=>c.subs[g]!=null&&!c.match[g]).length};
+    rev=c.t==='num'?{total:c.total,tol:c.tol,guess:c.subs[c.who],match:c.match[c.who]?[c.who]:[]}:c.tb?{ans:c.subs[c.who]||[],match,tbp:c.tbp}:c.t==='q'?{ans:c.subs[c.who]||'',match}:c.t==='rank'?{ans:c.subs[c.who]||[],match}:{lie:c.lieIdx,match,fooled:others().filter(g=>c.subs[g]!=null&&!c.match[g]).length};
   }
   room.presence({g:{gid:S.gid,names:S.names.map((n,i)=>n||`Player ${i+1}`),phase:S.phase==='setup'?'lobby':S.phase,ri:S.ri,total:total(),score:liveScore(),
     sec:S.plan[S.ri]?S.plan[S.ri].t:null,
@@ -587,6 +629,7 @@ const validSub=(c,v)=>{
   if(c.t==='q')return typeof v==='string'&&v.trim()?v.trim().slice(0,60):null;
   if(c.t==='rank')return Array.isArray(v)&&v.length===c.items.length&&new Set(v).size===v.length&&v.every(x=>Number.isInteger(x)&&x>=0&&x<c.items.length)?v.slice():null;
   if(c.t==='lie')return Number.isInteger(v)&&v>=0&&v<3?v:null;
+  if(c.t==='num')return toNum(v);
   return null;
 };
 const validLies=v=>Array.isArray(v)&&v.length===3&&v.every(x=>typeof x==='string'&&x.trim())?v.map(x=>x.trim().slice(0,90)):null;
@@ -647,6 +690,13 @@ function drawRank(who){
   const r=pick(pool);S.usedR.push(r.q);ls.set(SEENR,[...seen,r.q].slice(-(RANKS.length-8)));
   return {q:r.q,items:shuffle(r.items),grp:false};
 }
+function drawNum(){
+  const ban=ls.get(BAN)||[],ok=q=>!ban.includes(q),seen=ls.get('wkw-seenn-v1')||[];S.usedN=S.usedN||[];
+  let pool=NUMS.filter(q=>ok(q)&&!S.usedN.includes(q)&&!seen.includes(q));
+  if(!pool.length){ls.set('wkw-seenn-v1',[]);pool=NUMS.filter(q=>ok(q)&&!S.usedN.includes(q))}
+  if(!pool.length)pool=NUMS.filter(ok);if(!pool.length)pool=NUMS.slice();
+  const q=pick(pool);S.usedN.push(q);ls.set('wkw-seenn-v1',[...seen,q].slice(-(NUMS.length-6)));return q;
+}
 function startRound(){
   while(S.ri<S.plan.length){
     const p=S.plan[S.ri];
@@ -655,6 +705,7 @@ function startRound(){
     const c={id:rid(),t:p.t,who:p.who,subs:{},match:{},banked:false,grp:false};
     if(p.t==='q'){const d=drawQuestion(p.who);c.q=d.q;c.grp=d.grp;c.raw=d.raw}
     else if(p.t==='rank'){const d=drawRank(p.who);c.q=d.q;c.items=d.items;c.grp=d.grp;c.raw=d.raw}
+    else if(p.t==='num'){c.q=drawNum()}
     else{const order=shuffle([0,1,2]);c.q='Two truths and a lie';c.stmts=order.map(i=>S.lies[p.who][i]);c.lieIdx=order.indexOf(2)}
     S.cur=c;S.phase='round';return;
   }
@@ -663,15 +714,16 @@ function startRound(){
 function swapQuestion(){
   const c=S.cur;if(c.t==='lie')return;
   if(c.grp)(c.t==='rank'?S.rqueue:S.queue).push(c.raw||c.q);
-  if(c.t==='q'){const d=drawQuestion(c.who);Object.assign(c,{q:d.q,grp:d.grp,raw:d.raw})}else{const d=drawRank(c.who);Object.assign(c,{q:d.q,items:d.items,grp:d.grp,raw:d.raw})}
+  if(c.t==='num'){c.q=drawNum()}else if(c.t==='q'){const d=drawQuestion(c.who);Object.assign(c,{q:d.q,grp:d.grp,raw:d.raw})}else{const d=drawRank(c.who);Object.assign(c,{q:d.q,items:d.items,grp:d.grp,raw:d.raw})}
   Object.assign(c,{id:rid(),subs:{},match:{}});S.phase='round';
 }
-const fmtSub=(c,v)=>v==null?'':c.t==='q'?v:c.t==='rank'?v.map(k=>c.items[k]).join(' › '):c.stmts[v];
+const fmtSub=(c,v)=>v==null?'':c.t==='num'?String(v):c.t==='q'?v:c.t==='rank'?v.map(k=>c.items[k]).join(' › '):c.stmts[v];
 function bank(){
   const c=S.cur;if(!c||c.banked)return;
   if(c.tb){for(const g of c.g)S.tb.pts[g]=(S.tb.pts[g]||0)+(c.tbp[g]||0);S.log.push({tb:true,t:'rank',who:c.who,q:c.q,ans:fmtSub(c,c.subs[c.who]),g:c.g.map(g=>[g,fmtSub(c,c.subs[g]),!!c.match[g]])});c.banked=true;return}
   const rp=roundPts();rp.forEach((p,i)=>S.score[i]+=p);
   S.secScore=S.secScore||{};const ss=S.secScore[c.t]||(S.secScore[c.t]=Array(N()).fill(0));rp.forEach((p,i)=>ss[i]=(ss[i]||0)+p);
+  if(c.t==='num'){S.log.push({t:'num',who:c.who,q:c.q,ans:'Total '+c.total,g:[[c.who,c.subs[c.who]==null?'':String(c.subs[c.who]),!!c.match[c.who]],...others().map(g=>[g,c.subs[g]==null?'':String(c.subs[g]),false])]});(S.timeline=S.timeline||[]).push(S.score.slice());c.banked=true;return}
   for(const g of others()){if(c.match[g])S.know[g][c.who]++;else if(c.t==='lie'&&c.subs[g]!=null)S.fooled[c.who]++}
   S.log.push({t:c.t,who:c.who,q:c.q,ans:c.t==='lie'?c.stmts[c.lieIdx]:fmtSub(c,c.subs[c.who]),g:others().map(g=>[g,fmtSub(c,c.subs[g]),!!c.match[g]])});
   (S.timeline=S.timeline||[]).push(S.score.slice());
@@ -713,6 +765,7 @@ function startGame(){
 function advance(){bank();if(S.tb&&!S.tbDone){tbNext();return}S.ri++;if(S.ri>=S.plan.length)finishOrTie();else startRound()}
 function doReveal(){
   const c=S.cur;
+  if(c.t==='num'){const xs=others().map(g=>c.subs[g]).filter(v=>v!=null);c.total=xs.reduce((a,b)=>a+b,0);c.tol=numTol(c.total);const gs=c.subs[c.who];c.match={};c.match[c.who]=gs!=null&&Math.abs(gs-c.total)<=c.tol;S.phase='reveal';return}
   for(const g of others()){
     const v=c.subs[g];
     if(c.tb){const a=c.subs[c.who]||[];c.tbp[g]=v?v.filter((x,j)=>a[j]===x).length:0;c.match[g]=!!v&&c.tbp[g]===a.length;continue}
@@ -741,6 +794,7 @@ setInterval(()=>{
       const w=botWait[k][b]??(botWait[k][b]=1500+Math.random()*4000);
       if(now-botWait[k].t0<w)continue;
       if(c.t==='lie'){c.subs[b]=Math.floor(Math.random()*3);ch=true;continue}
+      if(c.t==='num'){const big=/age|hours/i.test(c.q);c.subs[b]=b===c.who?Math.max(0,Math.round((N()-1)*(big?28:2)+(Math.random()-.5)*(big?16:4))):big?18+Math.floor(Math.random()*20):Math.floor(Math.random()*5);ch=true;continue}
       if(b===c.who){c.subs[b]=c.t==='q'?botAnswer(c.q,b):shuffle(c.items.map((_,i)=>i));ch=true;continue}
       const ans=c.subs[c.who];
       if(ans==null&&now-botWait[k].t0<w+10000)continue;
@@ -797,6 +851,12 @@ liecollect(){const n=liesIn().length,on=online();return `<div class="qcard"><spa
 <button type="button" class="big" id="startLies" ${n?'':'disabled'}>${n>=N()?'Everyone\'s in. Start!':n?`Start now (${n}/${N()} in, the rest get skipped)`:'Waiting for everyone'}</button>`},
 
 round(){const c=S.cur,on=online(),guessers=others(),got=guessers.filter(g=>c.subs[g]!=null).length,ans=c.t==='lie'||c.subs[c.who]!=null;
+  if(c.t==='num'){const g=c.subs[c.who]!=null;
+    return `<div class="qcard" style="margin-top:60px">${tok(S.names[c.who],c.who,'lg')}<span class="tag">Room total · ${nm(c.who)} is guessing</span><h2>${esc(c.q)}</h2></div>
+    <p class="center">Everyone except <strong>${nm(c.who)}</strong>: answer for yourself on your phone. ${nm(c.who)}: guess what everyone else's numbers add up to.</p>
+    <div class="status">${[c.who,...guessers].map(i=>{const d=c.subs[i]!=null;return `<div class="st ${d?'done':''} ${i===c.who?'me':''}">${tok(S.names[i],i)}<span>${nm(i)}<small>${i===c.who?(d?'Total guessed':'Guessing the total…'):(d?'Answer locked':on.has(i)?'Answering…':'No phone')}</small></span>${d?'':`<button type="button" data-type="${i}">Type here</button>`}</div>`}).join('')}</div>
+    <button type="button" class="big" id="reveal" ${g?'':'disabled'}>${!g?`Waiting for ${nm(c.who)}'s guess`:got<guessers.length?`Reveal now (${got}/${guessers.length} answers in)`:'Everyone\'s in. Reveal!'}</button>
+    <div class="row" style="margin-top:10px"><button type="button" class="ghost" id="swapQ">New question</button><button type="button" class="ghost" id="banQ">Never ask this again</button><button type="button" class="ghost" id="skipR">Skip this round</button></div>`}
   const p=S.plan[S.ri];
   const lead=c.tb?`Overtime! <strong>${nm(c.who)}</strong> ranks these. ${c.g.map(nm).join(' & ')}: guess the order. A point for every item in the right spot.`:c.t==='q'?`<strong>${nm(c.who)}</strong> answers secretly. Everyone else: type how you think ${nm(c.who)} will answer.`
     :c.t==='rank'?`<strong>${nm(c.who)}</strong> ranks these from favorite to least favorite. Everyone else: guess ${nm(c.who)}'s exact order.`
@@ -811,6 +871,14 @@ round(){const c=S.cur,on=online(),guessers=others(),got=guessers.filter(g=>c.sub
   <div class="row" style="margin-top:10px">${c.t==='lie'?'':'<button type="button" class="ghost" id="swapQ">New question</button>'}${c.t==='lie'||c.grp?'':'<button type="button" class="ghost" id="banQ">Never ask this again</button>'}${c.tb?'':'<button type="button" class="ghost" id="skipR">Skip this round</button>'}</div>`},
 
 reveal(){const c=S.cur;
+  if(c.t==='num'){const gs=c.subs[c.who],hit=!!c.match[c.who],last=S.ri+1>=S.plan.length,nx=S.plan[S.ri+1];
+    return `<p class="kicker">Room total · ${nm(c.who)} guessed</p><h2>${esc(c.q)}</h2>
+    <div class="answer">Total: ${c.total}</div>
+    <div class="guesses">${others().map((g,k)=>`<div class="gc" style="animation-delay:${.1+k*.1}s"><header>${tok(S.names[g],g)}${nm(g)}</header><q class="${c.subs[g]==null?'none':''}">${c.subs[g]==null?'No answer':c.subs[g]}</q></div>`).join('')}</div>
+    <div class="gc ${hit?'m':''}" style="margin-bottom:14px"><header>${tok(S.names[c.who],c.who)}${nm(c.who)} guessed<em>${hit?'+1':''}</em></header><q>${gs==null?'No guess':gs}</q>
+    <span class="hint">${c.tol?`Anything from ${Math.max(0,c.total-c.tol)} to ${c.total+c.tol} scores.`:'Small total, so it had to be exact.'} ${hit?(gs===c.total?'Bullseye!':'Close enough!'):'No points this time.'}</span>
+    <div class="mt"><button type="button" class="y ${hit?'on':''}" data-mt="${c.who}" data-v="1">Counts</button><button type="button" class="n ${hit?'':'on'}" data-mt="${c.who}" data-v="0">Doesn't count</button></div></div>
+    <button type="button" class="big" id="nextR">${last?'See final results':nx.t!==c.t?`Next: ${SEC[nx.t]}`:`Next: ${nm(nx.who)} guesses`}</button>`}
   if(c.tb){const a=c.subs[c.who]||[],T=S.tb;
     return `<p class="kicker">Overtime · ${nm(c.who)}'s ranking</p><h2>${esc(c.q)}</h2><ol class="order">${a.map(k=>`<li>${esc(c.items[k])}</li>`).join('')}</ol>
     <div class="guesses">${c.g.map((g,k)=>{const v=c.subs[g];return `<div class="gc ${c.tbp[g]?'m':''}" style="animation-delay:${.15+k*.12}s"><header>${tok(S.names[g],g)}${nm(g)}<em>+${c.tbp[g]||0}</em></header>${v?`<ol class="mini">${v.map((x,j)=>`<li class="${a[j]===x?'ok':''}">${esc(c.items[x])}</li>`).join('')}</ol>`:'<q class="none">No guess</q>'}</div>`}).join('')}</div>
@@ -848,10 +916,10 @@ end(){
   <div class="row"><button type="button" class="ghost" id="toSetup2">Change players</button><button type="button" class="big" id="again">Play again</button></div>`},
 
 type(i){const c=S.cur,me=i===c.who;
-  const head=`<div class="center">${tok(S.names[i],i,'lg')}<p class="kicker">Only ${nm(i)} should look</p><h2>${c.t==='lie'?`Which is ${nm(c.who)}'s lie?`:me?esc(c.q):`How would ${nm(c.who)} answer?`}</h2>${!me&&c.t!=='lie'?`<p style="font-size:20px"><strong>${esc(c.q)}</strong></p>`:''}</div>`;
+  const head=`<div class="center">${tok(S.names[i],i,'lg')}<p class="kicker">Only ${nm(i)} should look</p><h2>${c.t==='num'?(me?'Guess the total':'Answer for yourself'):c.t==='lie'?`Which is ${nm(c.who)}'s lie?`:me?esc(c.q):`How would ${nm(c.who)} answer?`}</h2>${(!me||c.t==='num')&&c.t!=='lie'?`<p style="font-size:20px"><strong>${esc(c.q)}</strong></p>`:''}</div>`;
   if(c.t==='lie')return head+`<div class="opts">${c.stmts.map((s,k)=>`<button type="button" class="opt" data-hpick="${k}"><em class="ab">${'ABC'[k]}</em>${esc(s)}</button>`).join('')}</div><button type="button" class="ghost" id="back" style="width:100%">Cancel</button>`;
   if(c.t==='rank')return head+rankBox(c.items,tmpRank,'hrk')+`<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="back">Cancel</button><button type="button" class="big" id="hrankGo" data-seat="${i}">Lock it in</button></div>`;
-  return head+`<form id="tform" data-seat="${i}"><input type="text" id="tin" maxlength="60" autocomplete="off" placeholder="${me?'Your answer':'Your guess'}" value="${esc(c.subs[i]||'')}"><div class="row" style="margin-top:12px"><button type="button" class="ghost" id="back">Cancel</button><button type="submit" class="big">Lock it in</button></div></form>`},
+  return head+`<form id="tform" data-seat="${i}"><input type="text" id="tin" ${c.t==='num'?'inputmode="numeric"':''} maxlength="60" autocomplete="off" placeholder="${me?'Your answer':'Your guess'}" value="${esc(c.subs[i]||'')}"><div class="row" style="margin-top:12px"><button type="button" class="ghost" id="back">Cancel</button><button type="submit" class="big">Lock it in</button></div></form>`},
 
 lie(i){return `<div class="center">${tok(S.names[i],i,'lg')}<p class="kicker">Only ${nm(i)} should look</p><h2>Two truths and a lie</h2></div>
 <form id="lform" data-seat="${i}">${lieInputs('hl',S.lies[i])}<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="back">Cancel</button><button type="submit" class="big">Lock it in</button></div></form>`},
@@ -868,9 +936,10 @@ tbintro(){const T=S.tb;return `<div class="qcard"><span class="tag grp">Overtime
 <div class="note"><strong>Sudden death ranking.</strong> ${T.out?'Someone who isn\'t tied ranks a list, and':'The tied players take turns ranking a list while'} ${T.out?'the tied players':'the others'} guess the order on their phones. You get a point for every item in the right spot. ${T.out?'Most points after a round':'Most points after everyone\'s had a turn'} wins. Still tied? Go again.</div>
 <button type="button" class="big" id="tbGo">Start overtime</button>`},
 rules(){return `<p class="kicker">How to play</p><h2>The rules</h2>
-<p><strong>The game has three parts</strong>, and every player gets a turn in each. You can turn parts off or change their order on the setup screen.</p>
+<p><strong>The game has four parts</strong>, and every player gets a turn in each. You can turn parts off or change their order on the setup screen.</p>
 <p><strong>1. Rank it.</strong> One player ranks a few things from favorite to least favorite. Everyone else guesses the order. You only get a point if your order is exactly right, and the ranker gets a point for each person who nails it.</p>
 <p><strong>2. Two truths and a lie.</strong> Everyone writes two true facts about themselves and one believable lie. Then, one person at a time, everyone else picks which one is the lie. Spot it and you get a point. Fool someone and you get a point.</p>
+<p><strong>Room total.</strong> One person guesses. Everyone else privately answers a number about themselves, like how many siblings they have. The guesser scores 1 point for guessing the total of everyone else's numbers. Small totals must be exact; bigger ones count if they're within about 10%.</p>
 <p><strong>3. Write-in questions.</strong> One player answers a question secretly, and everyone else types how they think that person answered. A match is a point for the guesser and a point for the answerer. Exact matches are marked for you; you're the judges for anything close.</p>
 <p><strong>Controls:</strong> Undo takes back the last thing tapped on the main screen. Settings has score fixes, renaming, new question, skip and end game.</p>
 <button type="button" class="big" id="back">Got it</button>`}
@@ -948,7 +1017,7 @@ function hostClick(b){
   if(id==='swapQ'){snap();swapQuestion();pushHost();hostRender(true);toast('New question');return}
   if(id==='banQ'&&S.cur.t!=='lie'&&!S.cur.grp){snap();const ban=ls.get(BAN)||[];ban.push(S.cur.q);ls.set(BAN,ban);swapQuestion();pushHost();hostRender(true);toast('Removed. It won\'t come up again.');return}
   if(id==='skipR'){snap();skipRound();return}
-  if(id==='reveal'){snap();doReveal();pushHost();hostRender(true);const m=others().filter(g=>S.cur.match[g]).length;if(m)confetti(14+m*14);return}
+  if(id==='reveal'){snap();doReveal();pushHost();hostRender(true);const m=S.cur.t==='num'?(S.cur.match[S.cur.who]?2:0):others().filter(g=>S.cur.match[g]).length;if(m)confetti(14+m*14);return}
   if(b.dataset.mt!=null){snap();S.cur.match[+b.dataset.mt]=b.dataset.v==='1';pushHost();hostRender();return}
   if(id==='nextR'){snap();advance();pushHost();hostRender(true);if(S.phase==='end')confetti(80);if(S.phase==='tbintro')confetti(30);return}
   if(id==='again'){snap();const prev=S;S=fresh(prev);if((prev.bots||[]).length)addBots();S.gid=rid();S.phase='lobby';openHost();pushHost();hostRender(true);return}
@@ -1004,8 +1073,11 @@ function phoneRender(force){
   else if(!r)h=`${warn}<h2>Watch the main screen</h2>`;
   else{
     const mine=r.who===me,an=esc(G.names[r.who]),sub=P.sub&&P.sub.id===r.id?P.sub.v:null;
-    const show=v=>v==null?'nothing':r.t==='q'?esc(v):r.t==='rank'?v.map(k=>esc(r.items[k])).join(' › '):esc(r.stmts[v]);
+    const show=v=>v==null?'nothing':r.t==='num'?String(v):r.t==='q'?esc(v):r.t==='rank'?v.map(k=>esc(r.items[k])).join(' › '):esc(r.stmts[v]);
     if(r.tb&&r.who!==me&&!(r.g||[]).includes(me)){h=`${warn}<div class="center"><p class="kicker">Overtime</p><h2>${(r.g||[]).map(i=>esc(G.names[i])).join(' vs ')}</h2><p>${an} is ranking. Watch the main screen to see who wins.</p></div>`}
+    else if(G.phase==='reveal'&&G.rev&&r.t==='num'){const R2=G.rev,hit=R2.match.includes(me);
+      h=`<p class="kicker">Room total</p><h2>${esc(r.q)}</h2><div class="answer">Total: ${R2.total}</div>`+(mine?`<p class="center">You guessed <strong>${R2.guess??'nothing'}</strong></p><h2 class="center" style="color:${hit?'var(--ok)':'var(--bad)'}">${hit?(R2.guess===R2.total?'Bullseye! +1':'Close enough! +1'):'Missed it'}</h2>`:`<p class="center">You said <strong>${show(sub)}</strong>. ${an} guessed ${R2.guess??'nothing'}.</p><h2 class="center">${hit?an+' got it!':an+' missed it'}</h2>`);
+      if(newView&&hit&&mine)setTimeout(()=>confetti(30),200)}
     else if(G.phase==='reveal'&&G.rev){
       const mt=G.rev.match.includes(me),n=G.rev.match.length;
       const shown=r.t==='q'?`<div class="answer">${esc(G.rev.ans)}</div>`:r.t==='rank'?`<ol class="order">${G.rev.ans.map(k=>`<li>${esc(r.items[k])}</li>`).join('')}</ol>`:`<div class="stm rev">${r.stmts.map((s,k)=>`<div class="${k===G.rev.lie?'lie':'tru'}"><em>${k===G.rev.lie?'LIE':'True'}</em>${esc(s)}</div>`).join('')}</div>`;
@@ -1017,10 +1089,15 @@ function phoneRender(force){
     }else if(r.t==='lie'&&mine){
       h=`${warn}<div class="center">${tok(G.names[me],me,'lg')}<p class="kicker">It's your lie on the screen</p><h2>Poker face!</h2><p>Everyone's trying to spot which one is fake.</p></div>`;
     }else if(sub!=null&&!editing){
-      h=`${warn}<div class="center">${tok(G.names[r.who],r.who,'lg')}<p class="kicker">Locked in</p><h2>${mine?'Answer saved':'Guess saved'}</h2><p>You said <strong>${show(sub)}</strong>. Watch the main screen for the reveal.</p><button type="button" class="ghost" id="pedit">Change it</button></div>`;
+      h=`${warn}<div class="center">${tok(G.names[r.who],r.who,'lg')}<p class="kicker">Locked in</p><h2>${(r.t==='num'?!mine:mine)?'Answer saved':'Guess saved'}</h2><p>You said <strong>${show(sub)}</strong>. Watch the main screen for the reveal.</p><button type="button" class="ghost" id="pedit">Change it</button></div>`;
     }else{
       const card=`<div class="qcard" style="margin-top:56px">${tok(G.names[r.who],r.who,'lg')}<span class="tag">${r.t==='lie'?'Which one is '+an+'\'s lie?':mine?'Your turn. Only you can see this':'How would '+an+' answer?'}</span><h2>${esc(r.q)}</h2></div>`;
-      if(r.t==='q'){const d=P.draft[r.id]||'';
+      if(r.t==='num'){const d=P.draft[r.id]||'',others=G.names.length-1;
+        h=`${warn}<div class="qcard" style="margin-top:56px">${tok(G.names[r.who],r.who,'lg')}<span class="tag">${mine?'You\'re guessing the total':'Answer for yourself'}</span><h2>${esc(r.q)}</h2></div>
+        <form id="pform"><input type="text" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="${mine?'Total for the other '+others:'Your number'}" value="${esc(d)}">
+        <p class="hint" style="margin:8px 0 12px">${mine?`Don't count yourself. Add up what you think the other ${others} will say.`:`${an} is guessing the total, so ${an} doesn't answer. Be honest!`}</p>
+        <button type="submit" class="big">${mine?'Lock in my guess':'Lock in my answer'}</button></form>`}
+      else if(r.t==='q'){const d=P.draft[r.id]||'';
         h=`${warn}${card}<form id="pform"><input type="text" id="pin" maxlength="60" autocomplete="off" placeholder="${mine?'Your honest answer':'Your guess for '+an}" value="${esc(d)}">
         <p class="hint" style="margin:8px 0 12px">${mine?'Keep it short so people can match it.':'Match '+an+'\'s answer to score a point.'}</p>
         <button type="submit" class="big">${mine?'Lock in my answer':'Lock in my guess'}</button></form>`}
@@ -1067,10 +1144,11 @@ $('#stage').addEventListener('input',e=>{
 $('#stage').addEventListener('submit',e=>{
   e.preventDefault();
   const f=e.target.id;
-  if(f==='tform'){const i=+e.target.dataset.seat,v=($('#tin').value||'').trim().slice(0,60);if(v){snap();S.cur.subs[i]=v}hv=null;pushHost();hostRender(true);return}
+  if(f==='tform'){const i=+e.target.dataset.seat;let v=($('#tin').value||'').trim().slice(0,60);if(S.cur.t==='num'){v=toNum(v);if(v==null){toast('Type a number');return}}if(v!==''&&v!=null){snap();S.cur.subs[i]=v}hv=null;pushHost();hostRender(true);return}
   if(f==='lform'){const i=+e.target.dataset.seat,l=validLies([0,1,2].map(k=>($('#hl'+k)||{}).value||''));if(!l){toast('Fill in all three');return}snap();S.lies[i]=l;hv=null;hostRender(true);return}
   if(f==='pform'&&G&&G.round){
-    const v=($('#pin').value||'').trim().slice(0,60);if(!v){$('#pin').focus();return}
+    let v=($('#pin').value||'').trim().slice(0,60);if(!v){$('#pin').focus();return}
+    if(G.round.t==='num'){v=toNum(v);if(v==null){toast('Type a number');return}}
     P.sub={id:G.round.id,v};editing=false;saveP();sendMine();phoneRender(true);return;
   }
   if(f==='lieform'){
@@ -1088,9 +1166,9 @@ else{
   else{
     const d=fresh();
     for(const k in d)if(S[k]===undefined||S[k]===null&&d[k]!==null)S[k]=d[k];
-    S.per=Object.assign({rank:1,lie:1,q:2},S.per||{});
-    const ok=Array.isArray(S.order)&&S.order.length===3&&['rank','lie','q'].every(t=>S.order.includes(t));
-    if(!ok)S.order=['rank','lie','q'];
+    S.per=Object.assign({rank:1,lie:1,num:1,q:2},S.per||{});
+    const ok=Array.isArray(S.order)&&['rank','lie','q'].every(t=>S.order.includes(t));
+    if(!ok)S.order=['rank','lie','num','q'];else if(!S.order.includes('num'))S.order.splice(Math.max(0,S.order.indexOf('q')),0,'num');
     if(!Array.isArray(S.plan))S.plan=[];
   }
   if(S.phase!=='setup')openHost();

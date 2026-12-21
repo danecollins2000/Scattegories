@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scattergories</title>
+<meta name="claude:search" content="A party word game for a TV screen. A big yellow die rolls a letter and players race the clock to type an answer for every category on their own phones. Hosts run it from a laptop with classic, football and adults-only decks, automatic checks, double points for alliteration, repeats scored zero and a reveal of who wrote what. Bright blue game-show look. Similar to Categories or Stop.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -100,11 +101,6 @@ h1,h2,h3{margin:0;line-height:1.05;letter-spacing:-.01em}
 .tog::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}
 .tog.on{background:var(--mint)}
 .tog.on::after{transform:translateX(24px)}
-.modecards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
-.modecard{text-align:left;padding:14px;border-radius:16px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 2px transparent}
-.modecard.on{background:rgba(255,210,63,.14);box-shadow:inset 0 0 0 2px var(--sun)}
-.modecard strong{display:block;font-size:17px}
-.modecard span{font-size:14px;color:var(--soft)}
 .codebox{margin-top:14px;padding:16px;border-radius:16px;background:var(--paper);color:var(--pi)}
 .codebox .code{font-family:var(--disp);font-size:34px;letter-spacing:.06em;color:var(--bg)}
 .codebox ol{margin:8px 0 0;padding-left:20px;font-size:15px;color:#3b3f6b}
@@ -203,14 +199,6 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:0;padding:12px;ba
 .tbl td.bad span{text-decoration:line-through;color:#9a9ec4}
 .tbl td.rep span{color:#8a4a00}
 .tbl td.tot{font-family:var(--disp);font-size:20px;text-align:right}
-.paperrows{display:grid;gap:10px}
-.prow2{display:flex;align-items:center;gap:14px;background:var(--paper);color:var(--pi);border-radius:16px;padding:10px 14px;flex-wrap:wrap}
-.prow2 .nm{font-weight:800;font-size:20px;flex:1;display:flex;align-items:center;gap:10px}
-.prow2 .nm i{width:16px;height:16px;border-radius:50%}
-.pseg{display:inline-flex;gap:6px}
-.pseg button{min-width:64px;min-height:48px;border-radius:12px;background:#eef0ff;font-weight:800;font-size:16px;color:var(--pi);padding:0 10px}
-.pseg button.on{background:var(--bg);color:#fff}
-.pseg button.on.two{background:var(--sun);color:var(--pi)}
 
 /* summary / final */
 .sum{flex:1;padding:10px max(3vw,16px) 30px;display:grid;gap:22px;align-content:start;max-width:1100px;margin:0 auto;width:100%}
@@ -297,8 +285,7 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
  .land-card{grid-template-columns:minmax(0,1fr)}
  .die-wrap{order:-1}.land .die{max-width:180px}
  .cats{columns:1}
- .modecards{grid-template-columns:1fr}
- .score{flex:0 0 170px;padding:10px 12px;gap:8px;min-height:58px}.board-ttl{display:none}.score .rk{width:auto}
+  .score{flex:0 0 170px;padding:10px 12px;gap:8px;min-height:58px}.board-ttl{display:none}.score .rk{width:auto}
  .rank{grid-template-columns:40px minmax(0,1fr) auto;padding:10px 12px}
  .left .die{max-width:140px}.timer{width:120px;min-width:110px}
 }
@@ -400,7 +387,7 @@ let S=null, role=null; // role: 'host' | 'phone' | null(landing)
 const defSettings={anon:true,auto:true,pace:10,decks:['classic'],rounds:3,time:120,count:10,mode:'phones',allit:true,hard:false,claude:true,custom:''};
 function freshState(prev){
  if(prev&&prev.settings&&!Array.isArray(prev.settings.decks)&&prev.settings.deck){const o=prev.settings.deck;prev.settings.decks=o==='mix'?['classic','sports','adult']:[o];}
- return {v:2,phase:'setup',players:prev?.players?.length?prev.players.map(p=>({name:p.name})):[],settings:Object.assign({},defSettings,prev?.settings||{}),code:prev?.code||genCode(),round:-1,rounds:[],usedCats:[],usedLetters:[],timer:{running:false,endsAt:0,remain:0},rc:0,view:'one',seen:[]};
+ return {v:2,phase:'setup',players:prev?.players?.length?prev.players.map(p=>({name:p.name})):[],settings:Object.assign({},defSettings,prev?.settings||{},{mode:'phones'}),code:prev?.code||genCode(),round:-1,rounds:[],usedCats:[],usedLetters:[],timer:{running:false,endsAt:0,remain:0},rc:0,view:'one',seen:[]};
 }
 function save(){if(role==='host')lsSet(LS,S)}
 const cur=()=>S&&S.rounds[S.round];
@@ -429,7 +416,6 @@ function baseValid(r,c,p){
  return {valid:true,lok,cj};
 }
 function grade(r,c,p){
- if(r.mode==='paper') return {pts:r.paper[c+'-'+p]??(r.pdef||0)};
  const b=baseValid(r,c,p);
  if(b.blank) return {pts:0,tag:'blank'};
  if(!b.valid) return {pts:0,tag:'bad',reason:b.reason,cj:b.cj,ov:b.ov,fb:b.fb};
@@ -554,7 +540,7 @@ async function ensureFresh(){
 async function startRound(){await ensureFresh();newRound()}
 function newRound(){
  const n=S.settings.count;const letter=pickLetter();FBL=letter;const cats=pickCats(n);
- S.rounds.push({pdef:1,mode:S.settings.mode,letter,cats,ans:S.players.map(()=>cats.map(()=>'')),done:[],ov:{},cj:{},cjState:'',paper:{}});
+ S.rounds.push({mode:'phones',letter,cats,ans:S.players.map(()=>cats.map(()=>'')),done:[],ov:{},cj:{},cjState:''});
  S.round=S.rounds.length-1;S.rc=0;S.seen=[0];S.view='one';S.phase='roll';S.timer={running:false,endsAt:0,remain:S.settings.time*1000};
  save();render();rollAnim();pushHost();
 }
@@ -575,8 +561,7 @@ function timeUp(){
  disarm();
  S.timer={running:false,endsAt:0,remain:0};sfx.buzz();
  const r=cur();
- if(r.mode==='phones'){S.phase='collect';save();pushHost();render();showOverlay('Pencils down!','Collecting answers from phones…');setTimeout(()=>{ingest(true);S.phase='review';save();hideOverlay();render();pushHost();autoJudge()},2600)}
- else{S.phase='review';save();autoJudge();showOverlay('Pencils down!','Time to read your answers out loud');setTimeout(()=>{hideOverlay();render()},1800);render();pushHost()}
+ S.phase='collect';save();pushHost();render();showOverlay('Time’s up!','Collecting answers from phones…');setTimeout(()=>{ingest(true);S.phase='review';save();hideOverlay();render();pushHost();autoJudge()},2600)
 }
 setInterval(()=>{if(role!=='host'||!S)return;if(S.phase==='play'){if(S.timer.running&&remMs()<=0)timeUp();else updateTimer()}},200);
 
@@ -615,7 +600,7 @@ function pushHost(){
  if(!room||role!=='host'||!S)return;
  const r=cur();const ph=S.phase;
  const showCats=r&&['play','collect','review','summary','final'].includes(ph);
- const obj={app:'scat',role:'host',code:S.code,gid:S.gid||'',ep:r?r.ep||0:0,deck:themeKey(),live:S.settings.mode==='phones',phase:ph,round:S.round,rounds:S.settings.rounds,letter:showCats?r.letter:'',cats:showCats?r.cats.map(c=>c.slice(0,80)):[],remain:Math.ceil(remMs()/1000),paused:!S.timer.running,players:named().map(x=>x.name.slice(0,24)),scores:S.rounds.length?shownTotals():S.players.map(()=>0),rs:r&&(revealed()||ph==='review')?S.players.map((_,p)=>seenScore(r,p)):[]};
+ const obj={app:'scat',role:'host',code:S.code,gid:S.gid||'',ep:r?r.ep||0:0,deck:themeKey(),live:true,phase:ph,round:S.round,rounds:S.settings.rounds,letter:showCats?r.letter:'',cats:showCats?r.cats.map(c=>c.slice(0,80)):[],remain:Math.ceil(remMs()/1000),paused:!S.timer.running,players:named().map(x=>x.name.slice(0,24)),scores:S.rounds.length?shownTotals():S.players.map(()=>0),rs:r&&(revealed()||ph==='review')?S.players.map((_,p)=>seenScore(r,p)):[]};
  const js=JSON.stringify(obj);if(js===lastPush)return;lastPush=js;
  room.presence(obj).catch(()=>{});
 }
@@ -672,7 +657,7 @@ function refreshBoard(){const b=document.querySelector('.board');if(!b)return;co
 
 /* ---------------- landing ---------------- */
 function renderLanding(){
- const saved=lsGet(LS);const resumable=saved&&saved.v===2&&saved.phase!=='setup'&&saved.phase!=='final';
+ const saved=lsGet(LS);const resumable=saved&&saved.v===2&&saved.phase!=='setup'&&saved.phase!=='final'&&!saved.rounds.some(r=>r.mode==='paper');
  app.innerHTML=`<div class="land"><div class="land-card"><div><h1>Scattergories</h1><p>Roll a letter, beat the clock, and fill every category before your friends do.</p>
  <div class="choices">
  ${resumable?`<button class="choice" data-a="resume"><span class="ic">${playIcon()}</span><span><strong>Resume your game</strong><span>Round ${saved.round+1} of ${saved.settings.rounds}, letter ${esc(saved.rounds[saved.round]?.letter||'')}</span></span></button>`:''}
@@ -690,15 +675,14 @@ function renderSetup(){
  document.body.classList.toggle('adult',!!S&&themeKey()==='adult');
  document.body.classList.toggle('sports',!!S&&themeKey()==='sports');
  stopConfetti();
- const st=S.settings;const phones=st.mode==='phones';
+ const st=S.settings,phones=true;
  app.innerHTML=`<div class="bar"><div class="logo"><i>S</i>Scattergories</div><span class="sp"></span><button class="btn ghost sm" data-a="home">Back</button></div>
  <div class="wrap setup">
  <h1>Set up tonight's game</h1>
  <div class="panel"><h2>Players <small id="pcount">${S.players.length} playing</small></h2><div class="plist" id="plist">${playersHTML()}</div>
  <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn ghost sm" data-a="addp">Add player</button><button class="btn ghost sm" data-a="shufp">Shuffle order</button></div></div>
- <div class="panel"><h2>How are you playing?</h2>
- <div class="modecards"><button class="modecard ${phones?'on':''}" data-a="mode" data-v="phones"><strong>Phones</strong><span>Players type on their phones. Answers appear here to grade.</span></button><button class="modecard ${!phones?'on':''}" data-a="mode" data-v="paper"><strong>Pen and paper</strong><span>Everyone writes answers down. You score on this screen.</span></button></div>
- ${phones?codeBox():''}
+ <div class="panel"><h2>Room code and rules</h2>
+ ${codeBox()}
  <div style="margin-top:10px">
  <div class="setrow"><span class="lbl">Autopilot<small>Starts the clock, ends the round when everyone's done and rolls the next round. Scoring waits for you.</small></span><button class="tog ${st.auto!==false?'on':''}" data-a="tog" data-k="auto" aria-label="Autopilot"></button></div>
  <div class="setrow"><span class="lbl">Prompt decks<small>Tap one or more to mix them. Football has NFL and college trivia. After Dark is raunchy, adults only.</small></span><div class="seg" data-k="decks">${DECKS.map(([v,l])=>`<button class="${deckKeys().includes(v)?'on':''}" data-v="${v}" aria-pressed="${deckKeys().includes(v)}">${l}</button>`).join('')}</div></div>
@@ -717,15 +701,15 @@ function renderSetup(){
  checkStart();
 }
 function playersHTML(){
- const cs=S.settings.mode==='phones'?connectedSet():null;
- if(!S.players.length)return `<div class="muted" style="padding:10px 4px">${S.settings.mode==='phones'?'No players yet. Friends who join on their phones can add their own names, or tap Add player.':'No players yet. Tap Add player.'}</div>`;
+ const cs=connectedSet();
+ if(!S.players.length)return `<div class="muted" style="padding:10px 4px">No players yet. Friends who join on their phones can add their own names, or tap Add player.</div>`;
  return S.players.map((p,i)=>`<div class="prow"><span class="swatch" style="background:${pColor(i)}"></span><input id="pn${i}" data-i="${i}" value="${esc(p.name)}" maxlength="20" placeholder="Player ${i+1}" aria-label="Player ${i+1} name">${cs?`<span class="conn ${cs.has(i)?'on':''}">${cs.has(i)?'Phone joined':'No phone yet'}</span>`:''}<button class="xbtn" data-a="delp" data-i="${i}" aria-label="Remove player"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
 }
 function codeBox(){
  const ok=!!room;
  return `<div class="codebox"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-weight:800">Game code</span><span class="code">${esc(S.code)}</span></div>
  <ol><li>Share this page with each player from the Share button on claude.ai (invite them by email).</li><li>They open the link on their phone, signed in to Claude, and tap <b>Join on my phone</b>.</li><li>They pick game <b>${esc(S.code)}</b> and their name. A green tag shows next to each name above.</li></ol>
- ${ok?'':`<div class="warn">${roomTried?'Live phone link is not available in this view. Open the published page on claude.ai to use phones. Paper mode always works.':'Connecting to the live room…'}</div>`}
+ ${ok?'':`<div class="warn">${roomTried?'Live phone link is not available in this view. Open the published page on claude.ai to use phones, or play the website version.':'Connecting to the live room…'}</div>`}
  <div class="muted" style="color:#5c6196;font-size:14px;margin-top:6px">Players without a phone can still play: type their answers in for them while scoring.</div></div>`;
 }
 function renderConn(){const pl=$('#plist');if(!pl)return;const cs=connectedSet();pl.querySelectorAll('.prow').forEach((row,i)=>{const c=row.querySelector('.conn');if(c){c.classList.toggle('on',cs.has(i));c.textContent=cs.has(i)?'Phone joined':'No phone yet'}})}
@@ -741,7 +725,7 @@ function stageHTML(){
  const pad=`<div class="pad"><div class="padhead"><h2>${ph==='roll'?(rolling?'Rolling…':'Your letter is '+esc(r.letter)):'Everything starts with '+esc(r.letter)}</h2><span class="tag">${r.cats.length} categories</span></div>
  <ol class="cats ${big?'':'one'}">${(ph==='roll'&&rolling)?r.cats.map((c,i)=>`<li><span class="n">${i+1}</span><span style="color:#c5c9ee">• • •</span></li>`).join(''):r.cats.map((c,i)=>`<li class="${ph==='roll'?'reveal':''}" style="animation-delay:${i*60}ms"><span class="n">${i+1}</span><span>${esc(c)}</span></li>`).join('')}</ol>
  ${r.mode==='phones'&&ph!=='roll'?`<div class="progress" id="progress"></div>`:''}
- ${ph==='roll'&&!rolling?`<div class="hint">${r.mode==='phones'?'Categories appear on phones as soon as you start the clock.':'Grab a pen and number your paper 1 to '+r.cats.length+'.'}</div>`:''}</div>`;
+ ${ph==='roll'&&!rolling?`<div class="hint">Categories appear on phones as soon as you start the clock.</div>`:''}</div>`;
  return `<div class="stage">${left}${pad}</div>`;
 }
 function renderProgress(){const el=$('#progress');const r=cur();if(!el||!r||r.mode!=='phones')return;const cs=connectedSet();
@@ -758,17 +742,17 @@ function rollAnim(){
 
 /* ---------------- review ---------------- */
 function reviewHTML(){
- const r=cur();const c=S.rc;const paper=r.mode==='paper';
+ const r=cur();const c=S.rc;
  const chips=`<div class="chips">${r.cats.map((_,i)=>`<button class="${i===c&&S.view==='one'?'on':S.seen.includes(i)?'seen':''}" data-a="cat" data-i="${i}" aria-label="Category ${i+1}">${i+1}</button>`).join('')}</div>`;
- const anon=anonOn();const viewSeg=paper||anon?'':`<div class="seg" data-k="view"><button class="${S.view==='one'?'on':''}" data-v="one">One at a time</button><button class="${S.view==='table'?'on':''}" data-v="table">Full table</button></div>`;
+ const anon=anonOn();const viewSeg=anon?'':`<div class="seg" data-k="view"><button class="${S.view==='one'?'on':''}" data-v="one">One at a time</button><button class="${S.view==='table'?'on':''}" data-v="table">Full table</button></div>`;
  let main='';
- if(S.view==='table'&&!paper&&!anon)main=tableHTML();
- else main=`<div class="revtop"><div class="letterchip">${esc(r.letter)}</div><h2><small>Category ${c+1} of ${r.cats.length}</small>${esc(r.cats[c])}</h2></div>${paper?paperHTML(c):cardsHTML(c)}`;
+ if(S.view==='table'&&!anon)main=tableHTML();
+ else main=`<div class="revtop"><div class="letterchip">${esc(r.letter)}</div><h2><small>Category ${c+1} of ${r.cats.length}</small>${esc(r.cats[c])}</h2></div>${cardsHTML(c)}`;
  const last=c===r.cats.length-1;
  return `<div class="rev"><div class="revbar">${chips}<span class="sp"></span>${viewSeg}</div>
- ${paper?'':judgeHTML()}
+ ${judgeHTML()}
  ${main}
- <div class="revbar">${S.view==='one'||paper?`<button class="btn ghost" data-a="prev" ${c===0?'disabled':''}>Previous</button><button class="btn ${last?'ghost':''}" data-a="next" ${last?'disabled':''}>Next category</button>`:''}<span class="sp"></span><span class="legend">${paper?(r.pdef?'Everyone starts at 1. Tap 0 for a blank, repeat or miss, 2 for an alliteration.':'Tap 1 for a good answer, 2 for an alliteration, 0 for a repeat or a miss.'):'Tap an answer to accept or reject it.'}</span><button class="btn ${last||S.view==='table'?'':'ghost'}" data-a="tosum">See the scores</button></div></div>`;
+ <div class="revbar">${S.view==='one'?`<button class="btn ghost" data-a="prev" ${c===0?'disabled':''}>Previous</button><button class="btn ${last?'ghost':''}" data-a="next" ${last?'disabled':''}>Next category</button>`:''}<span class="sp"></span><span class="legend">Tap an answer to accept or reject it.</span><button class="btn ${last||S.view==='table'?'':'ghost'}" data-a="tosum">See the scores</button></div></div>`;
 }
 function judgeHTML(){
  const r=cur();if(!S.settings.claude)return '';
@@ -780,7 +764,7 @@ function judgeHTML(){
  if(st==='error')return `<div class="judge">Claude couldn't check this round. Letter, repeat and alliteration checks still apply. <button class="btn ghost sm" data-a="judge">Try again</button></div>`;
  return `<div class="judge"><button class="btn sm" data-a="judge">Ask Claude to check answers</button>Letter, repeats and alliteration are already checked.</div>`;
 }
-function anonOn(){const r=cur();return !!(S&&S.settings.anon&&S.phase==='review'&&r&&r.mode!=='paper')}
+function anonOn(){const r=cur();return !!(S&&S.settings.anon&&S.phase==='review'&&r)}
 function anonOrder(list,c){const r=cur();const h=x=>{let v=2166136261;for(const ch of (S.gid||'')+'|'+S.round+'|'+c+'|'+x.i+'|'+(r&&r.letter)){v^=ch.charCodeAt(0);v=Math.imul(v,16777619)}return v>>>0};return list.slice().sort((a,b)=>h(a)-h(b))}
 function cardsHTML(c){
  const r=cur();const anon=anonOn();
@@ -807,11 +791,6 @@ function tableHTML(){
  return `<div class="tbl"><table><thead><tr><th>Category</th>${named().map(x=>`<th><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${pColor(x.i)};margin-right:6px"></span>${esc(x.name)}</th>`).join('')}</tr></thead><tbody>
  ${r.cats.map((cat,c)=>`<tr><th style="white-space:normal;min-width:160px">${c+1}. ${esc(cat)}</th>${named().map(x=>{const a=(r.ans[x.i]?.[c]||'').trim();const g=grade(r,c,x.i);return `<td class="c ${g.tag==='bad'?'bad':g.tag==='rep'?'rep':''}" ${a?`data-a="cyc" data-c="${c}" data-p="${x.i}"`:''}><span class="p">${a?g.pts:''}</span><span>${a?esc(a):'<em style="color:#b0b4d8">none</em>'}</span>${g.tag==='rep'?' <small style="color:#8a4a00;font-weight:700">repeat</small>':g.tag==='allit'?' <small style="color:#9a7400;font-weight:700">x2</small>':''}</td>`}).join('')}</tr>`).join('')}
  <tr><th>Round total</th>${named().map(x=>`<td class="tot">${roundScore(r,x.i)}</td>`).join('')}</tr></tbody></table></div>`;
-}
-function paperHTML(c){
- const r=cur();
- return `<div class="paperrows">${named().map(x=>{const v=r.paper[c+'-'+x.i]??(r.pdef||0);return `<div class="prow2"><span class="nm"><i style="background:${pColor(x.i)}"></i>${esc(x.name)}</span><span class="pseg">${[[0,'0'],[1,'1'],[2,'2 · Allit.']].map(([n,l])=>`<button class="${v===n?'on':''} ${n===2?'two':''}" data-a="pp" data-c="${c}" data-p="${x.i}" data-v="${n}" ${n===2&&!S.settings.allit?'disabled style="opacity:.35"':''}>${l}</button>`).join('')}</span></div>`}).join('')}
- <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost sm" data-a="allone" data-c="${c}">Everyone gets 1</button><button class="btn ghost sm" data-a="allzero" data-c="${c}">Reset to 0</button></div></div>`;
 }
 let editCell=null;
 function claudeJudgePrompt(r,items){return `You are the judge for a party game of Scattergories. The round's letter is "${r.letter}". You are a sharp, strict, fair referee: your job is to catch answers that don't really fit, not to wave things through.
@@ -934,7 +913,7 @@ function picksHTML(){
  const r=cur();if(!sample||!r)return '';const pk=r.picks||{};
  const head=(btn)=>`<div class="pickhead"><h2>What Claude would have said for ${esc(r.letter)}</h2>${btn||''}</div>`;
  if(pk.shown&&pk.state==='ready'&&pk.data){
-  return `<div class="panel" style="background:transparent;box-shadow:none;padding:0">${head()}<div class="picks" style="margin-top:12px">${r.cats.map((c,i)=>`<div class="pick" style="animation-delay:${i*90}ms"><h4>${i+1}. ${esc(c)}</h4><ol>${(hasPicks(c,r.letter)?keyPicks(c,r.letter):(pk.data[i]||[])).map(a=>{const who=r.mode==='paper'?[]:named().filter(x=>{const y=(r.ans[x.i]?.[i]||'').trim();return y&&(norm(y)===norm(a)||fuzzy(norm(y),norm(a))||(FB.keys[c]&&fbSame(c,y,a))||(r.cj[i+'-'+x.i]?.key&&norm(r.cj[i+'-'+x.i].key)===norm(a)))});return `<li>${esc(a)}${who.map(x=>`<span class="m" style="background:${pColor(x.i)}" title="${esc(x.name)} got this"></span>`).join('')}</li>`}).join('')||'<li style="color:#a4a8cf">No picks</li>'}</ol></div>`).join('')}</div></div>`}
+  return `<div class="panel" style="background:transparent;box-shadow:none;padding:0">${head()}<div class="picks" style="margin-top:12px">${r.cats.map((c,i)=>`<div class="pick" style="animation-delay:${i*90}ms"><h4>${i+1}. ${esc(c)}</h4><ol>${(hasPicks(c,r.letter)?keyPicks(c,r.letter):(pk.data[i]||[])).map(a=>{const who=named().filter(x=>{const y=(r.ans[x.i]?.[i]||'').trim();return y&&(norm(y)===norm(a)||fuzzy(norm(y),norm(a))||(FB.keys[c]&&fbSame(c,y,a))||(r.cj[i+'-'+x.i]?.key&&norm(r.cj[i+'-'+x.i].key)===norm(a)))});return `<li>${esc(a)}${who.map(x=>`<span class="m" style="background:${pColor(x.i)}" title="${esc(x.name)} got this"></span>`).join('')}</li>`}).join('')||'<li style="color:#a4a8cf">No picks</li>'}</ol></div>`).join('')}</div></div>`}
  if(pk.shown&&pk.state==='busy')return head(`<span class="judge"><span class="spin"></span>Claude is thinking of answers…</span>`);
  if(pk.state==='error')return head(`<button class="btn ghost" data-a="picks">Try again</button>`);
  return head(`<button class="btn" data-a="picks">See what Claude would have said</button>`);
@@ -948,7 +927,7 @@ function summaryHTML(){
  const list=standings();const max=Math.max(1,...list.map(x=>x.tot));const lastRound=S.round+1>=S.settings.rounds;const r=cur();
  return `<div class="sum"><div style="display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap"><h1>After round ${S.round+1}</h1><span class="pill">Letter <b>${esc(r.letter)}</b></span></div>
  <div class="ranks">${list.map((x,k)=>`<div class="rank ${x.rank===1&&x.tot>0?'first':''}" style="animation-delay:${k*90}ms"><span class="pos">${x.rank}</span><div><div class="nm">${x.rank===1&&x.tot>0?crown:''}${esc(x.name)}<span class="plus">+${x.rs||0} this round</span></div><div class="barwrap"><div class="barfill" style="width:0;background:${x.rank===1&&x.tot>0?'var(--pi)':pColor(x.i)}" data-w="${(x.tot/max*100).toFixed(1)}"></div></div></div><span class="tot">${x.tot}</span></div>`).join('')}</div>
- ${r.mode!=='paper'?`<details class="whowrote" ${S.settings.anon?'open':''}><summary style="cursor:pointer;font-weight:800;margin:6px 0 10px">${S.settings.anon?'The reveal: who wrote what':'See who wrote what'}</summary>${tableHTML()}</details>`:''}
+ <details class="whowrote" ${S.settings.anon?'open':''}><summary style="cursor:pointer;font-weight:800;margin:6px 0 10px">${S.settings.anon?'The reveal: who wrote what':'See who wrote what'}</summary>${tableHTML()}</details>
  <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn big" data-a="${lastRound?'final':'nextround'}">${lastRound?'Reveal the winner':'Roll round '+(S.round+2)}</button><button class="btn ghost" data-a="backrev">Back to scoring</button>${lastRound?'':`<button class="btn ghost" data-a="final">End game now</button>`}</div>${picksHTML()}</div>`;
 }
 function finalHTML(){
@@ -1024,7 +1003,6 @@ function act(a,el){
  case 'addp':if(S.players.length>=12)return;S.players.push({name:''});save();renderSetup();setTimeout(()=>{const i=$('#pn'+(S.players.length-1));if(i)i.focus()},0);return;
  case 'delp':S.players.splice(+d.i,1);save();renderSetup();pushHost();return;
  case 'shufp':S.players=shuffle(S.players);save();renderSetup();pushHost();return;
- case 'mode':S.settings.mode=d.v;save();renderSetup();pushHost();return;
  case 'tog':S.settings[d.k]=!S.settings[d.k];save();el.classList.toggle('on',S.settings[d.k]);if(d.k==='anon'&&S.phase==='review'){if(S.settings.anon&&S.view==='table')S.view='one';render()}return;
  case 'start':S.players=S.players.map((p,i)=>({name:(p.name||'').trim()||('Player '+(i+1))}));S.rounds=[];S.usedLetters=[];S.gid=Math.random().toString(36).slice(2,9);planCustoms();save();warmClaude();return startRound();
  case 'go':return startClock();
@@ -1032,7 +1010,7 @@ function act(a,el){
  case 'newcats':{const r=cur();FBL=r.letter;const pl=new Set((S.plan&&S.plan[S.round])||[]);const old=r.cats.filter(c=>!pl.has(c));dropPairs(old,r.letter);S.usedCats=S.usedCats.filter(c=>!old.includes(c));r.cats=pickCats(S.settings.count,old,S.round);lsSet(LSU,usedHist().filter(c=>!old.includes(c)));r.ans=S.players.map(()=>r.cats.map(()=>''));save();render();return}
  case 'pause':return pauseClock();
  case 'plus':return addTime(30);
- case 'stop':return ask('End this round now?','The clock stops and everyone puts their pencils down.','End round',()=>timeUp());
+ case 'stop':return ask('End this round now?','The clock stops and everyone’s answers are sent in.','End round',()=>timeUp());
  case 'cat':S.rc=+d.i;S.view='one';if(!S.seen.includes(S.rc))S.seen.push(S.rc);editCell=null;save();return rerenderReview();
  case 'prev':S.rc=Math.max(0,S.rc-1);editCell=null;save();return rerenderReview();
  case 'next':S.rc=Math.min(cur().cats.length-1,S.rc+1);if(!S.seen.includes(S.rc))S.seen.push(S.rc);editCell=null;save();return rerenderReview();
@@ -1046,9 +1024,6 @@ function act(a,el){
  case 'judge':runJudge();return;
  case 'autojtog':S.settings.autoJudge=!judgeAuto();el.classList.toggle('on',S.settings.autoJudge);save();if(S.settings.autoJudge&&S.phase==='review'){const r=cur();if(r&&!r.cjState)runJudge()}return;
  case 'askj':disarm();askOne(+d.c,+d.p);return;
- case 'pp':{const r=cur();r.paper[d.c+'-'+d.p]=+d.v;sfx.click();save();rerenderReview();rearm();return}
- case 'allone':{const r=cur();S.players.forEach((_,p)=>r.paper[d.c+'-'+p]=1);save();rerenderReview();rearm();return}
- case 'allzero':{const r=cur();S.players.forEach((_,p)=>r.paper[d.c+'-'+p]=0);save();rerenderReview();rearm();return}
  case 'tosum':S.phase='summary';editCell=null;barsDone=false;save();sfx.fan();render();pushHost();{const r=cur();if(sample&&!sample.local&&claudeOK&&!(r.picks&&r.picks.state))genPicks(false)}return;
  case 'picks':genPicks(true);return;
  case 'backrev':S.phase='review';save();render();pushHost();return;
@@ -1109,7 +1084,7 @@ let phoneStart=Date.now();
 function renderPhone(){
  const back=`<div class="bar"><div class="logo"><i>S</i>Scattergories</div><span class="sp"></span>${P.code?`<button class="btn ghost sm" data-a="pleave">Leave</button>`:`<button class="btn ghost sm" data-a="pback">Back</button>`}</div>`;
  if(!room){
-  app.innerHTML=back+`<div class="ph"><h1>Join on your phone</h1><div class="sheet">${roomTried?`<b>Can't reach the live game from here.</b><p style="margin:.5em 0 0">Phone play works when the host has shared this page with you and you open it on claude.ai while signed in. Ask the host to invite you, then open the link again. Or play with pen and paper.</p>`:`<div style="display:flex;gap:10px;align-items:center"><span class="spin" style="border-color:#d5d9fb;border-top-color:var(--bg)"></span><b>Connecting…</b></div>`}</div></div>`;return}
+  app.innerHTML=back+`<div class="ph"><h1>Join on your phone</h1><div class="sheet">${roomTried?`<b>Can't reach the live game from here.</b><p style="margin:.5em 0 0">Phone play works when the host has shared this page with you and you open it on claude.ai while signed in. Ask the host to invite you, then open the link again. Or use the website version, which needs no account.</p>`:`<div style="display:flex;gap:10px;align-items:center"><span class="spin" style="border-color:#d5d9fb;border-top-color:var(--bg)"></span><b>Connecting…</b></div>`}</div></div>`;return}
  const H=P.code?myHost():null;
  if(!P.code){
   const hs=hosts().filter(h=>h.presence.live);
@@ -1135,7 +1110,7 @@ function renderPhone(){
   const exist=document.querySelector('.ph[data-r="'+h.round+'"]');
   if(exist&&exist.dataset.l===String(locked)&&exist.dataset.c===JSON.stringify(cats).length+''){updatePhoneClock(H);const db=$('#pdone');if(db)db.textContent=P.done?'I\'m still editing':'I\'m done';return}
   app.innerHTML=back+`<div class="ph" data-r="${h.round}" data-l="${locked}" data-c="${JSON.stringify(cats).length}">${top('Round '+(h.round+1)+' of '+h.rounds)}<div class="sheet">${cats.map((c,i)=>`<div class="field"><span class="n">${i+1}</span><label for="ci${i}">${esc(c)}</label><input id="ci${i}" data-ci="${i}" value="${esc(P.ans[i]||'')}" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="next" ${locked?'disabled':''}></div>`).join('')}</div>
-  ${locked?`<div class="sheet center" style="padding:16px"><b>Pencils down! Sending your answers…</b></div>`:`<button class="btn big" id="pdone" data-a="pdone">${P.done?'I\'m still editing':'I\'m done'}</button>`}</div>`;
+  ${locked?`<div class="sheet center" style="padding:16px"><b>Time’s up! Sending your answers…</b></div>`:`<button class="btn big" id="pdone" data-a="pdone">${P.done?'I\'m still editing':'I\'m done'}</button>`}</div>`;
   document.querySelectorAll('[data-ci]').forEach(i=>markField(i,+i.dataset.ci));
   updatePhoneClock(H);if(locked)pushPhone(true);return}
  if(h.phase==='review'){const cats=Array.isArray(h.cats)?h.cats.map(String):[];app.innerHTML=back+`<div class="ph">${top('Scoring on the TV')}<div class="sheet"><b>Your answers</b>${cats.map((c,i)=>`<div class="field"><span class="n">${i+1}</span><label>${esc(c)}</label><div style="grid-column:2;font-weight:800;font-size:18px">${esc((P.rk===curRK(H)?P.ans[i]:'')||'—')}</div></div>`).join('')}</div><p class="muted" style="text-align:center">Make your case to the group if Claude or the host rejected one.</p></div>`;return}

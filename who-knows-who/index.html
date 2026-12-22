@@ -150,6 +150,14 @@ summary{font-weight:900;cursor:pointer;min-height:28px}
 #autopill i{position:absolute;left:0;bottom:0;height:4px;background:var(--acc);transition:width .25s linear}
 main{padding-bottom:70px}
 .toast{bottom:84px!important}
+.rolebar{border-radius:18px;padding:12px 16px;margin:0 0 16px;display:flex;flex-direction:column;gap:2px;color:#22142e}
+.rolebar b{font:700 22px/1.1 Fredoka,sans-serif}.rolebar span{font-weight:800;font-size:14.5px;opacity:.85}
+.rk-ans{background:#ffd23f}.rk-guess{background:#4cc9f0}.rk-both{background:#9be564}.rk-lie{background:#ff8fc7}.rk-watch{background:#e8e2ef}
+.rolepop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:rgba(20,10,30,.55);animation:pop .25s}
+.rolepop>div{border-radius:28px;padding:28px 24px;text-align:center;color:#22142e;max-width:420px;width:100%;box-shadow:0 10px 0 rgba(0,0,0,.25);display:flex;flex-direction:column;gap:8px}
+.rolepop.rk-ans>div{background:#ffd23f}.rolepop.rk-guess>div{background:#4cc9f0}.rolepop.rk-both>div{background:#9be564}.rolepop.rk-lie>div{background:#ff8fc7}
+.rolepop.rk-ans,.rolepop.rk-guess,.rolepop.rk-both,.rolepop.rk-lie{background:rgba(20,10,30,.55)}
+.rolepop small{font-weight:900;font-size:14px;opacity:.7}.rolepop b{font:700 34px/1.05 Fredoka,sans-serif}.rolepop span{font-weight:800;font-size:17px}.rolepop em{font-style:normal;font-weight:800;font-size:13px;opacity:.6;margin-top:6px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:99px;font-weight:800;z-index:9;animation:pop .25s}
 .cf{position:fixed;top:-12px;width:10px;height:14px;border-radius:2px;z-index:8;pointer-events:none;animation:fall 1.8s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.8}}
@@ -1391,7 +1399,37 @@ function phoneRender(force){
       else h=`${warn}${card}<div class="opts">${r.stmts.map((s,k)=>`<button type="button" class="opt" data-ppick="${k}"><em class="ab">${'ABC'[k]}</em>${esc(s)}</button>`).join('')}</div><p class="hint">Tap the one you think is the lie.</p>`;
     }
   }
+  const ro=roleOf();
+  if(ro)h=`<div class="rolebar rk-${ro.k}"><b>${ro.t}</b><span>${ro.s}</span></div>`+h;
+  const rk=ro?(G.phase+':'+(r&&r.id)+':'+ro.t):'';
+  if(ro&&rk!==lastRoleKey&&ro.k!=='watch'&&!(G.phase==='liecollect'&&P.liesDone))rolePop(ro);
+  lastRoleKey=rk;
   if(newView||force)setStage(h);else $('#stage').innerHTML=h;
+}
+function roleOf(){
+  const r=G&&G.round,me=P.seat;if(me==null||!G)return null;
+  const nmG=i=>esc(G.names[i]);
+  if(G.phase==='liecollect')return P.liesDone?null:{k:'ans',t:'Write yours',s:'Two true things about you and one believable lie'};
+  if(G.phase!=='round'||!r)return null;
+  const an=nmG(r.who);
+  if(r.t==='sd'){const na=(r.ans||[]).includes(me),ng=(r.g||[]).includes(me);
+    if(na&&ng)return {k:'both',t:'Answer, then guess',s:'Your own number, then everyone else\'s total'};
+    if(ng)return {k:'guess',t:'You\'re guessing the total',s:'Add up '+(r.ans||[]).map(nmG).join(', ')+'. Closest wins'};
+    if(na)return {k:'ans',t:'Answer for yourself',s:'Just your own number. You\'re not guessing'};
+    return {k:'watch',t:'Watch',s:'Overtime is on the main screen'}}
+  if(r.tb&&r.who!==me&&!(r.g||[]).includes(me))return {k:'watch',t:'Watch',s:'Overtime is on the main screen'};
+  const mine=r.who===me;
+  if(r.t==='num')return mine?{k:'guess',t:'You\'re guessing the total',s:'Don\'t count yourself. Add up everyone else'}:{k:'ans',t:'Answer for yourself',s:an+' is guessing the total. Just type your own number'};
+  if(r.t==='lie')return mine?{k:'lie',t:'It\'s your lie',s:'Everyone is trying to spot it. Poker face!'}:{k:'guess',t:'Spot the lie',s:'Which one of '+an+'\'s is fake?'};
+  if(r.t==='rank')return mine?{k:'ans',t:'You\'re ranking',s:'Your real order, favorite first'}:{k:'guess',t:'You\'re guessing',s:'How would '+an+' rank these?'};
+  return mine?{k:'ans',t:'You\'re answering',s:'Answer honestly about yourself'}:{k:'guess',t:'You\'re guessing',s:'What did '+an+' say?'};
+}
+let lastRoleKey='';
+function rolePop(ro){
+  document.querySelectorAll('.rolepop').forEach(x=>x.remove());
+  const d=document.createElement('div');d.className='rolepop rk-'+ro.k;d.setAttribute('role','alert');
+  d.innerHTML=`<div><small>Your role</small><b>${ro.t}</b><span>${ro.s}</span><em>Tap to start</em></div>`;
+  d.addEventListener('click',()=>d.remove());document.body.appendChild(d);setTimeout(()=>d.remove(),3500);
 }
 function phoneClick(b){
   if(b.id==='reconn'){if(room&&room.poke)room.poke();toast('Reconnecting…');return}

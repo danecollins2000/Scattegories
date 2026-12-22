@@ -152,6 +152,13 @@ main{padding-bottom:70px}
 .toast{bottom:84px!important}
 .rolebar{border-radius:18px;padding:12px 16px;margin:0 0 16px;display:flex;flex-direction:column;gap:2px;color:#22142e}
 .rolebar b{font:700 22px/1.1 Fredoka,sans-serif}.rolebar span{font-weight:800;font-size:14.5px;opacity:.85}
+.partcard{text-align:center;background:var(--ink);color:var(--card);border-radius:28px;padding:clamp(26px,5vw,48px) clamp(20px,4vw,40px);margin:0 0 20px;animation:slam .5s cubic-bezier(.2,1.4,.4,1)}
+.partcard small{display:inline-block;background:var(--acc);color:var(--accInk);font-weight:900;font-size:14px;padding:5px 14px;border-radius:99px;margin-bottom:14px}
+#stage .partcard h2{font-size:clamp(40px,8vw,68px);margin:0 0 14px;color:var(--card)}
+.partcard p{font-size:clamp(17px,2.4vw,21px);max-width:620px;margin:0 auto 16px!important;opacity:.92}
+.partscore{display:inline-block;background:rgba(255,255,255,.12);border-radius:14px;padding:10px 16px;font-weight:800;margin-bottom:14px}
+.partcard span{display:block;font-weight:800;opacity:.7;font-size:15px}
+.rk-part{background:#22142e;color:#fff!important}.rolepop.rk-part>div{background:#fff;color:#22142e;box-shadow:0 0 0 6px #ffd23f,0 10px 0 6px rgba(0,0,0,.25)}.rolepop.rk-part{background:rgba(20,10,30,.55)}
 .rk-ans{background:#ffd23f}.rk-guess{background:#4cc9f0}.rk-both{background:#9be564}.rk-lie{background:#ff8fc7}.rk-watch{background:#e8e2ef}
 .rolepop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:rgba(20,10,30,.55);animation:pop .25s}
 .rolepop>div{border-radius:28px;padding:28px 24px;text-align:center;color:#22142e;max-width:420px;width:100%;box-shadow:0 10px 0 rgba(0,0,0,.25);display:flex;flex-direction:column;gap:8px}
@@ -717,6 +724,11 @@ How many people were in your graduating class?
 How many sports teams were you the captain of?
 How many times have you been to the beach this year?
 How many times have you ridden in an ambulance?`.split('\n');
+const PARTINFO={
+  rank:{how:'One player ranks a list from favorite to least favorite. Everyone else guesses their exact order.',score:'Nail the exact order: +1 for you, and +1 for the ranker.',short:'Guess each other\'s exact rankings'},
+  lie:{how:'Everyone writes two truths and a lie about themselves. Then we go person by person and try to spot each lie.',score:'Spot the lie: +1. Fool someone with yours: +1 for each person fooled.',short:'Write two truths and a lie, then spot everyone else\'s'},
+  num:{how:'One player guesses. Everyone else answers a number about themselves, and the guesser tries to hit the total.',score:'Guesser: +1 for the exact total, or within about 10% on big totals.',short:'Answer for yourself, or guess the room\'s total'},
+  q:{how:'One player answers a question about themselves. Everyone else types how they think that player answered.',score:'Match their answer: +1 for you, and +1 for them.',short:'Guess what each other said'}};
 const numTol=t=>t<10?0:t<30?2:t<50?3:Math.round(t*.1);
 const toNum=v=>{const n=typeof v==='number'?v:parseInt(String(v??'').replace(/[^0-9]/g,''),10);return Number.isFinite(n)&&n>=0&&n<=100000?n:null};
 function makeAwards(){
@@ -916,6 +928,7 @@ function drawNum(){
 function startRound(){
   while(S.ri<S.plan.length){
     const p=S.plan[S.ri];
+    if((S.ri===0||S.plan[S.ri-1].t!==p.t)&&S.introFor!==S.ri){S.phase='partintro';S.cur=null;return}
     if(p.t==='lie'&&!S.liesDone){S.phase='liecollect';S.cur=null;return}
     if(p.t==='lie'&&!S.lies[p.who]){S.ri++;continue}
     const c={id:rid(),t:p.t,who:p.who,subs:{},match:{},banked:false,grp:false};
@@ -968,7 +981,7 @@ function startGame(){
   S.names=S.names.map((n,i)=>n.trim()||`Player ${i+1}`);
   S.score=Array(N()).fill(0);S.know=S.names.map(()=>Array(N()).fill(0));S.fooled=Array(N()).fill(0);
   S.plan=[];for(const t of S.order)for(let k=0;k<S.per[t];k++)for(let i=0;i<N();i++)S.plan.push({t,who:i});
-  S.queue=lines(S.custom);S.rqueue=lines(S.rcustom);S.used=[];S.usedR=[];S.usedC=[];S.lies={};S.liesDone=false;S.log=[];S.ri=0;S.secScore={};S.timeline=[];S.tb=null;S.tbDone=false;S.awards=null;startRound();
+  S.queue=lines(S.custom);S.rqueue=lines(S.rcustom);S.used=[];S.usedR=[];S.usedC=[];S.lies={};S.liesDone=false;S.log=[];S.ri=0;S.introFor=-1;S.secScore={};S.timeline=[];S.tb=null;S.tbDone=false;S.awards=null;startRound();
 }
 function advance(){bank();if(S.tb&&!S.tbDone){tbNext();return}S.ri++;if(S.ri>=S.plan.length)finishOrTie();else startRound()}
 function doReveal(){
@@ -1167,6 +1180,9 @@ ${live?`<p class="lbl">Scores</p><div class="adj">${S.names.map((n,i)=>`<div>${t
 <div class="row" style="margin-bottom:10px">${S.phase==='round'&&S.cur.t!=='lie'?'<button type="button" class="ghost" id="sswap">New question</button>':''}${S.phase==='round'?'<button type="button" class="ghost" id="sskip">Skip this round</button>':''}<button type="button" class="ghost" id="send">End game now</button></div>`:'<p>Scores and round controls show up while a game is going.</p>'}
 <div class="row"><button type="button" class="ghost" id="sreset">Back to setup</button><button type="button" class="big" id="back">Done</button></div>`},
 
+partintro(){const t=S.plan[S.ri].t,parts=S.order.filter(x=>S.per[x]),k=parts.indexOf(t)+1,info=PARTINFO[t],turns=S.per[t],rounds=S.plan.filter(p=>p.t===t).length;
+  return `<div class="partcard"><small>Part ${k} of ${parts.length}</small><h2>${SEC[t]==='Write-in'?'Write-in questions':SEC[t]}</h2><p>${info.how}</p><div class="partscore">${info.score}</div><span>${t==='lie'?'One turn each':`${turns} turn${turns===1?'':'s'} each · ${rounds} rounds`}</span></div>
+  <button type="button" class="big" id="partGo">Start ${SEC[t]==='Write-in'?'write-in questions':SEC[t]}</button>`},
 tbintro(){const T=S.tb,ans=S.names.map((_,i)=>i).filter(i=>!T.p.includes(i));return `<div class="qcard"><span class="tag grp">Overtime</span><h2>We have a tie!</h2></div>
 <p class="center" style="font-size:19px">${T.p.map(nm).join(' & ')} are tied at ${S.score[T.p[0]]}.</p>
 <div class="note"><strong>One question, closest wins.</strong> ${ans.length?`${ans.map(nm).join(', ')} answer a number about themselves. ${T.p.map(nm).join(' & ')} guess the total.`:'Everyone answers a number about themselves, then guesses the total for everyone else.'} The closest guess wins. Dead even? Another question, until there's a winner.</div>
@@ -1203,9 +1219,9 @@ function cinfo(list,R,turns){
 
 function hostRender(force){try{hostRender0(force)}catch(e){console.error(e);$('#stage').innerHTML='<p class="kicker">Something went wrong</p><h2>Let\'s start fresh</h2><p>The saved game on this screen couldn\'t be loaded. Your names and settings are kept where possible.</p><button type="button" class="big" id="hardReset">Start fresh</button>'}}
 function hostRender0(force){
-  const inGame=['round','reveal','liecollect','tbintro'].includes(S.phase);
+  const inGame=['round','reveal','liecollect','tbintro','partintro'].includes(S.phase);
   const sc=liveScore(),mx=Math.max(0,...sc);
-  const rp=roundPts(),sl=secLive(),cs=curSec(),showSec=['round','reveal','liecollect'].includes(S.phase)&&cs&&!(S.cur&&S.cur.tb);
+  const rp=roundPts(),sl=secLive(),cs=curSec(),showSec=['round','reveal','liecollect','partintro'].includes(S.phase)&&cs&&!(S.cur&&S.cur.tb);
   $('#board').innerHTML=S.phase==='setup'?'':S.names.map((n,i)=>{const on=['round','reveal'].includes(S.phase)&&S.cur&&S.cur.who===i,lobby=S.phase==='lobby';
     const sub=lobby?'':S.phase==='reveal'&&rp[i]?`<small class="up">+${rp[i]} this round</small>`:S.cur&&S.cur.tb&&S.tb&&S.tb.p.includes(i)&&['round','reveal'].includes(S.phase)?'<small>In overtime</small>':showSec?`<small>${SEC[cs]}: ${sl[i]}</small>`:S.phase==='end'?'<small>Final</small>':'<small>&nbsp;</small>';
     return `<div class="pl ${on?'on':''} ${!lobby&&mx>0&&sc[i]===mx?'lead':''}">${tok(n||String(i+1),i)}<div class="pt"><b>${nm(i)}</b>${sub}</div>${lobby?'':`<i>${sc[i]}</i>`}</div>`}).join('');
@@ -1251,6 +1267,7 @@ function hostClick(b){
   if(id==='toSetup'){stripBots();S.phase='setup';pushHost();hostRender(true);return}
   if(id==='startGame'){snap();startGame();pushHost();hostRender(true);return}
   if(b.dataset.lie!=null){hv='lie:'+b.dataset.lie;hostRender(true);return}
+  if(id==='partGo'){snap();S.introFor=S.ri;startRound();pushHost();hostRender(true);return}
   if(id==='tbGo'){snap();tbRound();pushHost();hostRender(true);return}
   if(id==='startLies'){snap();S.liesDone=true;startRound();pushHost();hostRender(true);return}
   if(b.dataset.type!=null){const i=+b.dataset.type;tmpRank=Array.isArray(S.cur.subs[i])?S.cur.subs[i].slice():[];hv='type:'+i;hostRender(true);return}
@@ -1279,6 +1296,7 @@ function autoPlan(){
   if(S.phase==='round'&&everyoneIn())return {key:'rev:'+c.id,dur:4*k,btn:'reveal',label:'Revealing in'};
   if(S.phase==='reveal'&&c){const base={q:12,rank:10,lie:9,num:9,sd:8}[c.t]||9;return {key:'next:'+c.id+':'+autoTouch,dur:base*k,btn:'nextR',label:S.ri+1>=S.plan.length&&!c.tb?'Final results in':'Next turn in'}}
   if(S.phase==='liecollect'&&liesIn().length>=N())return {key:'lie:'+S.gid,dur:4*k,btn:'startLies',label:'Starting in'};
+  if(S.phase==='partintro')return {key:'part:'+S.ri,dur:9*k,btn:'partGo',label:'Starting in'};
   if(S.phase==='tbintro')return {key:'tb:'+(S.tb&&S.tb.n),dur:7*k,btn:'tbGo',label:'Overtime starts in'};
   return null;
 }
@@ -1354,6 +1372,7 @@ function phoneRender(force){
     h=P.liesDone&&!editing?`${warn}<div class="center">${tok(G.names[me],me,'lg')}<p class="kicker">Locked in</p><h2>Nice. Now keep a straight face.</h2><p>Your lie is <strong>${esc(P.lies[2])}</strong>. Watch the main screen.</p><button type="button" class="ghost" id="pedit">Change them</button></div>`
       :`${warn}<div class="qcard"><span class="tag grp">Only you can see this</span><h2>Two truths and a lie</h2></div><p>Write two things that are true about you and one believable lie. The main screen mixes them up.</p><form id="lieform">${lieInputs('pl',P.lies)}<p class="hint" id="lerr"></p><button type="submit" class="big">Lock them in</button></form>`;
   }
+  else if(G.phase==='partintro'&&PARTINFO[G.sec])h=`${warn}<div class="partcard"><small>Up next</small><h2>${SEC[G.sec]==='Write-in'?'Write-in questions':SEC[G.sec]}</h2><p>${PARTINFO[G.sec].how}</p><div class="partscore">${PARTINFO[G.sec].score}</div><span>Starting on the main screen…</span></div>`;
   else if(G.phase==='tbintro')h=`${warn}<div class="center"><p class="kicker">Overtime</p><h2>We have a tie!</h2><p>${(G.tbp||[]).map(i=>esc(G.names[i])).join(' & ')} go to sudden death. Watch the main screen.</p></div>`;
   else if(!r)h=`${warn}<h2>Watch the main screen</h2>`;
   else{
@@ -1400,7 +1419,7 @@ function phoneRender(force){
     }
   }
   const ro=roleOf();
-  if(ro)h=`<div class="rolebar rk-${ro.k}"><b>${ro.t}</b><span>${ro.s}</span></div>`+h;
+  if(ro&&ro.k!=='part')h=`<div class="rolebar rk-${ro.k}"><b>${ro.t}</b><span>${ro.s}</span></div>`+h;
   const rk=ro?(G.phase+':'+(r&&r.id)+':'+ro.t):'';
   if(ro&&rk!==lastRoleKey&&ro.k!=='watch'&&!(G.phase==='liecollect'&&P.liesDone))rolePop(ro);
   lastRoleKey=rk;
@@ -1409,6 +1428,7 @@ function phoneRender(force){
 function roleOf(){
   const r=G&&G.round,me=P.seat;if(me==null||!G)return null;
   const nmG=i=>esc(G.names[i]);
+  if(G.phase==='partintro'&&PARTINFO[G.sec])return {k:'part',t:'Up next: '+(SEC[G.sec]==='Write-in'?'Write-in questions':SEC[G.sec]),s:PARTINFO[G.sec].short};
   if(G.phase==='liecollect')return P.liesDone?null:{k:'ans',t:'Write yours',s:'Two true things about you and one believable lie'};
   if(G.phase!=='round'||!r)return null;
   const an=nmG(r.who);
@@ -1428,7 +1448,7 @@ let lastRoleKey='';
 function rolePop(ro){
   document.querySelectorAll('.rolepop').forEach(x=>x.remove());
   const d=document.createElement('div');d.className='rolepop rk-'+ro.k;d.setAttribute('role','alert');
-  d.innerHTML=`<div><small>Your role</small><b>${ro.t}</b><span>${ro.s}</span><em>Tap to start</em></div>`;
+  d.innerHTML=`<div><small>${ro.k==='part'?'New game':'Your role'}</small><b>${ro.t}</b><span>${ro.s}</span><em>${ro.k==='part'?'Tap to close':'Tap to start'}</em></div>`;
   d.addEventListener('click',()=>d.remove());document.body.appendChild(d);setTimeout(()=>d.remove(),3500);
 }
 function phoneClick(b){

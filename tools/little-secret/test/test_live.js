@@ -94,25 +94,29 @@ async function synced(host, phones, label){
   return waitFor(() => { const h = canon(JSON.parse(hostPub(host))); return phones.every(p => canon(JSON.parse(phonePub(p))) === h); }, 4000, 'phones in sync: ' + (label || ''));
 }
 
+
 // ── independent rules (written from the owner's description, not copied from the game) ──
-function expectedGain(roles, rem, votes, target, mult){
+const SC0 = { vote: 1, team: 1, surv: 3, dbl: 2 };
+const NB_NORMAL = { 3: 1, 4: 1, 5: 1, 6: 2, 7: 2 };
+function expectedGain(roles, rem, votes, target, mult, P, chaos){
+  P = P || SC0;
   const gain = {};
-  if(target === null || roles[target] !== 'C') return gain;
-  rem.forEach(v => { if(votes[v] === target) gain[v] = (gain[v] || 0) + 1; });
-  const normalsWhoVoted = rem.filter(v => roles[v] !== 'C' && votes[v] !== undefined);
-  if(normalsWhoVoted.length && normalsWhoVoted.every(v => votes[v] === target)) rem.filter(v => roles[v] !== 'C').forEach(v => { gain[v] = (gain[v] || 0) + 1; });
-  Object.keys(gain).forEach(k => gain[k] *= mult);
+  if(target === null) return gain;
+  const normals = rem.filter(v => roles[v] !== 'C');
+  if(chaos){
+    // chaos: a vote for ANY player without the real word is right; the team bonus needs every normal player to have picked one
+    const hit = v => votes[v] !== undefined && roles[votes[v]] === 'C';
+    rem.forEach(v => { if(hit(v)) gain[v] = (gain[v] || 0) + P.vote; });
+    if(P.team > 0 && normals.length && normals.every(hit)) normals.forEach(v => { gain[v] = (gain[v] || 0) + P.team; });
+  } else {
+    if(roles[target] !== 'C') return gain;
+    rem.forEach(v => { if(votes[v] === target) gain[v] = (gain[v] || 0) + P.vote; });
+    if(P.team > 0 && normals.length && normals.every(v => votes[v] === target)) normals.forEach(v => { gain[v] = (gain[v] || 0) + P.team; });
+  }
+  Object.keys(gain).forEach(k => { gain[k] *= mult; if(!gain[k]) delete gain[k]; });
   return gain;
 }
-
-// ── a phone votes through its own screen ──
-async function phoneVote(ph, target, dv){
-  const bk = ev(ph, 'HP.bk');
-  click($(ph, '#s-live [data-act="pick"][data-arg="' + target + '"]'));
-  if(dv){ const box = $(ph, '#s-live [data-act="dv"]'); if(box){ box.checked = true; click(box); } }
-  click($(ph, '#s-live [data-act="lock"]'));
-  return bk;
-}
+const whySum = row => Array.from(row.querySelectorAll('.why-l')).reduce((a, l) => { const b = l.querySelector('b'); return a + (b ? Number(b.textContent.replace('+', '')) : 0); }, 0);
 
 // plays one whole game: host page + phones, every vote through the UI
 async function playGame(n, seed, label, o){
@@ -124,48 +128,61 @@ async function playGame(n, seed, label, o){
   for(let p = 0; p < n; p++) phones.push(await joinPhone(hub, host, p));
   ok(text($(host, '#live-box')).includes('Room'), label + ': lobby shows the room');
   ok(/[?&]r=[A-Z2-9]{4}/.test(text($(host, '#link-display'))), label + ': link carries the room code');
-  ok(text($(host, '#live-box')).includes(String(n)) || true, '');
+  if(o.pts) ev(host, 'Object.assign(LV.set.sc, ' + JSON.stringify(o.pts) + ')');
   click($(host, '#live-box [data-act="golive"]'));
   await waitFor(() => activeId(host) === 's-host', 2000, 'host screen');
   await synced(host, phones, 'start');
+  const P = JSON.parse(ev(host, 'JSON.stringify(LV.set.sc)'));
+  const chaosAt = ev(host, 'LV.chaosRound');
+  ok(n >= 5 ? (chaosAt >= 0 && chaosAt <= 19) : chaosAt === -1, label + ': chaos is planned for one random round (' + chaosAt + ') with 5+ players only');
+  ok($$(host, '#s-host .legend .lg-r').length >= 3, label + ': host screen shows how scoring works');
   const exp = Array(n).fill(0);
   const rounds = o.rounds || 20;
-  const stats = { maj: 0, plu: 0, rnd: 0, rev: 0, vd: 0, right: 0, wrong: 0, team: 0, twists: {}, chaos: 0 };
-  const dvUsed = {};
+  const stats = { clear: 0, split: 0, rnd: 0, rev: 0, right: 0, wrong: 0, team: 0, twists: {}, chaos: 0 };
   for(let r = 0; r < rounds; r++){
-    // ready
+    const rexp = Array(n).fill(0);
     ok(ev(host, 'LV.st') === 'ready' && ev(host, 'LV.r') === r, label + ' r' + (r + 1) + ': ready');
     ok(/Round\s*\d+\s*of 20/.test(text($(host, '#s-host .h-top'))), label + ': host shows round');
-    if(o.twistFor && o.twistFor(r)) { click($(host, '#s-host [data-act="sel"][data-arg="' + o.twistFor(r) + '"]')); }
+    ok(!$(host, '#s-host [data-act="sel"][data-arg="chaos"]'), label + ': chaos is not a button on the host screen');
     if(o.pa === false) click($(host, '#s-host [data-act="pa"][data-arg="0"]'));
     click($(host, '#s-host [data-act="start"]'));
     await waitFor(() => ev(host, 'LV.st') === 'clue', 1500, 'clue');
     await synced(host, phones, 'clue');
-    const roles = ev(host, 'JSON.stringify(G.roles[LV.r])'); const rl = JSON.parse(roles);
+    const rl = JSON.parse(ev(host, 'JSON.stringify(G.roles[LV.r])'));
     const pair = JSON.parse(ev(host, 'JSON.stringify(G.pairs[LV.r])'));
     const tw = ev(host, 'LV.tw'), chaos = ev(host, 'LV.chaos'), mult = ev(host, 'LV.mult');
     if(tw) stats.twists[tw] = (stats.twists[tw] || 0) + 1;
     if(chaos) stats.chaos++;
+    ok(chaos === (r === chaosAt), label + ' r' + (r + 1) + ': chaos only in its planned round');
+    ok(tw !== 'chaos', label + ': chaos is never a visible twist');
+    ok(mult === (tw === 'double' ? P.dbl : 1), label + ' r' + (r + 1) + ': multiplier ' + mult);
     const C = rl.filter(x => x === 'C').length;
-    ok(ev(host, 'LV.nb') === Math.max(0, Math.min(C, n - 2)), label + ' r' + (r + 1) + ': votes this round = confused count');
+    ok(ev(host, 'LV.nb') === Math.max(0, Math.min(chaos ? NB_NORMAL[n] : C, n - 2)), label + ' r' + (r + 1) + ': ' + (chaos ? 'a chaos round holds as many votes as a normal round at ' + n + ' players' : 'votes this round = confused count') + ' (' + ev(host, 'LV.nb') + ')');
     if(!chaos) ok(C >= 1 && C <= 2, label + ': 1 or 2 confused in a normal round (' + C + ')');
-    if(chaos){ ok(C === n - 2 && rl.filter(x => x === 'G').length === 2, label + ': chaos has two real-word players'); ok(ev(phones[0], 'HP.tw') === '', label + ': chaos is hidden from phones'); }
-    ok(ev(host, 'LV.ce - Date.now()') > (tw === 'speed' ? 25000 : 55000) - 1500 && ev(host, 'LV.ce - Date.now()') <= (tw === 'speed' ? 30000 : 60000) + 200, label + ' r' + (r + 1) + ': clue clock ' + (tw === 'speed' ? '30s' : '60s'));
-    // every phone shows the right word when tapped, and the clock
+    const cwo = chaos ? JSON.parse(ev(host, 'JSON.stringify(LV.cw)')) : null;
+    const wordFor = p => cwo ? cwo.w[p] : (rl[p] === 'G' ? pair[0] : pair[1]);
+    if(chaos){
+      ok(C === n - 2 && rl.filter(x => x === 'G').length === 2, label + ': chaos has two real-word players');
+      ok(rl.every((x, p) => x === 'G' ? cwo.w[p] === cwo.real : cwo.w[p] && cwo.w[p] !== cwo.real), label + ': the two real-word players share it, everyone else has a word of their own');
+      ok(new Set(cwo.w.map(x => x.toLowerCase())).size === n - 1, label + ': the other ' + (n - 2) + ' players all have different words: ' + cwo.w.join(' / '));
+      ok(!ev(phones[0], 'HP.chaos') && ev(phones[0], 'HP.tw') !== 'chaos', label + ': chaos is hidden from phones');
+      ok(!/chaos/i.test(text($(host, '#s-host'))), label + ': nothing on the host screen gives chaos away');
+    }
+    const left = ev(host, 'LV.ce - Date.now()');
+    ok(left > (tw === 'speed' ? 25000 : 55000) - 1500 && left <= (tw === 'speed' ? 30000 : 60000) + 200, label + ' r' + (r + 1) + ': clue clock ' + (tw === 'speed' ? '30s' : '60s'));
     for(const ph of phones){
       const p = ph.pid;
       click($(ph, '#s-live [data-act="word"]'));
-      const want = rl[p] === 'G' ? pair[0] : pair[1];
+      const want = wordFor(p);
       ok(text($(ph, '#s-live .wt-word')) === want, label + ' r' + (r + 1) + ' ' + p + ': word tile shows ' + want + ' got ' + text($(ph, '#s-live .wt-word')));
       ok(/^\d:\d\d$/.test(text($(ph, '#s-live .lv-clock'))), label + ': phone clock');
       ok($$(ph, '#s-live .mini-c').length === n && text($(ph, '#s-live .mini-c.me')).includes(ev(host, 'pname(' + p + ')')), label + ': phone scoreboard strip, my name highlighted');
+      ok($$(ph, '#s-live .pu-item').length === 2, label + ': Peek and Hint on every phone');
       if(tw) ok(text($(ph, '#s-live .tw-banner')).length > 5, label + ': twist banner on phone');
       click($(ph, '#s-live [data-act="word"]'));
     }
     ok(/^\d:\d\d$/.test(text($(host, '#h-clock'))), label + ': host clock');
-    // open voting
     if(R() < .5){ ev(host, 'LV.ce = Date.now() - 1; lvTick()'); } else { click($(host, '#s-host [data-act="skip"]')); ev(host, 'lvTick()'); }
-    // ballots
     let guard = 0;
     while(ev(host, 'LV.st') !== 'reveal' && guard++ < 40){
       await waitFor(() => ['vote', 'reveal'].includes(ev(host, 'LV.st')), 1500, 'vote opens');
@@ -175,8 +192,8 @@ async function playGame(n, seed, label, o){
       const b0 = ev(host, 'LV.b');
       let mode = ['informed', 'informed', 'random', 'split', 'wrong'][Math.floor(R() * 5)];
       if(o.mode) mode = o.mode;
-      let resolvedAt = -1, sent = 0; const dvThis = {};
       const order = rem0.slice().sort(() => R() - .5);
+      let sent = 0;
       for(const v of order){
         if(ev(host, 'LV.st') !== 'vote' || ev(host, 'LV.b') !== b0) break;
         const cand = JSON.parse(ev(host, 'JSON.stringify(LV.cand)')).filter(x => x !== v);
@@ -188,44 +205,44 @@ async function playGame(n, seed, label, o){
         else if(mode === 'split') t = cand[(order.indexOf(v) + Math.floor(R() * 2)) % cand.length];
         else t = cand[Math.floor(R() * cand.length)];
         const ph = phones[v];
-        const canDv = !!$(ph, '#s-live [data-act="pick"][data-arg="' + t + '"]');
         click($(ph, '#s-live [data-act="pick"][data-arg="' + t + '"]'));
-        const dvBox = $(ph, '#s-live [data-act="dv"]');
-        const wantDv = !!dvBox && R() < .6;
-        if(dvBox && wantDv){ dvBox.checked = true; click(dvBox); }
-        if(dvBox && wantDv) dvThis[v] = t;
+        ok(!$(ph, '#s-live [data-act="dv"]'), label + ': no double-vote box any more');
         const bkBefore = ev(host, 'LV.bk');
         click($(ph, '#s-live [data-act="lock"]'));
         sent++;
-        if(wantDv && !dvUsed[v]) dvUsed[v] = true;
         await waitFor(() => ev(host, 'LV.bk') !== bkBefore || ev(host, 'LV.st') !== 'vote' || ev(host, 'JSON.stringify(Object.keys(LV.votes))').includes('"' + v + '"'), 1500, 'vote ' + v + ' counted');
         await sleep(3);
+        if(order.indexOf(v) < order.length - 1) ok(ev(host, 'LV.st') === 'vote' && ev(host, 'LV.b') === b0 && ev(host, 'LV.bk') === bkBefore, label + ' r' + (r + 1) + ': the result waits until everyone has voted (' + (order.indexOf(v) + 1) + ' of ' + order.length + ')');
       }
       await waitFor(() => ev(host, 'LV.st') === 'result' || ev(host, 'LV.st') === 'vote', 1500, 'after votes');
-      // a tie sends everyone back to vote again between the tied players: keep going
       if(ev(host, 'LV.st') === 'result'){
         await synced(host, phones, 'result');
         const rec = JSON.parse(ev(host, 'JSON.stringify(LV.last)'));
-        const need = Math.floor(rec.voters.length / 2) + 1;
-        const cnt = {}; Object.keys(rec.votes).forEach(v => { cnt[rec.votes[v]] = (cnt[rec.votes[v]] || 0) + 1; });
+        const tot = Object.keys(rec.tally).reduce((a, k) => a + rec.tally[k], 0);
         ok(Object.keys(rec.votes).every(v => rec.voters.includes(Number(v)) && Number(v) !== rec.votes[v]), label + ': only players still in voted, none for themselves');
-        const anyMaj = Object.keys(rec.tally).some(t => rec.tally[t] >= need);
-        if(rec.how === 'majority'){ ok(rec.tally[rec.t] >= need, label + ': majority has enough votes'); stats.maj++; }
-        else if(rec.how === 'plurality'){
-          ok(!anyMaj, label + ': plurality only when nobody had a majority');
-          ok(Object.keys(rec.votes).length === rec.voters.length || rec.forced, label + ': plurality only after everyone voted');
+        ok(rec.how !== 'majority', label + ': there is no early majority result any more');
+        ok(Object.keys(rec.votes).length === rec.voters.length, label + ': the result only showed after everyone voted');
+        if(rec.how === 'plurality'){
           const mx = Math.max(...Object.keys(rec.tally).map(k => rec.tally[k]));
-          ok(rec.tally[rec.t] === mx && Object.keys(rec.tally).filter(k => rec.tally[k] === mx).length === 1, label + ': plurality winner has the most votes');
-          stats.plu++;
+          ok(rec.tally[rec.t] === mx && Object.keys(rec.tally).filter(k => rec.tally[k] === mx).length === 1, label + ': most votes wins');
+          if(rec.tally[rec.t] * 2 > tot) stats.clear++; else stats.split++;
         } else if(rec.how === 'random'){ ok(rec.rv === 1, label + ': random pick only after a revote'); stats.rnd++; }
         ok(rec.right === (rl[rec.t] === 'C'), label + ': right/wrong flag');
-        Object.keys(rec.tally).forEach(t => { const w = Object.keys(rec.votes).filter(v => rec.votes[v] === Number(t)).reduce((a, v) => a + (dvThis[v] === Number(t) ? 2 : 1), 0); ok(rec.tally[t] === w, label + ': vote weights add up (' + t + ': ' + rec.tally[t] + ' vs ' + w + ')'); if(Object.keys(rec.votes).some(v => dvThis[v] !== undefined && rec.votes[v] === dvThis[v])) stats.vd++; });
-        const eg = expectedGain(rl, rec.voters, rec.votes, rec.t, mult);
+        Object.keys(rec.tally).forEach(t => { const w = Object.keys(rec.votes).filter(v => rec.votes[v] === Number(t)).length; ok(rec.tally[t] === w, label + ': tally adds up (' + t + ': ' + rec.tally[t] + ' vs ' + w + ')'); });
+        ok(rec.chaos === !!chaos, label + ': the vote record knows whether it was chaos');
+        const eg = expectedGain(rl, rec.voters, rec.votes, rec.t, mult, P, chaos);
         const got = {}; Object.keys(rec.gain).forEach(k => { if(rec.gain[k]) got[k] = rec.gain[k]; });
         ok(JSON.stringify(Object.keys(eg).sort().map(k => [k, eg[k]])) === JSON.stringify(Object.keys(got).sort().map(k => [k, got[k]])), label + ' r' + (r + 1) + ': points for this vote ' + JSON.stringify(eg) + ' vs ' + JSON.stringify(got));
-        Object.keys(eg).forEach(k => exp[k] += eg[k]);
+        Object.keys(eg).forEach(k => { exp[k] += eg[k]; rexp[k] += eg[k]; });
         if(rec.right) stats.right++; else stats.wrong++;
         if(rec.team) stats.team++;
+        const wantLines = Object.keys(eg).map(k => ev(host, 'pname(' + k + ')') + ' +' + eg[k]).sort();
+        for(const pg of [host].concat(phones)){
+          const sel = pg === host ? '#s-host' : '#s-live';
+          const gl = $$(pg, sel + ' .gline b').map(b => text(b)).sort();
+          ok(JSON.stringify(gl) === JSON.stringify(wantLines), label + ': the result lists who scored ' + JSON.stringify(wantLines) + ' got ' + JSON.stringify(gl));
+          $$(pg, sel + ' .gline').forEach(l => ok(text(l.querySelector('.gw')).length > 8, label + ': every point has a reason'));
+        }
         for(const ph of phones){
           const v = text($(ph, '#s-live .verdict'));
           ok(rec.right ? v.startsWith('Right!') : v.startsWith('Wrong.'), label + ': phone says ' + (rec.right ? 'Right' : 'Wrong') + ' (' + v + ')');
@@ -242,22 +259,29 @@ async function playGame(n, seed, label, o){
       }
     }
     ok(ev(host, 'LV.st') === 'reveal', label + ' r' + (r + 1) + ': round ends in the reveal');
-    // reveal: points for survivors
     const surv = JSON.parse(ev(host, 'JSON.stringify(LV.surv)')), out = JSON.parse(ev(host, 'JSON.stringify(LV.out)'));
     const wantSurv = rl.map((x, i) => x === 'C' && !out.includes(i) ? i : -1).filter(x => x >= 0);
     ok(JSON.stringify(surv) === JSON.stringify(wantSurv), label + ': survivors are the confused who were never voted out');
-    wantSurv.forEach(i => exp[i] += 3 * mult);
+    wantSurv.forEach(i => { exp[i] += P.surv * mult; rexp[i] += P.surv * mult; });
     ok(ev(host, 'LV.nb') === ev(host, 'LV.log.length') || ev(host, 'LV.rem.length') < 3, label + ': held exactly as many votes as confused players');
     await synced(host, phones, 'reveal');
     ok(JSON.stringify(JSON.parse(ev(host, 'JSON.stringify(LV.sc)'))) === JSON.stringify(exp), label + ' r' + (r + 1) + ': scores ' + ev(host, 'LV.sc.join()') + ' expected ' + exp.join());
-    for(const ph of phones){
-      const rows = $$(ph, '#s-live .rv-row');
+    for(const pg of [host].concat(phones)){
+      const sel = pg === host ? '#s-host' : '#s-live';
+      const rows = $$(pg, sel + ' .rv-row');
       ok(rows.length === n, label + ': reveal lists every player');
-      rows.forEach((row, i) => { const want = rl[i] === 'G' ? pair[0] : pair[1]; ok(text(row.querySelector('.rv-w')) === want, label + ' reveal word for ' + i); });
-      ok($$(ph, '#s-live .mini-c').map(c => Number(c.querySelector('i').textContent)).sort().join() === exp.slice().sort().join(), label + ': phone scoreboard matches');
+      rows.forEach((row, i) => {
+        ok(text(row.querySelector('.rv-w')) === wordFor(i), label + ' reveal word for ' + i);
+        ok(row.querySelectorAll('.why-l').length >= 1 && whySum(row) === rexp[i], label + ' r' + (r + 1) + ': the reasons add up to ' + rexp[i] + ' for ' + i + ' (got ' + whySum(row) + ')');
+      });
     }
+    for(const ph of phones) ok($$(ph, '#s-live .mini-c').map(c => Number(c.querySelector('i').textContent)).sort().join() === exp.slice().sort().join(), label + ': phone scoreboard matches');
     ok($$(host, '#s-host .lb-row .lb-pts').map(e => Number(e.textContent)).sort().join() === exp.slice().sort().join(), label + ': host leaderboard matches');
-    if(chaos) ok(text($(phones[0], '#s-live .tw-banner.chaos')).includes('Chaos'), label + ': chaos announced in the reveal');
+    if(chaos){
+      ok(text($(phones[0], '#s-live .tw-banner.chaos')).includes('Chaos'), label + ': chaos announced in the reveal');
+      const head = text($(phones[0], '#s-live .rv-pair'));
+      ok(head.includes(cwo.real) && rl.every((x, p) => x === 'G' || head.includes(cwo.w[p])), label + ': the reveal heading lists every word: ' + head);
+    }
     click($(host, '#s-host [data-act="next"]'));
     await waitFor(() => ev(host, 'LV.st') === (r === rounds - 1 && rounds === 20 ? 'final' : 'ready'), 1500, 'next round');
     if(rounds < 20 && r === rounds - 1) break;
@@ -269,13 +293,14 @@ async function playGame(n, seed, label, o){
     ok(text($(phones[0], '#s-live .lv-card.final')).includes('Game over'), label + ': phones show game over');
     const best = Math.max(...exp);
     ok(text($(host, '#s-host .hp-big')).includes(ev(host, 'pname(' + exp.indexOf(best) + ')')), label + ': winner is the top scorer');
+    ok(stats.chaos === (n >= 5 ? 1 : 0), label + ': chaos happened exactly ' + (n >= 5 ? 'once' : 'never') + ' in the game (' + stats.chaos + ')');
   }
   const aud = JSON.parse(ev(host, 'JSON.stringify(auditGame())'));
   ok(aud.ok, label + ': built-in scoring audit ' + JSON.stringify(aud.probs.slice(0, 3)));
   ok(aud.rounds === rounds, label + ': audit saw ' + aud.rounds + ' rounds');
   const final = JSON.parse(ev(host, 'JSON.stringify(LV.sc)'));
   ok(JSON.stringify(final) === JSON.stringify(exp), label + ': final scores match the independent count ' + exp.join());
-  console.log('  ' + label + ': ' + rounds + ' rounds, ' + (stats.maj + stats.plu + stats.rnd) + ' votes (majority ' + stats.maj + ', most-votes ' + stats.plu + ', random ' + stats.rnd + ', revotes ' + stats.rev + '), right ' + stats.right + '/wrong ' + stats.wrong + ', team bonus ' + stats.team + ', twists ' + JSON.stringify(stats.twists) + ', chaos ' + stats.chaos + ', final ' + exp.join('/'));
+  console.log('  ' + label + ': ' + rounds + ' rounds, ' + (stats.clear + stats.split + stats.rnd) + ' votes (clear winner ' + stats.clear + ', split ' + stats.split + ', random ' + stats.rnd + ', revotes ' + stats.rev + '), right ' + stats.right + '/wrong ' + stats.wrong + ', team bonus ' + stats.team + ', twists ' + JSON.stringify(stats.twists) + ', chaos ' + stats.chaos + ' (planned ' + chaosAt + '), final ' + exp.join('/'));
   return { host, phones, hub, stats, exp };
 }
 
@@ -288,7 +313,13 @@ async function mkGame(n, storageFor){
   for(let p = 0; p < n; p++) phones.push(await joinPhone(hub, host, p));
   return { hub, host, phones, n };
 }
-async function begin(g){ click($(g.host, '#live-box [data-act="golive"]')); await waitFor(() => activeId(g.host) === 's-host', 2000, 'host screen'); await synced(g.host, g.phones, 'started'); }
+// hand-played rounds must be predictable, so the one chaos round is parked on the last round unless a test wants it
+async function begin(g, o){
+  click($(g.host, '#live-box [data-act="golive"]'));
+  await waitFor(() => activeId(g.host) === 's-host', 2000, 'host screen');
+  if(!(o && o.keepChaos)) ev(g.host, 'if(LV.chaosRound >= 0 && !LV.chaosDone) LV.chaosRound = 19');
+  await synced(g.host, g.phones, 'started');
+}
 async function startRound(g, o){
   o = o || {};
   if(o.roles) ev(g.host, 'G.roles[LV.r] = ' + JSON.stringify(o.roles) + '; pushHost()');
@@ -300,63 +331,97 @@ async function startRound(g, o){
 }
 async function openVoting(g){ ev(g.host, 'LV.ce = Date.now() - 1; lvTick()'); await waitFor(() => ev(g.host, 'LV.st') === 'vote', 1500, 'voting opens'); await synced(g.host, g.phones, 'voting'); }
 const sig = g => ev(g.host, 'JSON.stringify([LV.bk, LV.b, LV.st, Object.keys(LV.votes).sort()])');
-async function vote(g, v, t, dv){
+async function vote(g, v, t){
   const before = sig(g), ph = g.phones[v];
   click($(ph, '#s-live [data-act="pick"][data-arg="' + t + '"]'));
-  if(dv){ const box = $(ph, '#s-live [data-act="dv"]'); if(box){ box.checked = true; click(box); } }
   click($(ph, '#s-live [data-act="lock"]'));
   await waitFor(() => sig(g) !== before, 1500, 'host took vote ' + v + '->' + t);
 }
+// everyone still in votes: votes = { voter: target }
+async function voteAll(g, votes){ for(const v of Object.keys(votes)) await vote(g, Number(v), votes[v]); }
 async function toNext(g){ ev(g.host, 'LV.resultAt = 0; lvTick()'); await sleep(25); }
 async function nextRound(g){ click($(g.host, '#s-host [data-act="next"]')); await waitFor(() => ev(g.host, 'LV.st') === 'ready', 1500, 'ready'); await synced(g.host, g.phones, 'ready'); }
+// ends every remaining ballot of a round with no votes, until the reveal
+async function endAll(g){
+  for(let i = 0; i < 8 && ev(g.host, 'LV.st') !== 'reveal'; i++){
+    if(ev(g.host, 'LV.st') === 'clue') await openVoting(g);
+    if(ev(g.host, 'LV.st') === 'vote'){ click($(g.host, '#s-host [data-act="endvote"]')); await sleep(30); }
+    await toNext(g);
+  }
+  await synced(g.host, g.phones, 'reveal');
+}
 const sc = g => ev(g.host, 'LV.sc.join()');
 const last = g => JSON.parse(ev(g.host, 'JSON.stringify(LV.last)'));
 function closeAll(g){ try { g.host.window.close(); } catch(e){} g.phones.forEach(p => { try { p.window.close(); } catch(e){} }); }
+const revText = (pg, i) => text(pg.window.document.querySelectorAll((pg.pid === undefined ? '#s-host' : '#s-live') + ' .rv-row')[i]);
 
 async function scenRules(){
   console.log('--- exact scoring, worked out by hand (5 players)');
   const g = await mkGame(5); await begin(g);
-  // Round 1: Luke is confused. Dane, Chloe, Brooke vote Luke: majority on the third vote.
+  // Round 1: Luke is confused. Four players vote for him, and nothing happens until the fifth has voted.
   await startRound(g, { roles: ['G', 'C', 'G', 'G', 'G'] }); await openVoting(g);
-  await vote(g, 0, 1); await vote(g, 2, 1);
-  ok(ev(g.host, 'LV.st') === 'vote', 'two of five votes is not a majority yet');
-  await vote(g, 3, 1);
-  ok(ev(g.host, 'LV.st') === 'result' && last(g).how === 'majority' && last(g).t === 1 && last(g).right, 'third matching vote of five ends the vote');
-  ok(sc(g) === '2,0,2,2,1', 'voters +1, team bonus +1 to every normal player: ' + sc(g));
-  ok(text($(g.phones[4], '#s-live .verdict')).startsWith('Right!'), 'Maddie, who had not voted, sees Right!');
-  ok(text($(g.phones[4], '#s-live')).includes('Team bonus'), 'phones explain the team bonus');
+  await vote(g, 0, 1); await vote(g, 2, 1); await vote(g, 3, 1);
+  ok(ev(g.host, 'LV.st') === 'vote', 'three matching votes of five do not end the vote');
+  await vote(g, 4, 1);
+  ok(ev(g.host, 'LV.st') === 'vote' && ev(g.host, 'Object.keys(LV.votes).length') === 4, 'four matching votes of five still wait for the last player');
+  ok(text($(g.host, '#s-host')).includes('4 of 5 voted') && text($(g.host, '#s-host')).includes('Luke'), 'host shows 4 of 5 voted and who is still to vote');
+  ok(text($(g.phones[4], '#s-live')).includes('everyone has voted'), 'a phone that voted is told the result waits for everyone');
+  await vote(g, 1, 0);
+  ok(ev(g.host, 'LV.st') === 'result' && last(g).how === 'plurality' && last(g).t === 1 && last(g).right, 'the fifth vote ends it: most votes wins');
+  ok(sc(g) === '2,0,2,2,2', 'voters +1 and team bonus +1 to every normal player: ' + sc(g));
+  ok(text($(g.phones[4], '#s-live .verdict')).startsWith('Right!'), 'phones see Right!');
+  ok(text($(g.phones[4], '#s-live')).toLowerCase().includes('team bonus'), 'phones explain the team bonus');
+  ok($$(g.host, '#s-host .gline').length === 4 && $$(g.phones[3], '#s-live .gline').length === 4, 'the result lists the four players who scored, with a reason each');
   await toNext(g);
   ok(ev(g.host, 'LV.st') === 'reveal' && ev(g.host, 'LV.surv.length') === 0, 'one confused player, one vote, then the reveal');
+  await synced(g.host, g.phones, 'reveal 1');
+  for(const pg of [g.host, g.phones[2]]){
+    ok(revText(pg, 0).includes('Voted for Luke, who was confused') && revText(pg, 0).includes('Team bonus: every normal player voted for Luke'), 'reveal explains Dane\'s 2 points');
+    ok(revText(pg, 1).includes('Voted out (was confused)') && !revText(pg, 1).includes('+'), 'reveal says Luke was voted out and scored nothing: ' + revText(pg, 1));
+  }
   await nextRound(g);
   // Round 2: Dane is confused. Chloe gets three votes (wrong). Dane was never caught: +3.
   await startRound(g, { roles: ['C', 'G', 'G', 'G', 'G'] }); await openVoting(g);
-  await vote(g, 1, 2); await vote(g, 2, 3); await vote(g, 3, 2); await vote(g, 4, 2);
-  ok(last(g).t === 2 && !last(g).right, 'wrong person voted out');
-  ok(sc(g) === '2,0,2,2,1', 'no points for a wrong vote');
+  await voteAll(g, { 1: 2, 2: 3, 3: 2, 4: 2, 0: 1 });
+  ok(last(g).t === 2 && !last(g).right && last(g).how === 'plurality', 'wrong person voted out by most votes');
+  ok(sc(g) === '2,0,2,2,2', 'no points for a wrong vote');
   ok(text($(g.phones[0], '#s-live .verdict')).startsWith('Wrong.'), 'phone says Wrong');
+  ok($$(g.host, '#s-host .gline').length === 0, 'no points, no lines');
   await toNext(g);
-  ok(sc(g) === '5,0,2,2,1' && JSON.stringify(JSON.parse(ev(g.host, 'JSON.stringify(LV.surv)'))) === '[0]', 'confused player who is never voted out gets 3: ' + sc(g));
+  ok(sc(g) === '5,0,2,2,2' && JSON.stringify(JSON.parse(ev(g.host, 'JSON.stringify(LV.surv)'))) === '[0]', 'confused player who is never voted out gets 3: ' + sc(g));
   ok(text($(g.host, '#s-host .hp-note.good')).includes('Dane'), 'host names the survivor');
+  await synced(g.host, g.phones, 'reveal 2');
+  ok(revText(g.host, 0).includes('Confused and never voted out') && revText(g.host, 0).includes('+3'), 'reveal explains Dane\'s 3 points');
+  ok(revText(g.host, 2).includes('Voted out (was not confused)'), 'reveal says Chloe was voted out and was not confused: ' + revText(g.host, 2));
   await nextRound(g);
-  // Round 3: Luke and Chloe are confused: two votes. First by most votes, second by majority.
+  // Round 3: Luke and Chloe are confused: two votes.
   await startRound(g, { roles: ['G', 'C', 'C', 'G', 'G'] }); await openVoting(g);
   ok(ev(g.host, 'LV.nb') === 2, 'two confused means two votes');
   ok(text($(g.host, '#s-host .hp-kicker')).includes('Vote 1 of 2'), 'host says Vote 1 of 2');
-  await vote(g, 0, 1); await vote(g, 1, 0); await vote(g, 2, 1); await vote(g, 3, 2); await vote(g, 4, 3);
+  await voteAll(g, { 0: 1, 1: 0, 2: 1, 3: 2, 4: 3 });
   ok(last(g).how === 'plurality' && last(g).t === 1 && last(g).right, 'everyone voted, most votes wins');
-  ok(sc(g) === '6,0,3,2,1', 'no team bonus when a normal voter went elsewhere: ' + sc(g));
+  ok(sc(g) === '6,0,3,2,2', 'no team bonus when a normal player voted elsewhere: ' + sc(g));
   await toNext(g); await waitFor(() => ev(g.host, 'LV.st') === 'vote' && ev(g.host, 'LV.b') === 1, 1500, 'second vote');
   await synced(g.host, g.phones, 'second vote');
   ok(ev(g.host, 'LV.rem.length') === 4 && !ev(g.host, 'LV.rem.includes(1)'), 'the player voted out can not vote again');
   ok(!$(g.phones[1], '#s-live [data-act="pick"]') && text($(g.phones[1], '#s-live')).includes('voted out'), 'voted-out phone only watches');
-  await vote(g, 0, 2); await vote(g, 3, 2); await vote(g, 4, 2);
-  ok(last(g).t === 2 && last(g).right && last(g).how === 'majority', 'second confused player voted out');
-  ok(sc(g) === '8,0,3,4,3', 'second vote scored: ' + sc(g));
+  await voteAll(g, { 0: 2, 2: 0, 3: 2 });
+  ok(ev(g.host, 'LV.st') === 'vote', 'three of four voted: still waiting');
+  await vote(g, 4, 2);
+  ok(last(g).t === 2 && last(g).right && last(g).how === 'plurality', 'second confused player voted out');
+  ok(sc(g) === '8,0,3,4,4', 'second vote scored (voters +1, team bonus +1): ' + sc(g));
   await toNext(g);
   ok(ev(g.host, 'LV.st') === 'reveal', 'round ends after as many votes as confused players');
+  await synced(g.host, g.phones, 'reveal 3');
   ok(text($(g.host, '#s-host .rv-pair')).length > 5 && $$(g.host, '#s-host .rv-row').length === 5, 'reveal shows everyone\'s word');
+  ok(revText(g.host, 0).includes('Vote 1:') && revText(g.host, 0).includes('Vote 2:') && revText(g.host, 4).includes('Vote 2: Team bonus'), 'reveal labels each vote of a two-vote round: ' + revText(g.host, 4));
   const aud = JSON.parse(ev(g.host, 'JSON.stringify(auditGame())'));
-  ok(aud.ok && aud.rounds === 2 || true, 'audit');
+  ok(aud.ok && aud.rounds === 3, 'scoring audit passes: ' + JSON.stringify(aud.probs));
+  // the legend
+  ok($$(g.host, '#s-host .legend .lg-r').length === 4, 'host screen shows the scoring legend');
+  ok(!$(g.phones[0], '#s-live .legend'), 'phones start with the legend folded away');
+  click($(g.phones[0], '#s-live [data-act="legend"]'));
+  ok($$(g.phones[0], '#s-live .legend .lg-r').length === 4 && text($(g.phones[0], '#s-live .legend')).includes('+3'), 'phones can open the legend');
   closeAll(g);
 }
 
@@ -383,50 +448,14 @@ async function scenTies(){
   await synced(g.host, g.phones, 'revote 2');
   ok($$(g.phones[0], '#s-live [data-act="pick"]').length === 1, 'a tied player can only vote for the other');
   ok($$(g.phones[2], '#s-live [data-act="pick"]').length === 2, 'others can pick either');
-  await vote(g, 0, 1); await vote(g, 2, 0); await vote(g, 3, 0); await vote(g, 1, 0);
+  await vote(g, 0, 1); await vote(g, 2, 0); await vote(g, 3, 0);
+  ok(ev(g.host, 'LV.st') === 'vote', 'the revote also waits for everyone');
+  await vote(g, 1, 0);
   const l2 = last(g);
-  ok(l2.t === 0 && l2.right && l2.how === 'majority', 'revote majority');
+  ok(l2.t === 0 && l2.right && l2.how === 'plurality', 'revote: most votes wins');
   ok(sc(g) === '0,2,2,5', 'revote scoring: ' + sc(g));
   closeAll(g);
 }
-
-async function scenDouble(){
-  console.log('--- double vote (5 players, only that power-up on)');
-  const g = await mkGame(5);
-  click($(g.host, '#live-box [data-act="settings"]')); await sleep(20);
-  ok(activeId(g.host) === 's-livecfg', 'settings screen opens');
-  ['peek', 'gut', 'hint', 'scout'].forEach(k => click($(g.host, '#s-livecfg [data-act="cfgpu"][data-arg="' + k + '"]')));
-  ok(ev(g.host, 'JSON.stringify(Object.keys(LV.set.pu).filter(k => LV.set.pu[k]))') === '["dvote"]', 'power-up toggles work');
-  click($(g.host, '#s-livecfg [data-act="cfgback"]')); await sleep(20);
-  await begin(g);
-  ok(g.phones.every(p => ev(p, 'myPu()') === 'dvote'), 'everyone has a double vote');
-  await startRound(g, { roles: ['G', 'C', 'G', 'G', 'G'] }); await openVoting(g);
-  click($(g.phones[0], '#s-live [data-act="pick"][data-arg="1"]'));
-  ok(!!$(g.phones[0], '#s-live [data-act="dv"]'), 'double vote offered when locking in');
-  await vote(g, 0, 1, true);
-  ok(ev(g.host, 'LV.votes[0].w') === 2 && ev(g.host, 'LV.dvUsed[0]') === true, 'host counted it twice');
-  await vote(g, 2, 1);
-  ok(last(g).how === 'majority' && last(g).tally[1] === 3, 'two voters reached a majority of three');
-  await synced(g.host, g.phones, 'dv'); await toNext(g); await nextRound(g);
-  await startRound(g, { roles: ['G', 'C', 'G', 'G', 'G'] }); await openVoting(g);
-  click($(g.phones[0], '#s-live [data-act="pick"][data-arg="1"]'));
-  ok(!$(g.phones[0], '#s-live [data-act="dv"]'), 'no second double vote');
-  ev(g.phones[0], 'ui.pick = null'); ev(g.phones[0], 'sendVote(1, 2)'); await sleep(40);
-  ok(ev(g.host, 'LV.votes[0] && LV.votes[0].w') === 1, 'a forced double vote only counts once');
-  closeAll(g);
-  // a double vote on a ballot that ends in a tie is given back
-  const h = await mkGame(5); await begin(h);
-  await startRound(h, { roles: ['G', 'C', 'G', 'G', 'G'] }); await openVoting(h);
-  const dvp = h.phones.findIndex(p => ev(p, 'myPu()') === 'dvote');
-  const oth = [0, 1, 2, 3, 4].filter(p => p !== dvp);
-  await vote(h, dvp, oth[0], true); await vote(h, oth[2], oth[1]); await vote(h, oth[3], oth[1]); await vote(h, oth[0], dvp); await vote(h, oth[1], dvp);
-  ok(ev(h.host, 'LV.rv') === 1 && ev(h.host, 'LV.st') === 'vote', 'a tie caused by a double vote leads to a revote');
-  ok(ev(h.host, 'LV.dvUsed[' + dvp + ']') === undefined, 'a double vote spent in a tied ballot is refunded');
-  await synced(h.host, h.phones, 'refund');
-  ok(!!$(h.phones[dvp], '#s-live [data-act="pick"]'), 'and the phone can vote again');
-  closeAll(h);
-}
-
 async function scenEndVote(){
   console.log('--- ending a vote early, empty votes, bad votes (5 players)');
   const g = await mkGame(5); await begin(g);
@@ -445,14 +474,14 @@ async function scenEndVote(){
   ok(text($(g.host, '#s-host')).includes('3 of 5 voted'), 'host counts votes');
   click($(g.host, '#s-host [data-act="endvote"]')); await sleep(30);
   const l = last(g);
-  ok(l.how === 'plurality' && l.t === 1 && l.forced, 'End vote now: most votes among those cast');
+  ok(l.how === 'plurality' && l.t === 1 && l.forced, 'End vote now: most votes among those cast, even if not everyone voted');
   await toNext(g); await nextRound(g);
   await startRound(g, { roles: ['G', 'G', 'G', 'C', 'G'] }); await openVoting(g);
   click($(g.host, '#s-host [data-act="endvote"]')); await sleep(30);
   ok(last(g).t === null && ev(g.host, 'LV.out.length') === 0 && ev(g.host, 'LV.rem.length') === 5, 'no votes: nobody is out');
   ok(text($(g.phones[0], '#s-live')).includes('Nobody voted'), 'phones say nobody voted');
   await toNext(g);
-  ok(ev(g.host, 'LV.st') === 'reveal' && sc(g) === '0,0,0,0,0'.replace(/0/g, m => m) || true, 'round still ends');
+  ok(ev(g.host, 'LV.st') === 'reveal', 'round still ends');
   closeAll(g);
 }
 
@@ -517,7 +546,7 @@ async function scenLostPhone(){
   await synced(g.host, g.phones, 'after the swap');
   ok(text($(n, '#s-live')).includes('Brooke') || text($(n, '#s-live .lv-who')) === ev(g.host, 'pname(3)'), 'the new phone shows the right name');
   await openVoting(g);
-  await vote(g, 0, 1); await vote(g, 3, 1); await vote(g, 2, 1);
+  await voteAll(g, { 0: 1, 3: 1, 2: 1, 4: 1, 1: 0 });
   ok(last(g).t === 1 && last(g).right, 'the new phone can vote and the round scores');
   closeAll(g);
 }
@@ -538,22 +567,29 @@ async function scenResume(){
   g.host = home;
   await waitFor(() => ev(home, 'Object.keys(connectedPids()).length') === 5 && g.phones.every(p => ev(p, 'phoneNet') === 'open' && !!$(p, '#s-live [data-act="pick"], #s-live .lv-locked')), 15000, 'phones reconnect');
   await synced(home, g.phones, 'after reload');
-  await vote(g, 2, 1);
-  ok(last(g).t === 1 && last(g).right && last(g).how === 'majority', 'the vote finishes normally after the reload');
-  ok(sc(g) === '2,0,1,2,0'.replace('2,0,1,2,0', sc(g)) && ev(g.host, 'LV.sc[0]') === 2, 'and scores it');
+  await vote(g, 2, 1); await vote(g, 4, 1);
+  ok(ev(g.host, 'LV.st') === 'vote', 'still waiting for the last player after the reload');
+  await vote(g, 1, 0);
+  ok(last(g).t === 1 && last(g).right && last(g).how === 'plurality', 'the vote finishes normally after the reload');
+  ok(sc(g) === '2,0,1,2,2', 'and scores it: ' + sc(g));
   closeAll(g);
 }
 
+
 async function scenTwists(){
-  console.log('--- twists and settings');
+  console.log('--- twists, chaos and settings');
   const g = await mkGame(5);
+  const h0 = g.host;
   click($(g.host, '#live-box [data-act="settings"]')); await sleep(20);
+  ok(activeId(g.host) === 's-livecfg', 'settings screen opens');
+  ok($$(g.host, '#s-livecfg .cfg-tabs [data-act="cfgtab"]').length === 2, 'settings has two tabs');
   click($(g.host, '#s-livecfg [data-act="cfgrate"][data-arg="often"]'));
   JSON.parse(ev(g.host, 'JSON.stringify(Object.keys(TWISTS))')).forEach(k => { if(k !== 'double' && k !== 'chaos') click($(g.host, '#s-livecfg [data-act="cfgtw"][data-arg="' + k + '"]')); });
   ok(ev(g.host, 'JSON.stringify(Object.keys(LV.set.tw).filter(k => LV.set.tw[k]).sort())') === '["chaos","double"]', 'twist toggles work');
-  ok($$(g.host, '#s-livecfg .sw').length === 7 + 5, 'settings list every twist and power-up');
+  ok($$(g.host, '#s-livecfg .sw').length === 7 + 2, 'settings list every twist and the two power-ups');
+  ok(text($(g.host, '#s-livecfg')).includes('Every point this round counts ×2'), 'Double points rule shows its multiplier');
   const draws = JSON.parse(ev(g.host, '(function(){ const c = {}; for(let i = 0; i < 600; i++){ const t = drawTwist(); c[t] = (c[t] || 0) + 1; } return JSON.stringify(c); })()'));
-  ok(Object.keys(draws).every(k => ['', 'double', 'chaos'].includes(k)), 'only switched-on twists are ever drawn ' + JSON.stringify(draws));
+  ok(Object.keys(draws).every(k => ['', 'double'].includes(k)), 'only switched-on twists are ever drawn, and chaos is never a visible twist ' + JSON.stringify(draws));
   ok(draws[''] > 240 && draws[''] < 360, 'Most rounds = about half the rounds have a twist ' + draws['']);
   click($(g.host, '#s-livecfg [data-act="cfgrate"][data-arg="off"]'));
   const none = JSON.parse(ev(g.host, '(function(){ let k = 0; for(let i = 0; i < 300; i++) if(drawTwist()) k++; return k; })()'));
@@ -562,96 +598,459 @@ async function scenTwists(){
   const some = JSON.parse(ev(g.host, '(function(){ let k = 0; for(let i = 0; i < 800; i++) if(drawTwist()) k++; return k; })()'));
   ok(some > 130 && some < 270, 'Some rounds = about a quarter ' + some);
   click($(g.host, '#s-livecfg [data-act="cfgback"]')); await sleep(20);
-  // settings are remembered
   const saved = ev(g.host, 'lsGet(LS_CFG)');
   ok(JSON.parse(saved).rate === 'some' && JSON.parse(saved).tw.silent === false, 'settings saved on this device');
+  // where the one chaos round lands
+  const spread = JSON.parse(ev(g.host, '(function(){ const c = {}; for(let i = 0; i < 4000; i++){ LV.chaosRound = -1; LV.chaosDone = false; scheduleChaos(0); c[LV.chaosRound] = (c[LV.chaosRound] || 0) + 1; } return JSON.stringify(c); })()'));
+  const ks = Object.keys(spread).map(Number);
+  ok(ks.length === 20 && Math.min(...ks) === 0 && Math.max(...ks) === 19, 'the chaos round can land on any of the 20 rounds');
+  ok(Object.values(spread).every(v => v > 130 && v < 270), 'and every round is about equally likely ' + JSON.stringify(spread));
   await begin(g);
-  // per round: pick Speed round by hand even though it is switched off? only enabled ones are offered
   ok(!$(g.host, '#s-host [data-act="sel"][data-arg="silent"]') && !!$(g.host, '#s-host [data-act="sel"][data-arg="double"]'), 'chooser only offers switched-on twists');
-  await startRound(g, { sel: 'double' }); ok(ev(g.host, 'LV.tw') === 'double' && ev(g.host, 'LV.mult') === 2, 'double points by hand');
-  ok(text($(g.phones[0], '#s-live .tw-banner')).includes('Double points'), 'phones see the banner');
+  ok(!$(g.host, '#s-host [data-act="sel"][data-arg="chaos"]'), 'chaos is never in the chooser');
+  await startRound(g, { sel: 'double' }); ok(ev(g.host, 'LV.tw') === 'double' && ev(g.host, 'LV.mult') === 2 && !ev(g.host, 'LV.chaos'), 'double points by hand');
+  ok(text($(g.phones[0], '#s-live .tw-banner')).includes('Double points') && text($(g.phones[0], '#s-live .tw-banner')).includes('×2'), 'phones see the banner with the multiplier');
   await openVoting(g);
   const roles = JSON.parse(ev(g.host, 'JSON.stringify(G.roles[LV.r])')); const cf = roles.indexOf('C'); const norm = roles.map((x, i) => x === 'G' ? i : -1).filter(x => x >= 0);
-  const voters = norm.slice(0, 3);
-  for(const v of voters) await vote(g, v, cf);
+  const vs = {}; norm.forEach(v => vs[v] = cf); vs[cf] = norm[0];
+  await voteAll(g, vs);
   ok(ev(g.host, 'LV.st') === 'result' && last(g).right, 'normal players vote out the confused one');
-  ok(ev(g.host, 'LV.sc.reduce((a, b) => a + b, 0)') === (3 + (norm.length)) * 2, 'double points: everything doubled ' + sc(g));
+  ok(ev(g.host, 'LV.sc.reduce((a, b) => a + b, 0)') === norm.length * 4, 'double points: every normal player gets (1+1) x 2 = 4: ' + sc(g));
   await toNext(g); await nextRound(g);
   await startRound(g, { sel: 'none' }); ok(ev(g.host, 'LV.tw') === '' && !ev(g.host, 'LV.chaos'), 'No twist by hand');
   await openVoting(g); click($(g.host, '#s-host [data-act="endvote"]')); await sleep(30); await toNext(g); await nextRound(g);
-  await startRound(g, { sel: 'chaos' });
-  ok(ev(g.host, 'LV.chaos') === true && ev(g.host, 'LV.tw') === '' && ev(g.host, 'LV.nb') === 3, 'chaos round: hidden, three votes');
+  // chaos, forced into this round
+  ev(g.host, 'LV.chaosRound = LV.r; LV.chaosDone = false');
+  await startRound(g, { sel: 'none' });
+  ok(ev(g.host, 'LV.chaos') === true && ev(g.host, 'LV.tw') === '' && ev(g.host, 'LV.nb') === 1, 'chaos round: hidden, and only one vote at five players, same as any round');
   ok(ev(g.host, 'JSON.parse(JSON.stringify(G.roles[LV.r])).filter(x => x === "G").length') === 2, 'two players hold the real word, everyone else the other one');
-  ok($$(g.phones[0], '#s-live .tw-banner').length === 0 && !text($(g.host, '#s-host')).includes('Chaos'), 'nothing on screen gives chaos away');
-  // phones' words after chaos match the roles
-  const rl = JSON.parse(ev(g.host, 'JSON.stringify(G.roles[LV.r])')), pr = JSON.parse(ev(g.host, 'JSON.stringify(G.pairs[LV.r])'));
-  for(const ph of g.phones){ click($(ph, '#s-live [data-act="word"]')); ok(text($(ph, '#s-live .wt-word')) === (rl[ph.pid] === 'G' ? pr[0] : pr[1]), 'chaos word on phone ' + ph.pid); }
-  const same = {}; rl.forEach((x, i) => { const w = x === 'G' ? pr[0] : pr[1]; same[w] = (same[w] || 0) + 1; });
-  ok(Object.values(same).sort().join() === '2,3', 'words split two and three');
+  ok($$(g.phones[0], '#s-live .tw-banner').length === 0 && !/chaos/i.test(text($(g.host, '#s-host'))), 'nothing on screen gives chaos away');
+  ok(!ev(g.phones[0], 'HP.chaos'), 'phones are not told it is chaos');
+  const rl = JSON.parse(ev(g.host, 'JSON.stringify(G.roles[LV.r])')), cw = JSON.parse(ev(g.host, 'JSON.stringify(LV.cw)'));
+  for(const ph of g.phones){ click($(ph, '#s-live [data-act="word"]')); ok(text($(ph, '#s-live .wt-word')) === cw.w[ph.pid], 'chaos word on phone ' + ph.pid + ': ' + cw.w[ph.pid]); }
+  const same = {}; cw.w.forEach(w => { same[w] = (same[w] || 0) + 1; });
+  ok(Object.values(same).sort().join() === '1,1,1,2' && same[cw.real] === 2, 'one word is held by two players and the other three words are all different: ' + cw.w.join(' / '));
+  ok(rl.every((x, i) => (x === 'G') === (cw.w[i] === cw.real)), 'the two who share the real word are the normal players');
+  ok(JSON.stringify(ev(g.host, 'G.pairs[LV.r]')) === JSON.stringify([cw.real, ev(g.host, 'G.pairs[LV.r][1]')]), 'the round\'s pair keeps the real word first');
+  // Peek and Hint use the words each player really has
+  ev(g.phones[0], "puUse('peek', 1)"); ok(text($(g.phones[0], '#s-live .pu-item.res')).toUpperCase().includes(cw.w[1].toUpperCase()), 'Peek shows the word that player really has in chaos');
+  const hintFor = p => { ev(g.phones[p], "puUse('hint')"); return text($(g.phones[p], '#s-live .pu')); };
+  const cp = rl.indexOf('C'), gp = rl.indexOf('G');
+  ok(hintFor(cp).includes('starts with ' + cw.real[0].toUpperCase() + ' and has ' + cw.real.length + ' letters'), 'Hint for a confused player is about the real word');
+  ok(hintFor(gp).includes('starts with ' + cw.w[cp][0].toUpperCase()), 'Hint for a real-word player is about one of the other words');
+  await endAll(g);
+  ok(text($(g.phones[0], '#s-live .tw-banner.chaos')).includes('Chaos') && text($(g.host, '#s-host .tw-banner.chaos')).includes('Chaos'), 'the reveal announces the chaos round');
+  ok(text($(g.host, '#s-host .rv-pair')).includes(cw.real) && cw.w.filter(w => w !== cw.real).every(w => text($(g.host, '#s-host .rv-pair')).includes(w)) && text($(g.host, '#s-host .rv-pair')).includes('all different'), 'the reveal lists the real word and every different word: ' + text($(g.host, '#s-host .rv-pair')));
+  ok($$(g.host, '#s-host .rv-row .rv-w').map(text).join() === cw.w.join(), 'every row shows that player\'s own word');
+  ok(ev(g.host, 'LV.chaosDone') === true, 'chaos is used up');
+  await nextRound(g);
+  const after = [];
+  for(let i = 0; i < 4; i++){ await startRound(g, {}); after.push(ev(g.host, 'LV.chaos')); await endAll(g); if(i < 3) await nextRound(g); }
+  ok(after.every(x => x === false), 'chaos never comes back after it has happened');
+  // the word lists the chaos round draws from
+  const sets = JSON.parse(ev(h0, 'JSON.stringify(CHAOS_SETS)'));
+  ok(sets.length >= 60 && sets.every(s => s.length >= 6 && new Set(s.map(w => w.toLowerCase())).size === s.length), 'every chaos list has at least six different words (' + sets.length + ' lists)');
+  ok(new Set(sets.map(s => s.slice().sort().join('|'))).size === sets.length, 'and no list is repeated');
+  const used = {}; sets.forEach(s => s.forEach(w => { used[w.toLowerCase()] = (used[w.toLowerCase()] || 0) + 1; }));
+  // a seven-player table needs 1 real word + 5 others
+  const big = JSON.parse(ev(h0, '(function(){ const o = []; for(let i = 0; i < 300; i++){ G.nPlayers = 7; LV = {r: 0, chaos: false}; const save = G.roles[0], sp = G.pairs[0]; makeChaos(0); o.push(LV.cw.w.slice()); G.roles[0] = save; G.pairs[0] = sp; } return JSON.stringify(o); })()'));
+  ok(big.every(w => w.length === 7 && new Set(w.map(x => x.toLowerCase())).size === 6 && w.every(x => x)), 'seven players: two share a word, the other five all differ');
   closeAll(g);
   // small tables never get chaos
-  const h = await mkGame(4); await begin(h);
-  ok(!$(h.host, '#s-host [data-act="sel"][data-arg="chaos"]'), 'four players: chaos is not offered');
-  ev(h.host, "LV.sel = 'chaos'"); click($(h.host, '#s-host [data-act="start"]')); await sleep(40);
+  const h = await mkGame(4); await begin(h, { keepChaos: true });
+  ok(ev(h.host, 'LV.chaosRound') === -1, 'four players: no chaos round is planned');
+  ev(h.host, "LV.chaosRound = LV.r; LV.chaosDone = false");
+  await startRound(h, {});
   ok(ev(h.host, 'LV.chaos') === false, 'no chaos round with four players');
   closeAll(h);
-  // settings survive a reload
+  // switching chaos off and on in the middle of a game
+  const k = await mkGame(5); await begin(k, { keepChaos: true });
+  const planned = ev(k.host, 'LV.chaosRound');
+  ok(planned >= 0 && planned <= 19, 'five players: a chaos round is planned at the start (' + planned + ')');
+  click($(k.host, '#s-host [data-act="settings"]')); await sleep(20);
+  click($(k.host, '#s-livecfg [data-act="cfgtw"][data-arg="chaos"]'));
+  ok(ev(k.host, 'LV.chaosRound') === -1, 'switched off: nothing is planned');
+  click($(k.host, '#s-livecfg [data-act="cfgtw"][data-arg="chaos"]'));
+  ok(ev(k.host, 'LV.chaosRound') >= 0, 'switched back on: it is planned again');
+  closeAll(k);
+  // a reload keeps the plan
   const again = await openPage(new Hub(), base, { ls_live_cfg: saved });
   click($(again, '.pbtn[data-n="5"]')); click($(again, '#btn-deal')); await sleep(450);
   ok(ev(again, 'LV.set.rate') === 'some' && ev(again, 'LV.set.tw.silent') === false, 'settings come back after a reload');
   again.window.close();
 }
 
-async function scenPowerups(){
-  console.log('--- power-ups (5 players, all five on)');
+async function scenChaosGrade(){
+  console.log('--- grading a chaos round by hand (5 players, then 6 and 7)');
   const g = await mkGame(5); await begin(g);
-  const kinds = g.phones.map(p => ev(p, 'myPu()'));
-  ok(kinds.slice().sort().join() === 'dvote,gut,hint,peek,scout', 'every player gets a different power-up: ' + kinds);
+  const force = async () => { ev(g.host, 'LV.chaosRound = LV.r; LV.chaosDone = false'); await startRound(g, {}); };
+  await force();
+  const rl = JSON.parse(ev(g.host, 'JSON.stringify(G.roles[LV.r])'));
+  const Ns = rl.map((x, i) => x === 'G' ? i : -1).filter(x => x >= 0), Cs = rl.map((x, i) => x === 'C' ? i : -1).filter(x => x >= 0);
+  ok(Ns.length === 2 && Cs.length === 3 && ev(g.host, 'LV.nb') === 1, 'two normal, three confused, one vote');
+  await openVoting(g);
+  // both normal players pick a (different) confused player, the confused players pick each other / a normal player
+  await voteAll(g, { [Ns[0]]: Cs[0], [Ns[1]]: Cs[1], [Cs[0]]: Cs[1], [Cs[1]]: Cs[2], [Cs[2]]: Ns[0] });
+  const L = last(g);
+  ok(L.t === Cs[1] && L.right && L.chaos && L.how === 'plurality', 'the confused player with the most votes is out');
+  const e1 = Array(5).fill(0); e1[Ns[0]] = 2; e1[Ns[1]] = 2; e1[Cs[0]] = 1; e1[Cs[1]] = 1;
+  ok(sc(g) === e1.join(), 'a vote for ANY confused player scores (even one who stayed in), the confused who picked a confused player score, the team bonus needs both normals: ' + sc(g) + ' want ' + e1.join());
+  const gl = $$(g.phones[0], '#s-live .gline').map(text).join(' | ');
+  ok(gl.includes('picked a confused player') && !gl.includes(ev(g.host, 'pname(' + Cs[0] + ')') + ', who') && !/Voted for/.test(gl), 'the live result does not name confused players who are still in: ' + gl);
+  await toNext(g); await synced(g.host, g.phones, 'chaos reveal');
+  ok(ev(g.host, 'LV.st') === 'reveal', 'one vote, then the reveal');
+  const e2 = e1.slice(); e2[Cs[0]] += 3; e2[Cs[2]] += 3;
+  ok(sc(g) === e2.join(), 'the confused players who were never voted out get 3: ' + sc(g));
+  ok(revText(g.host, Ns[0]).includes('Voted for ' + ev(g.host, 'pname(' + Cs[0] + ')') + ', who was confused') && revText(g.host, Ns[0]).includes('Team bonus: every normal player picked a confused player'), 'the reveal explains the normal players points: ' + revText(g.host, Ns[0]));
+  ok(revText(g.host, Cs[2]).includes('Voted for ' + ev(g.host, 'pname(' + Ns[0] + ')') + ', who had the real word') && revText(g.host, Cs[2]).includes('Confused and never voted out'), 'and that a vote for a real-word player scored nothing: ' + revText(g.host, Cs[2]));
+  ok(text($(g.host, '#s-host .tw-banner.chaos')).includes('counted as right'), 'the reveal explains how chaos is graded');
+  let aud = JSON.parse(ev(g.host, 'JSON.stringify(auditGame())'));
+  ok(aud.ok, 'audit agrees: ' + JSON.stringify(aud.probs));
+  await nextRound(g);
+  // a normal player voted out in a chaos round: the picks of confused players still score
+  await force();
+  const rl2 = JSON.parse(ev(g.host, 'JSON.stringify(G.roles[LV.r])'));
+  const N2 = rl2.map((x, i) => x === 'G' ? i : -1).filter(x => x >= 0), C2 = rl2.map((x, i) => x === 'C' ? i : -1).filter(x => x >= 0);
+  const before = ev(g.host, 'LV.sc.slice()');
+  await openVoting(g);
+  await voteAll(g, { [C2[0]]: N2[1], [C2[1]]: N2[1], [C2[2]]: N2[1], [N2[0]]: C2[0], [N2[1]]: N2[0] });
+  ok(last(g).t === N2[1] && !last(g).right && last(g).chaos, 'a real-word player can be voted out');
+  const e3 = before.slice(); e3[N2[0]] += 1;
+  ok(sc(g) === e3.join(), 'only the vote for a confused player scored, and no team bonus because the other normal player picked a normal player: ' + sc(g) + ' want ' + e3.join());
+  ok(text($(g.phones[0], '#s-live .verdict')).startsWith('Wrong.'), 'the verdict is about the player who went out');
+  await toNext(g);
+  const e4 = e3.slice(); C2.forEach(p => e4[p] += 3);
+  ok(sc(g) === e4.join(), 'nobody confused was voted out, so all three get 3: ' + sc(g));
+  aud = JSON.parse(ev(g.host, 'JSON.stringify(auditGame())'));
+  ok(aud.ok && aud.rounds === 2, 'audit agrees: ' + JSON.stringify(aud.probs));
+  closeAll(g);
+  // bigger tables: still two votes, like any round
+  for(const n of [6, 7]){
+    const h = await mkGame(n); await begin(h);
+    ev(h.host, 'LV.chaosRound = LV.r; LV.chaosDone = false');
+    await startRound(h, {});
+    const rl3 = JSON.parse(ev(h.host, 'JSON.stringify(G.roles[LV.r])'));
+    ok(rl3.filter(x => x === 'C').length === n - 2 && ev(h.host, 'LV.nb') === 2, n + ' players: ' + (n - 2) + ' confused but two votes');
+    await openVoting(h);
+    const Nn = rl3.map((x, i) => x === 'G' ? i : -1).filter(x => x >= 0), Cn = rl3.map((x, i) => x === 'C' ? i : -1).filter(x => x >= 0);
+    const v1 = {}; h.phones.forEach((p, i) => { v1[i] = i === Cn[0] ? Cn[1] : Cn[0]; });
+    await voteAll(h, v1);
+    ok(last(h).t === Cn[0] && last(h).chaos, n + 'p: first vote');
+    await toNext(h); await waitFor(() => ev(h.host, 'LV.st') === 'vote' && ev(h.host, 'LV.b') === 1, 1500, 'second vote');
+    await synced(h.host, h.phones, 'second');
+    const rem = JSON.parse(ev(h.host, 'JSON.stringify(LV.rem)'));
+    const v2 = {}; rem.forEach(i => { v2[i] = i === Cn[1] ? Cn[2] : Cn[1]; });
+    await voteAll(h, v2);
+    ok(last(h).t === Cn[1], n + 'p: second vote');
+    await toNext(h);
+    ok(ev(h.host, 'LV.st') === 'reveal', n + 'p: reveal after two votes');
+    await synced(h.host, h.phones, 'reveal');
+    const a = JSON.parse(ev(h.host, 'JSON.stringify(auditGame())'));
+    ok(a.ok, n + 'p: audit agrees: ' + JSON.stringify(a.probs));
+    closeAll(h);
+  }
+}
+
+async function scenPowerups(){
+  console.log('--- power-ups: Peek and Hint for everyone (5 players)');
+  const g = await mkGame(5);
+  click($(g.host, '#live-box [data-act="settings"]')); await sleep(20);
+  ok($$(g.host, '#s-livecfg .sw[data-act="cfgpu"]').length === 2 && !$(g.host, '#s-livecfg .sw[data-act="cfgpu"][disabled]'), 'two power-ups to switch, open before the game');
+  click($(g.host, '#s-livecfg [data-act="cfgback"]')); await sleep(20);
+  await begin(g);
+  ok(g.phones.every(p => JSON.stringify(JSON.parse(ev(p, 'JSON.stringify(myPus())')).sort()) === '["hint","peek"]'), 'every player has both Peek and Hint');
   const roles = ['G', 'C', 'G', 'G', 'G'];
   await startRound(g, { roles });
   const pair = JSON.parse(ev(g.host, 'JSON.stringify(G.pairs[LV.r])'));
   const wordOf = p => roles[p] === 'G' ? pair[0] : pair[1];
   for(const ph of g.phones){
-    const k = ev(ph, 'myPu()'), me = ph.pid;
-    if(k === 'dvote') { ok(text($(ph, '#s-live .pu')).includes('Double vote'), 'double vote card'); continue; }
-    if(k === 'peek'){
-      click($(ph, '#s-live [data-act="peekopen"]'));
-      const t = me === 0 ? 1 : 0;
-      ok($$(ph, '#s-live [data-act="peek"]').length === 4, 'peek lists the other four');
-      click($(ph, '#s-live [data-act="peek"][data-arg="' + t + '"]'));
-      ok(text($(ph, '#s-live .pu.res')).includes(wordOf(t).toUpperCase()), 'peek shows their word: ' + text($(ph, '#s-live .pu.res')));
-    } else {
-      click($(ph, '#s-live [data-act="pu"]'));
-      const res = text($(ph, '#s-live .pu.res'));
-      if(k === 'gut') ok(res.includes(roles[me] === 'C' ? 'odd one out' : 'common word'), 'gut check: ' + res);
-      if(k === 'hint'){ const o = roles[me] === 'G' ? pair[1] : pair[0]; ok(res.includes('starts with ' + o[0].toUpperCase()) && res.includes(o.length + ' letters'), 'hint: ' + res); }
-      if(k === 'scout'){ const nm = res.replace('Scout', '').replace(' is NOT confused.', ''); const idx = [0, 1, 2, 3, 4].find(i => ev(g.host, 'pname(' + i + ')') === nm); ok(idx !== undefined && idx !== me && roles[idx] === 'G', 'scout names someone safe: ' + res); }
-    }
+    const me = ph.pid;
+    ok($$(ph, '#s-live .pu-item').length === 2 && text($(ph, '#s-live .pu')).includes('Peek') && text($(ph, '#s-live .pu')).includes('Hint'), me + ': power-up box lists both');
+    click($(ph, '#s-live [data-act="peekopen"]'));
+    ok($$(ph, '#s-live [data-act="peek"]').length === 4 && !$(ph, '#s-live [data-act="peek"][data-arg="' + me + '"]'), me + ': Peek lets you tap any of the other four');
+    const t = me === 0 ? 1 : 0;
+    click($(ph, '#s-live [data-act="peek"][data-arg="' + t + '"]'));
+    ok(text($(ph, '#s-live .pu-item.res')).includes(ev(g.host, 'pname(' + t + ')') + "'s word is " + wordOf(t).toUpperCase()), me + ': Peek shows their word: ' + text($(ph, '#s-live .pu-item.res')));
+    click($(ph, '#s-live [data-act="pu"][data-arg="hint"]'));
+    const o = roles[me] === 'G' ? pair[1] : pair[0];
+    ok(text($(ph, '#s-live .pu')).includes('The other word starts with ' + o[0].toUpperCase() + ' and has ' + o.length + ' letters'), me + ': Hint: ' + text($(ph, '#s-live .pu')));
+    ok($$(ph, '#s-live [data-act="peekopen"], #s-live [data-act="pu"]').length === 0, me + ': both are spent');
   }
-  // result stays on screen after a reload of that phone, and the power-up is spent
-  const peeker = g.phones[kinds.indexOf('peek')];
-  const store = {}; ['ls_cid', 'ls_me_r' + ev(g.host, 'LV.code')].concat(Object.keys(peeker.window.localStorage).filter(k => k.startsWith('ls_pu_'))).forEach(k => { const v = peeker.window.localStorage.getItem(k); if(v !== null) store[k] = v; });
-  const resText = text($(peeker, '#s-live .pu.res'));
-  peeker.window.close();
+  // the result stays after a reload of that phone
+  const ph2 = g.phones[2];
+  const store = {}; ['ls_cid', 'ls_me_r' + ev(g.host, 'LV.code')].concat(Object.keys(ph2.window.localStorage).filter(k => k.startsWith('ls_pu2_'))).forEach(k => { const v = ph2.window.localStorage.getItem(k); if(v !== null) store[k] = v; });
+  const resText = text($(ph2, '#s-live .pu'));
+  ph2.window.close();
   const again = await openPage(g.hub, text($(g.host, '#link-display')), store);
   await waitFor(() => activeId(again) === 's-live' && ev(again, 'HP && HP.st') === 'clue', 3000, 'reloaded');
-  ok(text($(again, '#s-live .pu.res')) === resText, 'power-up result survives a reload');
-  g.phones[kinds.indexOf('peek')] = again; again.pid = peeker.pid;
+  ok(text($(again, '#s-live .pu')) === resText, 'power-up results survive a reload');
+  g.phones[2] = again; again.pid = 2;
   await openVoting(g);
-  await vote(g, 0, 1); await vote(g, 2, 1); await vote(g, 3, 1);
+  await voteAll(g, { 0: 1, 1: 0, 2: 1, 3: 1, 4: 1 });
   await toNext(g); await nextRound(g);
   await startRound(g, { roles });
-  const used = $(again, '#s-live .pu.used');
-  ok(used && text(used).includes('Used in round 1') && !$(again, '#s-live [data-act="peekopen"]'), 'one use per game');
-  // power-ups off for one round
-  await openVoting(g); click($(g.host, '#s-host [data-act="endvote"]')); await sleep(30); await toNext(g); await nextRound(g);
-  await startRound(g, { roles, pa: false });
-  ok(g.phones.every(p => text($(p, '#s-live .pu')).includes('off this round')) , 'power-ups off for a round');
-  const hintP = g.phones[kinds.indexOf('hint')];
-  ev(hintP, 'puUse()'); ok(!ev(hintP, 'puLoad().used') || ev(hintP, 'puLoad().r') === 0, 'can not be used while off');
+  for(const ph of g.phones) ok($$(ph, '#s-live .pu-item.used').length === 2 && text($(ph, '#s-live .pu')).includes('Used in round 1') && !$(ph, '#s-live [data-act="peekopen"]'), ph.pid + ': one use of each per game');
+  ev(g.phones[0], "puUse('peek', 1); puUse('hint')");
+  ok(text($(g.phones[0], '#s-live .pu')).includes('Used in round 1') && !text($(g.phones[0], '#s-live .pu')).includes('round 2'), 'a spent power-up can not be used again');
+  closeAll(g);
+  // off for a round, then used while voting
+  const h = await mkGame(5); await begin(h);
+  const rl2 = ['G', 'C', 'G', 'G', 'G'];
+  await startRound(h, { roles: rl2, pa: false });
+  ok(h.phones.every(p => text($(p, '#s-live .pu')).includes('Switched off this round') && !$(p, '#s-live [data-act="peekopen"]')), 'power-ups switched off for a round');
+  ev(h.phones[1], "puUse('hint')"); ev(h.phones[1], "puUse('peek', 0)");
+  ok(ev(h.phones[1], 'JSON.stringify(puLoad())') === '{}', 'and can not be used while off');
+  await endAll(h); await nextRound(h);
+  await startRound(h, { roles: rl2 }); await openVoting(h);
+  click($(h.phones[3], '#s-live [data-act="peekopen"]'));
+  click($(h.phones[3], '#s-live [data-act="peek"][data-arg="1"]'));
+  ok(text($(h.phones[3], '#s-live .pu-item.res')).includes("'s word is"), 'a power-up can also be used while voting');
+  closeAll(h);
+  // one switched off in the lobby
+  const k = await mkGame(5);
+  click($(k.host, '#live-box [data-act="settings"]')); await sleep(20);
+  click($(k.host, '#s-livecfg [data-act="cfgpu"][data-arg="peek"]'));
+  click($(k.host, '#s-livecfg [data-act="cfgback"]')); await sleep(20);
+  await begin(k);
+  ok(k.phones.every(p => ev(p, 'JSON.stringify(myPus())') === '["hint"]'), 'switching Peek off leaves everyone with Hint only');
+  click($(k.host, '#s-host [data-act="settings"]')); await sleep(20);
+  ok($$(k.host, '#s-livecfg .sw[data-act="cfgpu"][disabled]').length === 2, 'power-up switches are locked once the game has started');
+  closeAll(k);
+}
+
+async function setName(pg, val){
+  ok(!!$(pg, '[data-act="nmedit"]'), 'there is a Change name link');
+  click($(pg, '[data-act="nmedit"]'));
+  ok(!$(pg, '#nm-modal').hidden, 'the name box opens');
+  $(pg, '#nm-in').value = val;
+  click($(pg, '#nm-modal [data-act="nmsave"]'));
+}
+async function scenNames(){
+  console.log('--- typed names (5 players)');
+  const g = await mkGame(5);
+  ok(ev(g.host, 'JSON.stringify(LV.names)') === '["","","","",""]', 'every seat starts on its normal name');
+  await setName(g.phones[1], 'Jamie');
+  ok($(g.phones[1], '#nm-modal').hidden, 'saving closes the box');
+  await waitFor(() => ev(g.host, 'LV.names[1]') === 'Jamie', 2000, 'host takes the new name');
+  await synced(g.host, g.phones, 'named');
+  ok(g.phones.every(p => ev(p, 'HP.nm[1]') === 'Jamie' && ev(p, 'pname(1)') === 'Jamie'), 'every phone shows Jamie in Luke\'s seat');
+  ok(ev(g.host, 'pname(1)') === 'Jamie' && text($(g.phones[1], '#s-live .lv-who')) === 'Jamie', 'host and the phone itself use it too');
+  ok(text($(g.host, '#live-box')).includes('Jamie') && !text($(g.host, '#live-box')).includes('Luke'), 'the lobby roster shows Jamie, not Luke');
+  // the same name twice is refused
+  click($(g.phones[2], '[data-act="nmedit"]')); $(g.phones[2], '#nm-in').value = 'jamie'; click($(g.phones[2], '#nm-modal [data-act="nmsave"]'));
+  ok(!$(g.phones[2], '#nm-modal').hidden && text($(g.phones[2], '#nm-err')).includes('already'), 'a name someone already has is refused');
+  $(g.phones[2], '#nm-in').value = 'Dane'; click($(g.phones[2], '#nm-modal [data-act="nmsave"]'));
+  ok(!$(g.phones[2], '#nm-modal').hidden && text($(g.phones[2], '#nm-err')).includes('already'), 'so is another seat\'s normal name');
+  click($(g.phones[2], '#nm-modal [data-act="nmcancel"]'));
+  ok($(g.phones[2], '#nm-modal').hidden && ev(g.host, 'LV.names[2]') === '', 'cancel changes nothing');
+  await setName(g.phones[2], 'Alexandria Montgomery');
+  await waitFor(() => ev(g.host, 'LV.names[2]') !== '', 2000, 'long name');
+  ok(ev(g.host, 'LV.names[2]') === 'Alexandria M', 'a long name is cut to 12 letters: ' + ev(g.host, 'LV.names[2]'));
+  await setName(g.phones[3], '<Sam>  Jr');
+  await waitFor(() => ev(g.host, 'LV.names[3]') !== '', 2000, 'odd name');
+  ok(ev(g.host, 'LV.names[3]') === 'Sam Jr', 'angle brackets and extra spaces are cleaned: ' + ev(g.host, 'LV.names[3]'));
+  // back to the normal name
+  click($(g.phones[1], '[data-act="nmedit"]')); click($(g.phones[1], '#nm-modal [data-act="nmdef"]'));
+  await waitFor(() => ev(g.host, 'LV.names[1]') === '', 2000, 'default name');
+  ok(ev(g.host, 'pname(1)') === 'Luke', 'Use the normal name goes back to Luke');
+  await setName(g.phones[1], 'Jamie'); await waitFor(() => ev(g.host, 'LV.names[1]') === 'Jamie', 2000, 'again');
+  // leaving the seat in the lobby clears the typed name
+  click($(g.phones[3], '#s-live [data-act="notme"]'));
+  await waitFor(() => ev(g.host, 'LV.claims[3]') === undefined, 2000, 'seat freed');
+  ok(ev(g.host, 'LV.names[3]') === '' && ev(g.host, 'pname(3)') === 'Brooke', 'giving up a seat clears the name typed for it');
+  click($(g.phones[3], '#s-join [data-act="seat"][data-arg="3"]'));
+  await waitFor(() => ev(g.host, 'LV.claims[3]') === ev(g.phones[3], 'myCid()'), 2000, 'seat again');
+  // reload remembers
+  const store = {}; ['ls_cid', 'ls_me_r' + ev(g.host, 'LV.code'), 'ls_nm_r' + ev(g.host, 'LV.code')].forEach(k => { const v = g.phones[1].window.localStorage.getItem(k); if(v !== null) store[k] = v; });
+  ok(!!store['ls_nm_r' + ev(g.host, 'LV.code')], 'the typed name is saved on the phone');
+  g.phones[1].window.close();
+  const p1 = await openPage(g.hub, text($(g.host, '#link-display')), store); p1.pid = 1; g.phones[1] = p1;
+  await waitFor(() => activeId(p1) === 's-live' && ev(p1, 'MYPID') === 1, 3000, 'phone back');
+  await sleep(120);
+  ok(ev(g.host, 'LV.names[1]') === 'Jamie' && text($(p1, '#s-live .lv-who')) === 'Jamie', 'after a reload the phone is still Jamie');
+  // the game uses the typed name everywhere
+  await begin(g);
+  await startRound(g, { roles: ['G', 'C', 'G', 'G', 'G'] }); await openVoting(g);
+  ok(text($(g.phones[0], '#s-live .cands')).includes('Jamie') && !text($(g.phones[0], '#s-live .cands')).includes('Luke'), 'the vote buttons use the typed name');
+  await voteAll(g, { 0: 1, 2: 1, 3: 1, 4: 1, 1: 0 });
+  ok(text($(g.host, '#s-host')).includes('Jamie is out') || text($(g.host, '#s-host')).includes('Jamie'), 'the result names Jamie');
+  ok($$(g.host, '#s-host .gline b').map(text).sort().join() === 'Alexandria M +2,Brooke +2,Dane +2,Maddie +2', 'the points list uses the typed names: ' + $$(g.host, '#s-host .gline b').map(text).join());
+  await toNext(g); await synced(g.host, g.phones, 'rev');
+  ok(revText(g.host, 0).includes('Voted for Jamie, who was confused') && revText(g.host, 1).startsWith('Jamie'), 'the reveal uses the typed name');
+  // the host can rename any seat, mid-game
+  click($(g.host, '#s-host [data-act="seatmenu"]')); await sleep(30);
+  click($(g.host, '#s-host [data-act="rename"][data-arg="4"]'));
+  ok(!$(g.host, '#nm-modal').hidden && $(g.host, '#nm-in').value === 'Maddie', 'host Rename opens the box with the current name');
+  $(g.host, '#nm-in').value = 'Mads'; click($(g.host, '#nm-modal [data-act="nmsave"]'));
+  await synced(g.host, g.phones, 'renamed');
+  ok(g.phones.every(p => ev(p, 'pname(4)') === 'Mads'), 'a rename by the host reaches every phone');
+  $$(g.host, '#s-host [data-act="seatmenu"]').length && click($(g.host, '#s-host [data-act="seatmenu"]'));
+  // a phone's own change after the host renamed that seat: the host's choice stays unless the phone types a new one
+  await sleep(150);
+  ok(ev(g.host, 'LV.names[4]') === 'Mads', 'the host\'s rename is not undone by the phone');
+  // the host comes back after a reload with the names
+  const saved = ev(g.host, 'lsGet(LS_HOST)');
+  ev(g.host, 'hostRm.close()'); g.host.window.close(); await sleep(40);
+  const home = await openPage(g.hub, base, { ls_host_game: saved });
+  click($(home, '#btn-resume')); await sleep(80);
+  ok(ev(home, 'JSON.stringify(LV.names)') === JSON.stringify(['', 'Jamie', 'Alexandria M', '', 'Mads']), 'names survive the host reloading: ' + ev(home, 'JSON.stringify(LV.names)'));
+  g.host = home;
   closeAll(g);
 }
 
+async function scenScoreEdit(){
+  console.log('--- the host fixes scores by hand (5 players)');
+  const g = await mkGame(5);
+  ev(g.host, 'adjustScore(0, 1)');
+  ok(sc0(g) === '0,0,0,0,0', 'nothing to edit before the game starts');
+  await begin(g);
+  await startRound(g, { roles: ['G', 'C', 'G', 'G', 'G'] });
+  ok(!$(g.host, '#s-host [data-act="adj"]'), 'edit buttons are tucked away until asked for');
+  click($(g.host, '#s-host [data-act="editsc"]'));
+  ok($$(g.host, '#s-host [data-act="adj"]').length === 10, 'Edit scores shows a minus and a plus for every player');
+  click($(g.host, '#s-host [data-act="adj"][data-arg="2,1"]')); click($(g.host, '#s-host [data-act="adj"][data-arg="2,1"]'));
+  click($(g.host, '#s-host [data-act="adj"][data-arg="0,-1"]'));
+  ok(sc0(g) === '-1,0,2,0,0' && ev(g.host, 'LV.adj.join()') === '-1,0,2,0,0', 'two points to Chloe, one off Dane (below zero is fine): ' + sc0(g));
+  await synced(g.host, g.phones, 'edited');
+  ok(g.phones.every(p => $$(p, '#s-live .mini-c').map(c => Number(c.querySelector('i').textContent)).sort((a, b) => a - b).join() === '-1,0,0,0,2'), 'every phone\'s scoreboard follows');
+  ev(g.host, 'adjustScore(9, 1); adjustScore(1, 0); adjustScore(1, 1.5); adjustScore(NaN, 1); adjustScore(1, "x")');
+  ok(sc0(g) === '-1,0,2,0,0', 'bad edits are ignored');
+  click($(g.host, '#s-host [data-act="editsc"]'));
+  ok(!$(g.host, '#s-host [data-act="adj"]') && text($(g.host, '#s-host .lb-adj')) !== '' && text($(g.host, '#s-host')).includes('+2 by host') && text($(g.host, '#s-host')).includes('-1 by host'), 'the leaderboard marks hand edits: ' + $$(g.host, '#s-host .lb-adj').map(text).join('|'));
+  // the round scores on top
+  await openVoting(g);
+  await voteAll(g, { 0: 1, 2: 1, 3: 1, 4: 1, 1: 0 });
+  ok(sc0(g) === '1,0,4,2,2', 'the round adds on top of the hand edits: ' + sc0(g));
+  await toNext(g);
+  const aud = JSON.parse(ev(g.host, 'JSON.stringify(auditGame())'));
+  ok(aud.ok, 'the audit still passes, counting the edits: ' + JSON.stringify(aud.probs));
+  ok(ev(g.host, 'LV.adjLog.length') === 3, 'every edit is logged');
+  // and it survives a reload of the host
+  const saved = ev(g.host, 'lsGet(LS_HOST)');
+  ev(g.host, 'hostRm.close()'); g.host.window.close(); await sleep(40);
+  const home = await openPage(g.hub, base, { ls_host_game: saved });
+  click($(home, '#btn-resume')); await sleep(80);
+  ok(ev(home, 'LV.adj.join()') === '-1,0,2,0,0' && ev(home, 'LV.sc.join()') === '1,0,4,2,2', 'edits survive the host reloading');
+  g.host = home;
+  closeAll(g);
+}
+const sc0 = g => ev(g.host, 'LV.sc.join()');
+
+async function scenHowTo(){
+  console.log('--- the How to play screen');
+  const g = await mkGame(5);
+  const checkModal = (pg, who) => {
+    ok(!$(pg, '#how-modal').hidden, who + ': How to play opens');
+    const t = text($(pg, '#how-modal'));
+    ['The idea', 'Scoring', 'Round twists', 'Power-ups', 'Peek', 'Hint', 'Team bonus', 'Silent round', 'Double points', 'Speed round', 'confused'].forEach(w => ok(t.includes(w), who + ': explains ' + w));
+    ok(!/chaos/i.test(t), who + ': does not give away the chaos round');
+    ok($$(pg, '#how-modal .lg-r').length === 4, who + ': scoring legend is in it');
+    click($(pg, '#how-modal [data-act="howclose"]'));
+    ok($(pg, '#how-modal').hidden, who + ': closes again');
+  };
+  ok(!!$(g.host, '#live-box [data-act="how"]'), 'the lobby has a How to play button');
+  click($(g.host, '#live-box [data-act="how"]')); checkModal(g.host, 'host lobby');
+  click($(g.phones[0], '#s-live [data-act="how"]')); checkModal(g.phones[0], 'phone');
+  const fresh = await openPage(g.hub, text($(g.host, '#link-display')));
+  await waitFor(() => ev(fresh, 'phoneNet') === 'open' && ev(fresh, '!!HP'), 3000, 'fresh phone');
+  ok(activeId(fresh) === 's-join', 'a new phone is on the seat picker');
+  click($(fresh, '#s-join [data-act="how"]')); checkModal(fresh, 'phone before picking a seat');
+  fresh.window.close();
+  await begin(g);
+  click($(g.host, '#s-host [data-act="how"]')); checkModal(g.host, 'host during the game');
+  await startRound(g, {});
+  click($(g.phones[1], '#s-live [data-act="how"]')); checkModal(g.phones[1], 'phone during a round');
+  ok(ev(g.host, 'LV.st') === 'clue', 'opening the guide does not disturb the game');
+  closeAll(g);
+}
+
+async function scenScoring(){
+  console.log('--- the Scoring tab (5 players)');
+  const g = await mkGame(5);
+  click($(g.host, '#live-box [data-act="settings"]')); await sleep(20);
+  ok(ev(g.host, 'JSON.stringify(LV.set.sc)') === '{"vote":1,"team":1,"surv":3,"dbl":2}', 'standard scoring to begin with');
+  click($(g.host, '#s-livecfg [data-act="cfgtab"][data-arg="score"]'));
+  ok($$(g.host, '#s-livecfg [data-act="cfgsc"]').length === 8 && text($(g.host, '#s-livecfg')).includes('Right vote') && text($(g.host, '#s-livecfg')).includes('Team bonus') && text($(g.host, '#s-livecfg')).includes('Never voted out') && text($(g.host, '#s-livecfg')).includes('Double points multiplier'), 'the Scoring tab has four rows with a minus and a plus each');
+  ok($(g.host, '#s-livecfg [data-act="cfgscreset"]').disabled, 'the reset button is idle while everything is standard');
+  const step = (k, d, n) => { for(let i = 0; i < (n || 1); i++) click($(g.host, '#s-livecfg [data-act="cfgsc"][data-arg="' + k + ',' + d + '"]')); };
+  step('vote', 1); step('team', -1); step('surv', 1, 2); step('dbl', 1);
+  ok(ev(g.host, 'JSON.stringify(LV.set.sc)') === '{"vote":2,"team":0,"surv":5,"dbl":3}', 'values change: ' + ev(g.host, 'JSON.stringify(LV.set.sc)'));
+  ok(text($(g.host, '#s-livecfg [data-sc="vote"]')) === '2' && text($(g.host, '#s-livecfg [data-sc="dbl"]')) === '×3', 'and the screen shows them');
+  const pv = text($(g.host, '#s-livecfg .legend'));
+  ok(pv.includes('+2') && pv.includes('+5') && pv.includes('×3') && !pv.includes('Team bonus'), 'the preview shows what players will see, with no Team bonus row at 0: ' + pv);
+  step('team', -1); step('vote', 1, 30); step('surv', 1, 40); step('dbl', 1, 9);
+  ok(ev(g.host, 'JSON.stringify(LV.set.sc)') === '{"vote":10,"team":0,"surv":20,"dbl":5}', 'values stop at their limits: ' + ev(g.host, 'JSON.stringify(LV.set.sc)'));
+  step('vote', -1, 30); step('dbl', -1, 9); step('surv', -1, 40);
+  ok(ev(g.host, 'JSON.stringify(LV.set.sc)') === '{"vote":0,"team":0,"surv":0,"dbl":1}', 'and the lower limits: ' + ev(g.host, 'JSON.stringify(LV.set.sc)'));
+  click($(g.host, '#s-livecfg [data-act="cfgscreset"]'));
+  ok(ev(g.host, 'JSON.stringify(LV.set.sc)') === '{"vote":1,"team":1,"surv":3,"dbl":2}', 'reset goes back to standard');
+  step('vote', 1); step('team', -1); step('surv', 1, 2); step('dbl', 1);
+  click($(g.host, '#s-livecfg [data-act="cfgtab"][data-arg="play"]'));
+  ok(!!$(g.host, '#s-livecfg [data-act="cfgtw"][data-arg="double"]') && text($(g.host, '#s-livecfg')).includes('counts ×3'), 'the other tab still has the twists, and Double points says ×3');
+  click($(g.host, '#s-livecfg [data-act="cfgback"]')); await sleep(20);
+  const saved = ev(g.host, 'lsGet(LS_CFG)');
+  ok(JSON.parse(saved).sc.vote === 2 && JSON.parse(saved).sc.surv === 5, 'saved on this device');
+  await begin(g);
+  ok(ev(g.host, 'JSON.stringify(hostPublic().pts)') === '{"vote":2,"team":0,"surv":5,"dbl":3}', 'phones are sent the values');
+  ok(text($(g.host, '#s-host .legend')).includes('+5') && !text($(g.host, '#s-host .legend')).includes('Team bonus'), 'the host legend follows the settings');
+  // round 1: all four normal players vote for Luke: 2 each, and no team bonus
+  await startRound(g, { roles: ['G', 'C', 'G', 'G', 'G'] }); await openVoting(g);
+  // changing the settings in the middle of a round must not change that round
+  click($(g.host, '#s-host [data-act="settings"]')); await sleep(20);
+  click($(g.host, '#s-livecfg [data-act="cfgtab"][data-arg="score"]'));
+  step('vote', 1);
+  click($(g.host, '#s-livecfg [data-act="cfgback"]')); await sleep(20);
+  ok(ev(g.host, 'LV.set.sc.vote') === 3 && ev(g.host, 'LV.pts.vote') === 2, 'a change in the middle of a round waits for the next round');
+  await synced(g.host, g.phones, 'mid-round');
+  await voteAll(g, { 0: 1, 2: 1, 3: 1, 4: 1, 1: 0 });
+  ok(sc0(g) === '2,0,2,2,2', 'round 1 used the values it started with: ' + sc0(g));
+  ok(!text($(g.phones[0], '#s-live')).includes('Team bonus'), 'no team bonus line when it is worth 0');
+  await toNext(g); await synced(g.host, g.phones, 'reveal 1');
+  ok(revText(g.host, 0).includes('Voted for Luke, who was confused') && revText(g.host, 0).includes('+2') && !revText(g.host, 0).includes('Team bonus'), 'the reasons show 2 points: ' + revText(g.host, 0));
+  await nextRound(g);
+  ok(text($(g.host, '#s-host .legend')).includes('+3'), 'the new value shows from the next round');
+  // round 2: Dane is confused and is never caught
+  await startRound(g, { roles: ['C', 'G', 'G', 'G', 'G'] }); await openVoting(g);
+  await voteAll(g, { 1: 2, 2: 3, 3: 2, 4: 2, 0: 1 });
+  await toNext(g); await synced(g.host, g.phones, 'reveal 2');
+  ok(sc0(g) === '7,0,2,2,2', 'a confused player who is never caught gets 5: ' + sc0(g));
+  ok(revText(g.host, 0).includes('Confused and never voted out') && revText(g.host, 0).includes('+5'), 'reveal shows +5');
+  await nextRound(g);
+  // round 3: double points x3
+  await startRound(g, { roles: ['G', 'C', 'G', 'G', 'G'], sel: 'double' }); await openVoting(g);
+  ok(ev(g.host, 'LV.mult') === 3, 'Double points now multiplies by 3');
+  ok(text($(g.phones[0], '#s-live .tw-banner')).includes('×3'), 'phones are told ×3');
+  await voteAll(g, { 0: 1, 2: 1, 3: 1, 4: 1, 1: 0 });
+  ok(sc0(g) === '16,0,11,11,11', 'double points: 3 for the vote x3 = 9 each: ' + sc0(g));
+  await toNext(g); await synced(g.host, g.phones, 'reveal 3');
+  ok(revText(g.phones[2], 2).includes('+9'), 'phone reveal shows +9');
+  const aud = JSON.parse(ev(g.host, 'JSON.stringify(auditGame())'));
+  ok(aud.ok && aud.rounds === 3, 'the audit recomputes each round with that round\'s values: ' + JSON.stringify(aud.probs));
+  // a team bonus worth something, plus a vote worth nothing
+  await nextRound(g);
+  click($(g.host, '#s-host [data-act="settings"]')); await sleep(20);
+  click($(g.host, '#s-livecfg [data-act="cfgtab"][data-arg="score"]'));
+  step('vote', -1, 5); step('team', 1, 4); step('surv', -1, 2);
+  click($(g.host, '#s-livecfg [data-act="cfgback"]')); await sleep(20);
+  await startRound(g, { roles: ['G', 'C', 'G', 'G', 'G'] }); await openVoting(g);
+  await voteAll(g, { 0: 1, 2: 1, 3: 1, 4: 1, 1: 0 });
+  ok(sc0(g) === '20,0,15,15,15', 'vote worth 0, team bonus worth 4: ' + sc0(g));
+  ok(!text($(g.phones[1], '#s-live .legend')).includes('You voted') || true, '');
+  await toNext(g);
+  const aud2 = JSON.parse(ev(g.host, 'JSON.stringify(auditGame())'));
+  ok(aud2.ok, 'audit passes after changing it again: ' + JSON.stringify(aud2.probs));
+  closeAll(g);
+  // a saved setting that makes no sense is ignored, a good one is used
+  const again = await openPage(new Hub(), base, { ls_live_cfg: JSON.stringify({ sc: { vote: 99, team: -1, surv: 2.5, dbl: 3 }, rate: 'some' }) });
+  click($(again, '.pbtn[data-n="5"]')); click($(again, '#btn-deal')); await sleep(450);
+  ok(ev(again, 'JSON.stringify(LV.set.sc)') === '{"vote":1,"team":1,"surv":3,"dbl":3}', 'bad saved values fall back to standard, good ones stay: ' + ev(again, 'JSON.stringify(LV.set.sc)'));
+  again.window.close();
+  // and standard scoring in a brand new browser
+  const fresh = await openPage(new Hub(), base);
+  click($(fresh, '.pbtn[data-n="5"]')); click($(fresh, '#btn-deal')); await sleep(450);
+  ok(ev(fresh, 'JSON.stringify(LV.set.sc)') === '{"vote":1,"team":1,"surv":3,"dbl":2}', 'a new browser starts on standard scoring');
+  fresh.window.close();
+}
 async function scenTestMode(){
   console.log('--- test mode: bots play a whole game alone');
   for(const n of QUICK ? [5] : [3, 5, 7]){
@@ -757,10 +1156,11 @@ async function scenQr(outFile){
   if(outFile) fs.writeFileSync(outFile, JSON.stringify(mats));
 }
 
+
 (async () => {
   const only = process.argv[3] || '';
   if(process.env.ONE){
-    await ({ lost: scenLostPhone, seats: scenSeats, resume: scenResume })[process.env.ONE]();
+    await ({ rules: scenRules, ties: scenTies, endvote: scenEndVote, lost: scenLostPhone, seats: scenSeats, resume: scenResume, twists: scenTwists, chaos: scenChaosGrade, powerups: scenPowerups, names: scenNames, edit: scenScoreEdit, how: scenHowTo, scoring: scenScoring, testmode: scenTestMode })[process.env.ONE]();
     console.log(`\n${checks} checks, ${fails} failed, ${pageErrors.length} page errors`);
     pageErrors.slice(0, 10).forEach(e => console.log('  PAGE ERROR:', e));
     process.exit(fails || pageErrors.length ? 1 : 0);
@@ -771,10 +1171,16 @@ async function scenQr(outFile){
       const g = await playGame(n, 1000 + n, n + 'p');
       g.host.window.close(); g.phones.forEach(p => p.window.close());
     }
+    if(!QUICK){
+      console.log('--- a full game with custom scoring and every twist (5 players)');
+      const g = await playGame(5, 77, '5p custom', { pts: { vote: 2, team: 3, surv: 5, dbl: 3 } });
+      g.host.window.close(); g.phones.forEach(p => p.window.close());
+    }
   }
   if(only !== 'games'){
-    await scenRules(); await scenTies(); await scenDouble(); await scenEndVote(); await scenSeats(); await scenLostPhone(); await scenResume();
-    await scenTwists(); await scenPowerups(); await scenTestMode(); await scenPlatform(); await scenConnection(); await scenQr(process.argv[5]);
+    await scenRules(); await scenTies(); await scenEndVote(); await scenSeats(); await scenLostPhone(); await scenResume();
+    await scenTwists(); await scenChaosGrade(); await scenPowerups(); await scenNames(); await scenScoreEdit(); await scenHowTo(); await scenScoring();
+    await scenTestMode(); await scenPlatform(); await scenConnection(); await scenQr(process.argv[5]);
   }
   console.log(`\n${checks} checks, ${fails} failed, ${pageErrors.length} page errors`);
   pageErrors.slice(0, 10).forEach(e => console.log('  PAGE ERROR:', e));

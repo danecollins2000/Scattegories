@@ -390,6 +390,71 @@ a.lnk{display:inline-block;text-decoration:none}
 .sp-row{display:flex;align-items:center;gap:10px;font-family:'Barlow Condensed',sans-serif;color:var(--olight)}
 .sp-row b{min-width:5.5em;color:var(--cream)}
 .sp-s{flex:1;font-size:.85rem;color:var(--b300)}
+
+/* ── v20: legend, reasons, score edits, names ── */
+.legend .lg{display:flex;flex-direction:column;gap:6px}
+.lg-r{display:flex;gap:10px;align-items:baseline;font-family:'Barlow Condensed',sans-serif;font-size:.98rem;color:var(--olight);line-height:1.3}
+.lg-r b{flex:0 0 2.2em;font-family:'Bebas Neue',sans-serif;font-size:1.25rem;letter-spacing:.04em;color:var(--yellow);font-weight:400;text-align:right}
+.h-side .legend{padding:.9rem 1.1rem}
+.h-side .legend .lv-h{font-size:1.15rem}
+.h-side .legend .lg-r{font-size:1.05rem}
+.lg-btn{display:block;margin:-.3rem 0 .8rem auto;background:none;border:none;color:var(--b300);font-family:'Barlow Condensed',sans-serif;letter-spacing:.08em;font-size:.85rem;text-decoration:underline;cursor:pointer;padding:.2rem .1rem}
+.rv-row{align-items:start}
+.rv-why{grid-column:1 / -1;display:flex;flex-direction:column;gap:2px;margin-top:-.15rem;padding-left:.1rem}
+.why-l{display:flex;justify-content:space-between;gap:10px;font-size:.82rem;color:var(--b300);line-height:1.35}
+.why-l b{color:#a0ffb8;font-weight:700;white-space:nowrap}
+.hp-card .why-l{font-size:1rem}
+.gline{display:flex;gap:8px;align-items:baseline;text-align:left;font-family:'Barlow Condensed',sans-serif;font-size:.95rem;color:var(--olight);padding:.25rem .5rem;border-radius:8px;background:#1e6b3a30;margin-bottom:4px}
+.gline.me{background:#e8b42f30}
+.gline b{color:#a0ffb8;font-size:1.05rem;white-space:nowrap}
+.gline .gw{color:var(--b300);font-size:.85rem}
+.hp-res .gline{font-size:1.2rem}
+.lb-adj{font-size:.7rem;color:var(--b300);font-style:italic;white-space:nowrap}
+.lb-row.edit{gap:8px}
+.lb-row.edit .lb-name{flex:1}
+.lb-row.edit .lb-pts{min-width:2em;text-align:center}
+.adj{width:2.1em;height:2.1em;border-radius:50%;border:1.5px solid var(--ydim);background:var(--b800);color:var(--yellow);font-size:1.3rem;line-height:1;cursor:pointer;padding:0}
+.adj:active{background:var(--ydim);color:var(--b950)}
+.nm-edit{color:var(--b300);text-decoration:underline;font-size:.78rem;margin-left:.5rem;cursor:pointer}
+.nm-modal{position:fixed;inset:0;z-index:5000;background:#000000b0;display:flex;align-items:center;justify-content:center;padding:1rem}
+.nm-modal[hidden]{display:none!important}
+.nm-card{background:var(--b900);border:2px solid var(--ydim);border-radius:16px;padding:1.2rem;width:100%;max-width:380px}
+.nm-h{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;letter-spacing:.1em;color:var(--yellow)}
+.nm-p{font-size:.88rem;color:var(--olight);margin:.3rem 0 .8rem;line-height:1.45}
+.nm-in{width:100%;box-sizing:border-box;background:var(--b950);border:2px solid var(--b600);border-radius:10px;color:var(--cream);font-size:1.4rem;padding:.6rem .8rem;font-family:'Barlow',sans-serif}
+.nm-in:focus{outline:none;border-color:var(--yellow)}
+.nm-err{min-height:1.2em;color:#ff9a7a;font-size:.85rem;margin:.4rem 0}
+.nm-btns{display:flex;flex-direction:column;gap:8px}
+.sp-row .chip.sm{margin-left:4px}
+
+.pu-item{padding:.55rem 0;border-top:1px dashed var(--b700)}
+.pu-item:first-of-type{border-top:none;padding-top:.2rem}
+.pu-n{font-family:'Bebas Neue',sans-serif;font-size:1.15rem;letter-spacing:.1em;color:var(--cream)}
+.pu-n span{font-family:'Barlow Condensed',sans-serif;font-size:.75rem;letter-spacing:.06em;color:var(--b300);margin-left:.6rem;text-transform:none}
+.pu-item.used{opacity:.6}.pu-item.res{opacity:1}
+.pu-item.res .lv-p{color:var(--yellow)}
+
+.how-modal{position:fixed;inset:0;z-index:5100;background:#000000c0;display:flex;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto}
+.how-modal[hidden]{display:none!important}
+.how-card{background:var(--b900);border:2px solid var(--ydim);border-radius:18px;padding:1.2rem 1.3rem 1.4rem;width:100%;max-width:760px;margin:auto}
+.how-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.6rem}
+.how-h{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;letter-spacing:.1em;color:var(--yellow)}
+.how-x{width:auto;padding:.4rem 1rem}
+.how-sec{margin:1rem 0 .2rem}
+.how-sec h4{font-family:'Bebas Neue',sans-serif;font-size:1.35rem;letter-spacing:.1em;color:var(--ydim);margin:0 0 .3rem;font-weight:400}
+.how-sec p,.how-sec li{font-size:1rem;color:var(--olight);line-height:1.5;margin:.25rem 0}
+.how-sec ol,.how-sec ul{margin:.2rem 0 .2rem 1.2rem;padding:0}
+.how-sec b{color:var(--cream)}
+.how-sec .lg-r{font-size:1.05rem}
+.how-card .btn-primary{margin-top:1rem}
+.lv-links{display:flex;gap:1.2rem;justify-content:flex-end;margin:-.3rem 0 .8rem}
+.lv-links .lg-btn{margin:0;display:inline-block}
+.lv-hrow{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.3rem}
+.lv-hrow .lv-h{margin:0}
+
+.cfg-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:.2rem 0 1rem}
+.step{display:flex;align-items:center;gap:10px}
+.step-v{font-family:'Bebas Neue',sans-serif;font-size:1.9rem;color:var(--yellow);min-width:2em;text-align:center;letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -521,6 +586,8 @@ a.lnk{display:inline-block;text-decoration:none}
 <div id="s-host" class="screen"></div>
 <div id="s-live" class="screen"></div>
 <div id="s-livecfg" class="screen"></div>
+<div id="how-modal" class="how-modal" hidden><div class="how-card"><div class="how-top"><div class="how-h">How to play</div><button class="btn-secondary how-x" data-act="howclose">Close</button></div><div id="how-body" class="how-body"></div><button class="btn-primary" data-act="howclose">Got it</button></div></div>
+<div id="nm-modal" class="nm-modal" hidden><div class="nm-card"><div class="nm-h" id="nm-h">Your name</div><p class="nm-p" id="nm-p"></p><input id="nm-in" class="nm-in" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Name"><div class="nm-err" id="nm-err"></div><div class="nm-btns"><button class="btn-primary" data-act="nmsave">Save</button><button class="btn-secondary" data-act="nmdef">Use the default name</button><button class="btn-secondary" data-act="nmcancel">Cancel</button></div></div></div>
 
 <!-- ══ SCREEN: PLAYER CARD ══ -->
 <div id="s-card" class="screen">
@@ -2633,7 +2700,7 @@ function showMeBanner(){
   const box = document.getElementById('join-me');
   const me = loadMe();
   if(me === null){ box.hidden = true; return; }
-  const name = getNames(G.nPlayers)[me] || ('Player ' + (me + 1));
+  const name = pname(me);
   document.getElementById('join-me-name').textContent = "You're " + name;
   document.getElementById('btn-join-notme').textContent = 'Not ' + name + '?';
   box.hidden = false;
@@ -2666,7 +2733,7 @@ function makePlayerRow(p, onClick){
   const done = viewed.has(p);
   row.className = 'prow' + (done ? ' prow-done' : '');
   row.dataset.player = p;
-  const name = getNames(G.nPlayers)[p] || `Player ${p+1}`;
+  const name = pname(p);
   row.innerHTML = `
     <div class="pnum${done ? ' pnum-done' : ''}">${done ? '✓' : p+1}</div>
     <div style="flex:1">
@@ -2699,9 +2766,9 @@ function refreshPlayerLists(){
 function openCard(playerIdx, returnTo){
   cardReturnScreen = returnTo;
   currentPlayer = playerIdx;
-  const pname = getNames(G.nPlayers)[playerIdx] || `Player ${playerIdx+1}`;
-  document.getElementById('card-topbar-title').textContent = pname;
-  document.getElementById('reveal-name').textContent       = pname;
+  const who = pname(playerIdx);
+  document.getElementById('card-topbar-title').textContent = who;
+  document.getElementById('reveal-name').textContent       = who;
   renderCard(playerIdx);
   document.getElementById('reveal-overlay').classList.remove('hidden');
   show('s-card');
@@ -2756,7 +2823,7 @@ function renderCard(p){
       <div class="card-mission-label">Mission</div>
       <div class="card-mission-name">${G.mission}</div>
     </div>
-    <div class="card-strip">${getNames(G.nPlayers)[p] || 'Player '+(p+1)} &nbsp;|&nbsp; ${G.nPlayers}-Player Game</div>
+    <div class="card-strip">${esc(pname(p))} &nbsp;|&nbsp; ${G.nPlayers}-Player Game</div>
     <div class="card-grid">
       <div class="card-col">${left}</div>
       <div class="card-col">${right}</div>
@@ -2769,7 +2836,7 @@ document.getElementById('btn-master-back').addEventListener('click',()=>show(mas
 function renderMaster(){
   const t = document.getElementById('master-table');
   let ph='';
-  for(let p=0;p<G.nPlayers;p++) ph+=`<th>${getNames(G.nPlayers)[p]||'P'+(p+1)}</th>`;
+  for(let p=0;p<G.nPlayers;p++) ph+=`<th>${esc(pname(p))}</th>`;
   let body='<tbody>';
   for(let r=0;r<20;r++){
     const [gw,cw]=G.pairs[r];
@@ -2865,7 +2932,7 @@ function captureEditWords(){
 }
 
 function chipsHTML(){
-  const names = getNames(G.nPlayers);
+  const names = allP().map(pname);
   return edit.roles.map(function(role, p){
     return '<button type="button" class="echip ' + (role === 'C' ? 'c' : 'g') + '" data-act="role" data-p="' + p + '">'
       + esc(names[p] || ('Player ' + (p + 1))) + ' · ' + (role === 'C' ? 'Confused' : 'Normal') + '</button>';
@@ -3124,36 +3191,39 @@ const TWISTS = {
   opposite: {name:'Opposite day',  rule:'Your clue has to be the opposite of your word.'},
   speed:    {name:'Speed round',   rule:'Half the time. Voting opens in 30 seconds.'},
   double:   {name:'Double points', rule:'Every point this round counts double.'},
-  chaos:    {name:'Chaos round',   rule:'Hidden. Two players get the real word and everyone else gets the other one.', hidden:true}
+  chaos:    {name:'Chaos round',   rule:'Hidden, and it happens exactly once per game in a random round. Two players get the real word and everyone else gets a different word each. A vote for any player without the real word counts as right, and there are only as many votes as in a normal round.', hidden:true}
 };
 const POWERUPS = {
-  peek:  {name:'Peek',        blurb:'See another player\'s word for the current round.'},
-  gut:   {name:'Gut check',   blurb:'Find out whether you are confused this round.'},
-  hint:  {name:'Hint',        blurb:'See the first letter of the word you do not have.'},
-  scout: {name:'Scout',       blurb:'Learn one player who is NOT confused this round.'},
-  dvote: {name:'Double vote', blurb:'Your vote counts twice in one vote.'}
+  peek: {name:'Peek', blurb:'Tap a player to see their word for the current round.'},
+  hint: {name:'Hint', blurb:'See the first letter and the length of the word you do not have.'}
 };
 const RATES = {off:{label:'Never', p:0}, some:{label:'Some rounds', p:.25}, often:{label:'Most rounds', p:.5}};
 
 function liveFramed(){ try { return window.self !== window.top; } catch(e){ return true; } }
 function liveAvailable(){ return !liveFramed() && typeof Peer !== 'undefined' && window.location.protocol !== 'file:'; }
-function pname(p){ return getNames(G.nPlayers)[p] || ('Player ' + (p + 1)); }
+function liveNames(){ try { return (LV && LV.names) || (HP && HP.nm) || null; } catch(e){ return null; } }
+function pname(p){ const c = liveNames(); return (c && c[p]) || getNames(G.nPlayers)[p] || ('Player ' + (p + 1)); }
+function cleanName(s){ return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12).trim(); }
+function fitLen(a, n, v){ a = (a || []).slice(0, n); while(a.length < n) a.push(v); return a; }
+function nameTaken(nm, pid){ return !!nm && allP().some(q => q !== pid && pname(q).toLowerCase() === nm.toLowerCase()); }
 function allP(){ return Array.from({length: G.nPlayers}, (_, i) => i); }
 function zeros(){ return Array(G.nPlayers).fill(0); }
 function pickOne(a){ return a[Math.floor(Math.random() * a.length)]; }
-function wordOf(g, r, p){ const role = g.roles[r][p]; return role === 'G' ? g.pairs[r][0] : (role === 'C' ? g.pairs[r][1] : ''); }
-function otherWordOf(g, r, p){ return g.roles[r][p] === 'G' ? g.pairs[r][1] : g.pairs[r][0]; }
+const CHAOS_SETS = [["Wheelchair","Crutches","Cane","Walker","Stretcher","Neck brace","Cast","Sling"],["Stethoscope","Thermometer","Syringe","Band-aid","X-ray","Ambulance","Scrubs","Prescription"],["Apple","Pear","Peach","Plum","Cherry","Grape","Mango","Apricot"],["Strawberry","Blueberry","Raspberry","Blackberry","Cranberry","Cherry","Grape","Kiwi"],["Spaghetti","Lasagna","Ravioli","Macaroni","Fettuccine","Penne","Linguine","Tortellini"],["Bagel","Croissant","Baguette","Pretzel","Muffin","Biscuit","Pita","Toast"],["Cake","Pie","Cheesecake","Brownie","Cupcake","Donut","Pudding","Ice cream"],["Skittles","Starburst","Twizzlers","Snickers","Kit Kat","M&Ms","Jolly Rancher","Tootsie Roll"],["McDonald's","Burger King","Wendy's","Taco Bell","KFC","Subway","Chick-fil-A","Popeyes"],["Coke","Pepsi","Sprite","Dr Pepper","Fanta","Mountain Dew","Root beer","Ginger ale"],["Coffee","Tea","Hot chocolate","Latte","Espresso","Cappuccino","Mocha","Chai"],["Margarita","Mojito","Martini","Old fashioned","Cosmopolitan","Daiquiri","Mimosa","Bloody Mary"],["Vodka","Tequila","Whiskey","Rum","Gin","Bourbon","Brandy","Champagne"],["Burger","Hot dog","Taco","Burrito","Sub","Wrap","Quesadilla","Gyro"],["Pancakes","Waffles","French toast","Omelette","Bacon","Cereal","Oatmeal","Hash browns"],["Pepperoni","Sausage","Mushrooms","Olives","Onions","Pineapple","Bacon","Peppers"],["Carrot","Broccoli","Celery","Cucumber","Lettuce","Spinach","Cauliflower","Asparagus"],["Cheddar","Mozzarella","Swiss","Brie","Parmesan","Gouda","Feta","Provolone"],["Doritos","Cheetos","Pringles","Fritos","Popcorn","Pretzels","Ruffles","Goldfish"],["Ketchup","Mustard","Mayo","Ranch","BBQ sauce","Hot sauce","Relish","Salsa"],["Dog","Cat","Hamster","Rabbit","Goldfish","Parrot","Turtle","Guinea pig"],["Poodle","Bulldog","Beagle","Labrador","Chihuahua","Pug","Husky","Golden retriever"],["Lion","Tiger","Leopard","Cheetah","Panther","Jaguar","Cougar","Lynx"],["Cow","Pig","Sheep","Goat","Horse","Chicken","Duck","Donkey"],["Shark","Dolphin","Whale","Octopus","Jellyfish","Stingray","Seal","Squid"],["Eagle","Hawk","Owl","Falcon","Crow","Pigeon","Seagull","Vulture"],["Ant","Bee","Spider","Butterfly","Mosquito","Ladybug","Cockroach","Grasshopper"],["Gorilla","Monkey","Chimpanzee","Orangutan","Elephant","Giraffe","Zebra","Hippo"],["Wolf","Fox","Coyote","Bear","Deer","Moose","Raccoon","Skunk"],["Basketball","Football","Baseball","Soccer","Volleyball","Tennis","Golf","Hockey"],["Swimming","Surfing","Kayaking","Diving","Sailing","Water polo","Rowing","Snorkeling"],["Skiing","Snowboarding","Sledding","Ice skating","Curling","Bobsled","Snowshoeing","Ice fishing"],["Treadmill","Dumbbell","Barbell","Kettlebell","Jump rope","Yoga mat","Rowing machine","Punching bag"],["Guitar","Piano","Violin","Drums","Trumpet","Flute","Saxophone","Cello"],["Hammer","Wrench","Screwdriver","Pliers","Drill","Saw","Chisel","Level"],["Spatula","Whisk","Ladle","Tongs","Peeler","Grater","Colander","Rolling pin"],["Blender","Toaster","Microwave","Oven","Dishwasher","Fridge","Mixer","Air fryer"],["Couch","Chair","Table","Desk","Bed","Bookshelf","Dresser","Stool"],["Toothbrush","Soap","Shampoo","Towel","Razor","Floss","Deodorant","Conditioner"],["Pillow","Blanket","Mattress","Sheets","Comforter","Quilt","Pajamas","Alarm clock"],["Mop","Broom","Vacuum","Sponge","Bucket","Duster","Detergent","Plunger"],["Lawn mower","Rake","Shovel","Hose","Wheelbarrow","Ladder","Hedge trimmer","Sprinkler"],["Stapler","Tape","Scissors","Paper clip","Highlighter","Notebook","Sticky note","Binder"],["Math","Science","History","English","Gym","Art","Music","Geography"],["Shirt","Sweater","Hoodie","Jacket","Tank top","Blouse","Cardigan","Vest"],["Sneakers","Boots","Sandals","Heels","Slippers","Loafers","Flip-flops","Cleats"],["Watch","Necklace","Bracelet","Ring","Earrings","Sunglasses","Scarf","Belt"],["Baseball cap","Beanie","Cowboy hat","Top hat","Fedora","Sombrero","Visor","Bucket hat"],["Ponytail","Braid","Bun","Mullet","Mohawk","Bangs","Pigtails","Buzz cut"],["Elbow","Knee","Ankle","Wrist","Shoulder","Hip","Neck","Thumb"],["Nose","Eyebrow","Chin","Cheek","Forehead","Lips","Ear","Eyelash"],["Car","Truck","Bus","Motorcycle","Bicycle","Van","Taxi","Scooter"],["Airplane","Helicopter","Hot air balloon","Boat","Submarine","Cruise ship","Canoe","Jet ski"],["Ford","Toyota","Honda","Chevrolet","Tesla","BMW","Jeep","Subaru"],["iPhone","Laptop","Tablet","Smartwatch","Headphones","Camera","Printer","Router"],["Instagram","TikTok","Snapchat","Facebook","Twitter","YouTube","Reddit","Pinterest"],["Netflix","Hulu","Disney+","HBO","Prime Video","Spotify","Apple TV","Twitch"],["Mario","Zelda","Pokemon","Minecraft","Fortnite","Tetris","Pac-Man","Sonic"],["Monopoly","Scrabble","Clue","Risk","Checkers","Chess","Jenga","Uno"],["Swing","Slide","Seesaw","Monkey bars","Sandbox","Merry-go-round","Jungle gym","Hopscotch"],["Rain","Snow","Hail","Fog","Thunder","Tornado","Hurricane","Sleet"],["Mountain","Valley","Canyon","Desert","Island","Volcano","Glacier","Cave"],["Ocean","Lake","River","Pond","Waterfall","Stream","Swamp","Beach"],["Oak","Pine","Maple","Palm","Cactus","Fern","Bamboo","Willow"],["Rose","Tulip","Daisy","Lily","Sunflower","Orchid","Daffodil","Lavender"],["Doctor","Nurse","Teacher","Lawyer","Plumber","Electrician","Firefighter","Police officer"],["Christmas","Halloween","Easter","Thanksgiving","Valentine's Day","New Year's","Fourth of July","Hanukkah"],["Church","School","Hospital","Library","Museum","Bank","Mall","Airport"],["Kitchen","Bedroom","Bathroom","Garage","Attic","Basement","Living room","Porch"],["Dragon","Unicorn","Mermaid","Wizard","Vampire","Zombie","Werewolf","Ghost"],["Mars","Venus","Jupiter","Saturn","Moon","Sun","Comet","Asteroid"],["Red","Blue","Green","Yellow","Purple","Orange","Pink","Brown"],["Penny","Nickel","Dime","Quarter","Dollar","Check","Credit card","ATM"],["Tent","Sleeping bag","Campfire","Flashlight","Backpack","Compass","Canteen","Lantern"],["Sunscreen","Beach ball","Sandcastle","Surfboard","Seashell","Cooler","Lifeguard","Bikini"],["Balloon","Confetti","Candles","Pinata","Streamers","Present","Party hat","Cake"],["Bride","Groom","Bouquet","Veil","Tuxedo","Best man","Bridesmaid","Honeymoon"],["Rock","Pop","Country","Jazz","Hip hop","Classical","Reggae","Blues"],["Salsa","Tango","Waltz","Ballet","Breakdance","Tap dance","Line dance","Macarena"],["Comedy","Horror","Romance","Western","Thriller","Musical","Documentary","Action"],["Pool","Darts","Karaoke","Jukebox","Beer pong","Foosball","Pinball","Trivia"],["Zoo","Aquarium","Circus","Theme park","Museum","Movie theater","Bowling alley","Arcade"],["Knight","Castle","Sword","Shield","Crown","Jester","Archer","Throne"],["Treasure","Eye patch","Plank","Anchor","Cutlass","Treasure map","Pirate ship","Peg leg"]];
+let CW = null;
+// The Chaos round gives every confused player a word of their own, so those words travel next to the game (CW), not in the pair.
+function chaosWords(g, r){ return (CW && CW.r === r && g === G && CW.w && CW.w.length === g.nPlayers) ? CW : null; }
+function wordOf(g, r, p){
+  const cw = chaosWords(g, r); if(cw && cw.w[p]) return cw.w[p];
+  const role = g.roles[r][p]; return role === 'G' ? g.pairs[r][0] : (role === 'C' ? g.pairs[r][1] : '');
+}
+function otherWordOf(g, r, p){
+  const cw = chaosWords(g, r);
+  if(cw){ const roles = g.roles[r]; return roles[p] === 'G' ? cw.w[roles.indexOf('C')] : cw.real; }
+  return g.roles[r][p] === 'G' ? g.pairs[r][1] : g.pairs[r][0];
+}
 function fmtClock(ms){ const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function genRoomCode(){ const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for(let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
-function mulberry(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function puAssign(pool, seed, n){
-  if(!pool || !pool.length) return Array(n).fill('');
-  const deck = [];
-  for(let i = 0; i < n; i++) deck.push(pool[i % pool.length]);
-  const rng = mulberry(seed);
-  for(let i = n - 1; i > 0; i--){ const j = Math.floor(rng() * (i + 1)); const t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
-  return deck;
-}
 
 // ── Host session state ───────────────────────────────────────────────────────
 let LV = null;
@@ -3165,11 +3235,13 @@ let takenTries = 0;
 const AUTO_MS = {ready: 2500, vote: 25000, reveal: 4500};
 const BOT = {min: 1500, span: 5000, fastMin: 300, fastSpan: 1500};
 
+const SC_DEF = {vote: 1, team: 1, surv: 3, dbl: 2};
+const SC_RANGE = {vote: [0, 10], team: [0, 10], surv: [0, 20], dbl: [1, 5]};
 function defaultCfg(){
   const tw = {}, pu = {};
   Object.keys(TWISTS).forEach(k => tw[k] = true);
   Object.keys(POWERUPS).forEach(k => pu[k] = true);
-  return {tw, pu, rate: 'some'};
+  return {tw, pu, rate: 'some', sc: Object.assign({}, SC_DEF)};
 }
 function loadCfg(){
   const d = defaultCfg();
@@ -3179,6 +3251,7 @@ function loadCfg(){
       Object.keys(d.tw).forEach(k => { if(o.tw && typeof o.tw[k] === 'boolean') d.tw[k] = o.tw[k]; });
       Object.keys(d.pu).forEach(k => { if(o.pu && typeof o.pu[k] === 'boolean') d.pu[k] = o.pu[k]; });
       if(o.rate && RATES[o.rate]) d.rate = o.rate;
+      if(o.sc) Object.keys(SC_DEF).forEach(k => { const v = o.sc[k]; if(Number.isInteger(v) && v >= SC_RANGE[k][0] && v <= SC_RANGE[k][1]) d.sc[k] = v; });
     }
   } catch(e){}
   return d;
@@ -3190,12 +3263,13 @@ function lvFresh(code, keep){
   return {
     code, started: false, st: 'lobby', stAt: Date.now(), r: -1,
     set: (keep && keep.set) || loadCfg(),
-    tm: (keep && keep.tm) || {on: false, bots: false, fast: false, auto: false},
+    tm: (keep && keep.tm) || {on: false, bots: false, fast: false, auto: false}, pts: null, cfgTab: 'play',
     pool: [], seed: 0, sel: 'auto', pa: true, tw: '', chaos: false, mult: 1,
     ce: 0, b: 0, nb: 0, rv: 0, bk: '', cand: [], rem: [], out: [], votes: {}, log: [], last: null,
     resultAt: 0, roundDone: false, surv: [],
     sc: Array(n).fill(0), rp: Array(n).fill(0),
-    claims: (keep && keep.claims) || {}, dvUsed: {}, dvBallot: {}, bots: {}, hist: []
+    claims: (keep && keep.claims) || {}, bots: {}, hist: [], chaosRound: -1, chaosDone: false,
+    names: Array(n).fill(''), nmSeen: {}, adj: Array(n).fill(0), adjLog: [], editSc: false, seatMenu: false
   };
 }
 
@@ -3204,6 +3278,9 @@ function applyFast(){
   else { CLUE_MS = 60000; SPEED_MS = 30000; RESULT_MS = 10000; }
 }
 
+// The point values a round uses are copied when the round starts, so changing the settings mid-round never changes a round in progress.
+function curPts(){ return (LV.started && LV.st !== 'ready' && LV.pts) ? LV.pts : LV.set.sc; }
+function twRule(k, P){ return k === 'double' ? 'Every point this round counts ×' + ((P || SC_DEF).dbl) + '.' : TWISTS[k].rule; }
 function savedCode(){
   const raw = (typeof loadHostRaw === 'function') ? loadHostRaw() : null;
   return (raw && raw.code && /^[A-Z2-9]{4}$/.test(raw.code)) ? raw.code : '';
@@ -3218,6 +3295,7 @@ function liveEnter(){
   } else if(!LV.started){
     const n = G.nPlayers;
     if(LV.sc.length !== n){ LV.sc = Array(n).fill(0); LV.rp = Array(n).fill(0); }
+    LV.names = fitLen(LV.names, n, ''); LV.adj = fitLen(LV.adj, n, 0);
     Object.keys(LV.claims).forEach(k => { if(Number(k) >= n) delete LV.claims[k]; });
     Object.keys(LV.bots).forEach(k => { if(Number(k) >= n) delete LV.bots[k]; });
   }
@@ -3258,10 +3336,11 @@ function hostPublic(){
   const L = LV;
   return {
     v: 1, g: encodeGame(), st: L.st, r: L.r, now: Date.now(), ce: L.ce, b: L.b, nb: L.nb, bk: L.bk,
-    cand: L.cand, rem: L.rem, out: L.out, vd: Object.keys(L.votes).map(Number), need: needVotes(),
-    tw: L.tw, pa: L.pa, pool: L.pool, seed: L.seed, sc: L.sc, rp: L.rp, last: L.last, claim: L.claims,
-    mult: L.mult, surv: L.surv, started: L.started, test: !!L.tm.on, rv: L.rv, rd: !!L.roundDone, dv: Object.keys(L.dvUsed).map(Number),
-    chaos: (L.st === 'reveal' || L.st === 'final') && L.chaos
+    cand: L.cand, rem: L.rem, out: L.out, vd: Object.keys(L.votes).map(Number), nm: L.names, adj: L.adj, log: (L.st === 'result' || L.st === 'reveal') ? L.log : [],
+    tw: L.tw, pts: curPts(), pa: L.pa, pool: L.pool, seed: L.seed, sc: L.sc, rp: L.rp, last: L.last, claim: L.claims,
+    mult: L.mult, surv: L.surv, started: L.started, test: !!L.tm.on, rv: L.rv, rd: !!L.roundDone,
+    chaos: (L.st === 'reveal' || L.st === 'final') && L.chaos,
+    cw: (L.chaos && L.cw && L.st !== 'ready') ? L.cw : null
   };
 }
 function pushHost(){
@@ -3304,7 +3383,7 @@ function onPeersHost(){
   if(!LV.started){
     peers.forEach(pe => {
       const pr = pe.presence || {};
-      if(pr.cid && pr.pid === -1) Object.keys(LV.claims).forEach(k => { if(LV.claims[k] === pr.cid){ delete LV.claims[k]; changed = true; } });
+      if(pr.cid && pr.pid === -1) Object.keys(LV.claims).forEach(k => { if(LV.claims[k] === pr.cid){ delete LV.claims[k]; if(LV.nmSeen[pr.cid]){ LV.names[Number(k)] = ''; delete LV.nmSeen[pr.cid]; } changed = true; } });
     });
   }
   Object.keys(want).forEach(cid => {
@@ -3313,8 +3392,18 @@ function onPeersHost(){
       const already = Object.keys(LV.claims).some(k => LV.claims[k] === cid);
       if(already) return;
     }
-    Object.keys(LV.claims).forEach(k => { if(LV.claims[k] === cid && Number(k) !== pid && !LV.started){ delete LV.claims[k]; changed = true; } });
+    Object.keys(LV.claims).forEach(k => { if(LV.claims[k] === cid && Number(k) !== pid && !LV.started){ delete LV.claims[k]; if(LV.nmSeen[cid]){ LV.names[Number(k)] = ''; delete LV.nmSeen[cid]; } changed = true; } });
     if(!LV.claims[pid]){ LV.claims[pid] = cid; changed = true; }
+  });
+  peers.forEach(pe => {
+    const pr = pe.presence || {};
+    const pid = pr.cid ? pidOfCid(pr.cid) : null;
+    if(pid === null) return;
+    const nm = typeof pr.nm === 'string' ? cleanName(pr.nm) : '';
+    if(nm !== (LV.nmSeen[pr.cid] || '')){
+      LV.nmSeen[pr.cid] = nm;
+      if(LV.names[pid] !== nm && !nameTaken(nm, pid)){ LV.names[pid] = nm; changed = true; }
+    }
   });
   if(LV.st === 'vote'){
     peers.forEach(pe => {
@@ -3328,7 +3417,6 @@ function onPeersHost(){
   else renderLobbyLive();
 }
 
-function needVotes(){ return Math.floor(LV.rem.length / 2) + 1; }
 function weighted(){
   const tally = {};
   Object.keys(LV.votes).forEach(p => { const v = LV.votes[p]; tally[v.t] = (tally[v.t] || 0) + v.w; });
@@ -3339,17 +3427,11 @@ function acceptVote(pid, v){
   if(LV.rem.indexOf(pid) < 0 || LV.votes[pid]) return;
   const t = v.t;
   if(!Number.isInteger(t) || t === pid || LV.cand.indexOf(t) < 0) return;
-  let w = 1;
-  if(v.w === 2 && !LV.dvUsed[pid] && LV.pa && puAssign(LV.pool, LV.seed, G.nPlayers)[pid] === 'dvote'){ w = 2; LV.dvUsed[pid] = true; LV.dvBallot[pid] = true; }
-  LV.votes[pid] = {t, w};
+  LV.votes[pid] = {t, w: 1};
   checkBallot();
 }
 function checkBallot(){
   if(LV.st !== 'vote') return;
-  const tally = weighted(), need = needVotes();
-  let top = null;
-  Object.keys(tally).forEach(t => { if(tally[t] >= need && (top === null || tally[t] > tally[top])) top = Number(t); });
-  if(top !== null){ resolveBallot(top, 'majority'); return; }
   if(Object.keys(LV.votes).length >= LV.rem.length){ pluralityOrTie(false); return; }
   lvChanged();
 }
@@ -3361,18 +3443,17 @@ function pluralityOrTie(force){
   const tied = keys.filter(t => tally[t] === max);
   if(tied.length === 1){ resolveBallot(tied[0], 'plurality', force); return; }
   if(LV.rv === 0 && !force){
-    Object.keys(LV.dvBallot).forEach(p => { delete LV.dvUsed[p]; });
-    LV.dvBallot = {};
     LV.rv = 1; LV.cand = tied; LV.votes = {}; LV.bk = bkey(); LV.tied = tied.slice();
     lvChanged(); botsKick(); return;
   }
   resolveBallot(pickOne(tied), 'random', force);
 }
-// Team bonus: the player voted out was confused, and none of the normal players who had voted voted for someone else.
-function teamWon(roles, rem, votes, target){
+// Team bonus: the player voted out was confused, and every normal player still in voted for them.
+function teamWon(roles, rem, votes, target, chaos){
+  const normals = rem.filter(v => roles[v] !== 'C');
+  if(chaos) return normals.length > 0 && normals.every(v => votes[v] !== undefined && roles[votes[v]] === 'C');
   if(roles[target] !== 'C') return false;
-  const cast = rem.filter(v => roles[v] !== 'C' && votes[v] !== undefined);
-  return cast.length > 0 && cast.every(v => votes[v] === target);
+  return normals.length > 0 && normals.every(v => votes[v] === target);
 }
 function bkey(){ return LV.r + '.' + LV.b + '.' + LV.rv; }
 
@@ -3380,12 +3461,18 @@ function resolveBallot(target, how, forced){
   const roles = G.roles[LV.r];
   const votes = {};
   Object.keys(LV.votes).forEach(p => votes[p] = LV.votes[p].t);
-  const rec = {k: LV.b, t: target, how, forced: !!forced, right: target !== null && roles[target] === 'C', votes, tally: weighted(), gain: {}, rv: LV.rv, voters: LV.rem.slice()};
+  const ch = !!LV.chaos;
+  const rec = {k: LV.b, t: target, how, forced: !!forced, right: target !== null && roles[target] === 'C', votes, tally: weighted(), gain: {}, rv: LV.rv, voters: LV.rem.slice(), chaos: ch};
   if(target !== null){
-    if(rec.right){
-      LV.rem.forEach(v => { if(votes[v] === target) rec.gain[v] = (rec.gain[v] || 0) + 1; });
-      rec.team = teamWon(roles, LV.rem, votes, target);
-      if(rec.team) LV.rem.filter(v => roles[v] !== 'C').forEach(v => { rec.gain[v] = (rec.gain[v] || 0) + 1; });
+    if(ch){
+      // Chaos round: every confused player has a different word, so a vote for ANY player without the real word is a hit
+      LV.rem.forEach(v => { if(votes[v] !== undefined && roles[votes[v]] === 'C') rec.gain[v] = (rec.gain[v] || 0) + LV.pts.vote; });
+      rec.team = LV.pts.team > 0 && teamWon(roles, LV.rem, votes, target, true);
+      if(rec.team) LV.rem.filter(v => roles[v] !== 'C').forEach(v => { rec.gain[v] = (rec.gain[v] || 0) + LV.pts.team; });
+    } else if(rec.right){
+      LV.rem.forEach(v => { if(votes[v] === target) rec.gain[v] = (rec.gain[v] || 0) + LV.pts.vote; });
+      rec.team = LV.pts.team > 0 && teamWon(roles, LV.rem, votes, target);
+      if(rec.team) LV.rem.filter(v => roles[v] !== 'C').forEach(v => { rec.gain[v] = (rec.gain[v] || 0) + LV.pts.team; });
     }
     LV.out.push(target);
     LV.rem = LV.rem.filter(p => p !== target);
@@ -3394,7 +3481,7 @@ function resolveBallot(target, how, forced){
   LV.log.push(rec);
   LV.last = rec;
   LV.b++;
-  LV.votes = {}; LV.rv = 0; LV.cand = []; LV.tied = null; LV.dvBallot = {};
+  LV.votes = {}; LV.rv = 0; LV.cand = []; LV.tied = null;
   LV.roundDone = LV.b >= LV.nb || LV.rem.length < 3;
   LV.resultAt = Date.now();
   setSt('result');
@@ -3402,7 +3489,7 @@ function resolveBallot(target, how, forced){
 }
 
 function startBallot(){
-  LV.rv = 0; LV.cand = LV.rem.slice(); LV.votes = {}; LV.dvBallot = {}; LV.bk = bkey();
+  LV.rv = 0; LV.cand = LV.rem.slice(); LV.votes = {}; LV.bk = bkey();
   setSt('vote');
   lvChanged();
   botsKick();
@@ -3412,11 +3499,11 @@ function finishRound(){
   LV.surv = [];
   allP().forEach(p => {
     if(roles[p] === 'C' && LV.out.indexOf(p) < 0){
-      const pts = 3 * LV.mult;
+      const pts = LV.pts.surv * LV.mult;
       LV.sc[p] += pts; LV.rp[p] += pts; LV.surv.push(p);
     }
   });
-  LV.hist.push({r: LV.r, roles: roles.slice(), mult: LV.mult, nb: LV.nb, ballots: LV.log.slice(), surv: LV.surv.slice(), rp: LV.rp.slice(), tw: LV.tw, chaos: LV.chaos});
+  LV.hist.push({r: LV.r, roles: roles.slice(), mult: LV.mult, pts: Object.assign({}, LV.pts), nb: LV.nb, ballots: LV.log.slice(), surv: LV.surv.slice(), rp: LV.rp.slice(), tw: LV.tw, chaos: LV.chaos});
   setSt('reveal');
   lvChanged();
 }
@@ -3424,7 +3511,14 @@ function afterResult(){ if(LV.roundDone) finishRound(); else startBallot(); }
 
 // ── Round setup ──────────────────────────────────────────────────────────────
 function twistOptions(){
-  return Object.keys(TWISTS).filter(k => LV.set.tw[k] && (k !== 'chaos' || G.nPlayers >= 5));
+  return Object.keys(TWISTS).filter(k => LV.set.tw[k] && k !== 'chaos');
+}
+// Chaos is not a chooser option: when it is switched on it happens exactly once, in a random round, and nothing on screen says so.
+function chaosOn(){ return !!LV.set.tw.chaos && G.nPlayers >= 5; }
+function scheduleChaos(from){
+  if(!chaosOn() || LV.chaosDone || from > 19){ LV.chaosRound = -1; return; }
+  if(LV.chaosRound >= from) return;
+  LV.chaosRound = from + Math.floor(Math.random() * (20 - from));
 }
 function drawTwist(){
   if(LV.sel === 'none') return '';
@@ -3437,15 +3531,23 @@ function makeChaos(r){
   const ids = shuffle(allP());
   const row = Array(G.nPlayers).fill('C');
   row[ids[0]] = 'G'; row[ids[1]] = 'G';
+  // one list of look-alike words: two players share the real word, every other player gets a different one
+  const set = shuffle(pickOne(CHAOS_SETS).slice());
+  const real = set[0], others = set.slice(1);
+  const w = row.map(x => ''); let k = 0;
+  ids.forEach((p, i) => { w[p] = i < 2 ? real : others[k++]; });
   G.roles[r] = row;
+  G.pairs[r] = [real, w[ids[2]]];
+  LV.cw = {r, real, w};
+  CW = LV.cw;
 }
 function beginRound(){
   const r = LV.r;
-  LV.tw = ''; LV.chaos = false; LV.mult = 1;
+  LV.tw = ''; LV.chaos = false; LV.mult = 1; LV.pts = Object.assign({}, LV.set.sc); LV.cw = null; CW = null;
+  if(chaosOn() && !LV.chaosDone && LV.chaosRound === r){ makeChaos(r); LV.chaos = true; LV.chaosDone = true; }
   const t = drawTwist();
-  if(t === 'chaos' && G.nPlayers >= 5){ makeChaos(r); LV.chaos = true; }
-  else if(t && t !== 'chaos'){ LV.tw = t; if(t === 'double') LV.mult = 2; }
-  const C = G.roles[r].filter(x => x === 'C').length;
+  if(t){ LV.tw = t; if(t === 'double') LV.mult = LV.pts.dbl; }
+  const C = LV.chaos ? ROUND_ROLES[G.nPlayers].C : G.roles[r].filter(x => x === 'C').length;
   LV.nb = Math.max(0, Math.min(C, G.nPlayers - 2));
   LV.rem = allP(); LV.out = []; LV.log = []; LV.last = null; LV.b = 0; LV.rv = 0; LV.votes = {}; LV.cand = [];
   LV.rp = zeros(); LV.roundDone = false; LV.surv = []; LV.tied = null;
@@ -3454,7 +3556,7 @@ function beginRound(){
   lvChanged();
 }
 function prepareRound(){
-  LV.sel = 'auto'; LV.pa = true; LV.tw = ''; LV.chaos = false; LV.mult = 1; LV.last = null; LV.out = []; LV.rem = allP();
+  LV.sel = 'auto'; LV.pa = true; LV.tw = ''; LV.chaos = false; LV.mult = 1; LV.pts = null; LV.cw = null; CW = null; LV.last = null; LV.out = []; LV.rem = allP();
   LV.rp = zeros(); LV.surv = []; LV.cand = []; LV.votes = {}; LV.log = []; LV.b = 0; LV.nb = 0; LV.ce = 0; LV.bk = '';
   setSt('ready');
   lvChanged();
@@ -3465,7 +3567,8 @@ function startLive(){
   LV.started = true;
   LV.pool = Object.keys(POWERUPS).filter(k => LV.set.pu[k]);
   LV.seed = 1 + Math.floor(Math.random() * 1e9);
-  LV.sc = zeros(); LV.rp = zeros(); LV.dvUsed = {}; LV.hist = []; LV.r = 0;
+  LV.sc = zeros(); LV.rp = zeros(); LV.hist = []; LV.r = 0;
+  LV.chaosDone = false; LV.chaosRound = -1; scheduleChaos(0);
   saveCfg();
   applyFast();
   startTick();
@@ -3497,6 +3600,11 @@ function hostNextRound(){
   LV.r++;
   prepareRound();
 }
+function adjustScore(p, d){
+  if(!LV || !LV.started || !(p >= 0 && p < G.nPlayers) || !Number.isInteger(d) || !d) return;
+  LV.sc[p] += d; LV.adj[p] += d; LV.adjLog.push({r: LV.r, p, d});
+  lvChanged();
+}
 function hostEndGame(){ if(LV && LV.started && LV.st !== 'final'){ setSt('final'); lvChanged(); } }
 function hostSkipClock(){
   if(!LV) return;
@@ -3505,6 +3613,7 @@ function hostSkipClock(){
 }
 function hostNewGame(){
   if(!LV) return;
+  CW = null;
   LOCAL = null; MYPID = null; HP = null; ROOMCODE = '';
   if(tickId){ clearInterval(tickId); tickId = null; }
   botTimers.forEach(clearTimeout); botTimers = [];
@@ -3546,8 +3655,7 @@ function botVote(p, bk){
   let t;
   if(roles[p] === 'C') t = (norm.length && Math.random() < .7) ? pickOne(norm) : pickOne(cands);
   else t = (conf.length && Math.random() < .5) ? pickOne(conf) : pickOne(cands);
-  const w = (puAssign(LV.pool, LV.seed, G.nPlayers)[p] === 'dvote' && LV.pa && !LV.dvUsed[p] && Math.random() < .5) ? 2 : 1;
-  (botPres[p] || (botPres[p] = {cid: 'bot-' + p, pid: p})).v = {bk, t, w};
+  (botPres[p] || (botPres[p] = {cid: 'bot-' + p, pid: p})).v = {bk, t, w: 1};
   onPeersHost();
 }
 
@@ -3601,11 +3709,12 @@ function auditGame(){
   const probs = [], sc = zeros();
   let ballots = 0;
   LV.hist.forEach(h => {
-    const roles = h.roles, n = roles.length;
+    const roles = h.roles, n = roles.length, P = h.pts || SC_DEF;
     let rem = allP();
     const rp = zeros();
     const C = roles.filter(x => x === 'C').length;
-    const want = Math.max(0, Math.min(C, n - 2));
+    const ch = !!h.chaos;
+    const want = Math.max(0, Math.min(ch ? ROUND_ROLES[n].C : C, n - 2));
     if(h.ballots.length !== want && h.ballots.length !== Math.min(want, h.ballots.length)) probs.push('Round ' + (h.r + 1) + ': ' + h.ballots.length + ' votes held, expected ' + want);
     if(h.ballots.length > want) probs.push('Round ' + (h.r + 1) + ': too many votes (' + h.ballots.length + ' of ' + want + ')');
     h.ballots.forEach((b, i) => {
@@ -3616,8 +3725,7 @@ function auditGame(){
         if(rem.indexOf(Number(v)) < 0) probs.push('Round ' + (h.r + 1) + ' vote ' + (i + 1) + ': ' + pname(Number(v)) + ' voted after being voted out');
         if(Number(v) === b.votes[v]) probs.push('Round ' + (h.r + 1) + ' vote ' + (i + 1) + ': ' + pname(Number(v)) + ' voted for themselves');
       });
-      const need = Math.floor(rem.length / 2) + 1;
-      if(b.how === 'majority' && !(b.tally[b.t] >= need)) probs.push('Round ' + (h.r + 1) + ' vote ' + (i + 1) + ': called a majority without enough votes');
+      if(!b.forced && rem.some(v => b.votes[v] === undefined)) probs.push('Round ' + (h.r + 1) + ' vote ' + (i + 1) + ': the result showed before everyone voted');
       if(b.how === 'plurality'){
         const mx = Math.max.apply(null, Object.keys(b.tally).map(k => b.tally[k]));
         if(b.tally[b.t] !== mx) probs.push('Round ' + (h.r + 1) + ' vote ' + (i + 1) + ': plurality winner is not the top vote getter');
@@ -3626,10 +3734,15 @@ function auditGame(){
       const right = roles[b.t] === 'C';
       if(right !== b.right) probs.push('Round ' + (h.r + 1) + ' vote ' + (i + 1) + ': right/wrong flag is wrong');
       const gain = zeros();
-      if(right){
-        rem.forEach(v => { if(b.votes[v] === b.t) gain[v] += 1; });
-        const cast = rem.filter(v => roles[v] !== 'C' && b.votes[v] !== undefined);
-        if(cast.length && cast.every(v => b.votes[v] === b.t)) rem.filter(v => roles[v] !== 'C').forEach(v => gain[v] += 1);
+      if(ch){
+        const hit = v => b.votes[v] !== undefined && roles[b.votes[v]] === 'C';
+        rem.forEach(v => { if(hit(v)) gain[v] += P.vote; });
+        const nrm = rem.filter(v => roles[v] !== 'C');
+        if(P.team > 0 && nrm.length && nrm.every(hit)) nrm.forEach(v => gain[v] += P.team);
+      } else if(right){
+        rem.forEach(v => { if(b.votes[v] === b.t) gain[v] += P.vote; });
+        const normals = rem.filter(v => roles[v] !== 'C');
+        if(P.team > 0 && normals.length && normals.every(v => b.votes[v] === b.t)) normals.forEach(v => gain[v] += P.team);
       }
       allP().forEach(p => {
         const e = gain[p] * h.mult;
@@ -3639,13 +3752,18 @@ function auditGame(){
       rem = rem.filter(p => p !== b.t);
     });
     const outs = h.ballots.map(b => b.t).filter(t => t !== null);
-    allP().forEach(p => { if(roles[p] === 'C' && outs.indexOf(p) < 0) rp[p] += 3 * h.mult; });
+    allP().forEach(p => { if(roles[p] === 'C' && outs.indexOf(p) < 0) rp[p] += P.surv * h.mult; });
     const survWant = allP().filter(p => roles[p] === 'C' && outs.indexOf(p) < 0);
     if(JSON.stringify(survWant) !== JSON.stringify(h.surv)) probs.push('Round ' + (h.r + 1) + ': survivors list is wrong');
     allP().forEach(p => { if(rp[p] !== h.rp[p]) probs.push('Round ' + (h.r + 1) + ': ' + pname(p) + ' has ' + h.rp[p] + ' points this round, expected ' + rp[p]); sc[p] += rp[p]; });
   });
-  allP().forEach(p => { if(sc[p] !== LV.sc[p]) probs.push(pname(p) + ' total is ' + LV.sc[p] + ', expected ' + sc[p]); });
-  return {ok: probs.length === 0, rounds: LV.hist.length, ballots, probs};
+  const adj = LV.adj || zeros(), logSum = zeros();
+  (LV.adjLog || []).forEach(a => { logSum[a.p] += a.d; });
+  allP().forEach(p => {
+    if(logSum[p] !== adj[p]) probs.push(pname(p) + ': manual changes do not add up');
+    if(sc[p] + adj[p] !== LV.sc[p]) probs.push(pname(p) + ' total is ' + LV.sc[p] + ', expected ' + (sc[p] + adj[p]));
+  });
+  return {ok: probs.length === 0, rounds: LV.hist.length, ballots, probs, adjusted: adj.reduce((a, x) => a + Math.abs(x), 0)};
 }
 
 // ── Phone side ───────────────────────────────────────────────────────────────
@@ -3661,6 +3779,61 @@ function myCid(){
 function clockNow(){ return Date.now() + HP_SKEW; }
 function netOK(){ return LOCAL ? true : (phoneNet === 'open' && !!HP); }
 function myMeKey(){ return 'ls_me_r' + ROOMCODE; }
+function myNameKey(){ return 'ls_nm_r' + ROOMCODE; }
+function loadMyName(){ try { return JSON.parse(lsGet(myNameKey()) || 'null'); } catch(e){ return null; } }
+
+// ── Typed names (a phone names its own seat; the host can rename any seat) ────
+let NM = null;
+function openNameEdit(pid, host){
+  if(pid === null || pid === undefined || !(pid >= 0)) return;
+  NM = {pid, host: !!host};
+  document.getElementById('nm-h').textContent = host ? 'Rename ' + pname(pid) : 'What should we call you?';
+  document.getElementById('nm-p').textContent = host ? 'Type the name to show for this seat.' : 'Filling in for someone today? Type your name. Everyone sees it.';
+  document.getElementById('nm-in').value = pname(pid);
+  document.getElementById('nm-err').textContent = '';
+  document.getElementById('nm-modal').hidden = false;
+  setTimeout(() => { const i = document.getElementById('nm-in'); try { i.focus(); i.select(); } catch(e){} }, 30);
+}
+function howHtml(){
+  const tw = Object.keys(TWISTS).filter(k => !TWISTS[k].hidden).map(k => '<li><b>' + esc(TWISTS[k].name) + '.</b> ' + esc(twRule(k, howPts())) + '</li>').join('');
+  const pu = Object.keys(POWERUPS).map(k => '<li><b>' + esc(POWERUPS[k].name) + '.</b> ' + esc(POWERUPS[k].blurb) + '</li>').join('');
+  return '<div class="how-sec"><h4>The idea</h4><p>Every round, everyone gets a secret word. Most players get the <b>same</b> word. One or two players get a <b>different but similar</b> word, and they do not know it. Those are the <b>confused</b> players. Work out who it is before they blend in.</p></div>' +
+    '<div class="how-sec"><h4>A round</h4><ol>' +
+    '<li><b>See your word.</b> Tap the word box on your phone. Only you can see it.</li>' +
+    '<li><b>Clues (one minute).</b> Go around the table. Everyone says one word that fits their word, without giving it away. If you are confused you will not know it, so listen to the clues and try to fit in.</li>' +
+    '<li><b>Vote.</b> When the clock ends, everyone votes on their phone for who has the different word. The result only shows once <b>everyone</b> has voted. Most votes is out. A tie means one revote between the tied players, then a random pick if it is still tied.</li>' +
+    '<li><b>More than one confused?</b> Then there is one vote per confused player. A player who is voted out sits out the next vote.</li>' +
+    '<li><b>Reveal.</b> After the last vote everyone\'s words are shown and the points are added up.</li></ol></div>' +
+    '<div class="how-sec"><h4>Scoring</h4>' + legendHtml(howPts()) + '<p>Most points after 20 rounds wins.</p></div>' +
+    '<div class="how-sec"><h4>Round twists</h4><p>Some rounds come with a twist. The host can switch any of them off.</p><ul>' + tw + '</ul></div>' +
+    '<div class="how-sec"><h4>Power-ups</h4><p>Everyone gets the same power-ups. Use each one once per game, any time during a round, from the box on your phone.</p><ul>' + pu + '</ul></div>' +
+    '<div class="how-sec"><h4>Tips</h4><ul><li>Too obvious a clue helps the confused players. Too vague a clue looks suspicious.</li><li>Not sure whether you are confused? Listen to the other clues first.</li><li>Filling in for someone? Tap Change name on your phone and type your name.</li></ul></div>';
+}
+function openHow(){ document.getElementById('how-body').innerHTML = howHtml(); document.getElementById('how-modal').hidden = false; document.getElementById('how-modal').scrollTop = 0; }
+function closeHow(){ document.getElementById('how-modal').hidden = true; }
+function closeNameEdit(){ NM = null; document.getElementById('nm-modal').hidden = true; }
+function saveName(useDefault){
+  if(!NM) return;
+  const pid = NM.pid;
+  const dflt = getNames(G.nPlayers)[pid] || ('Player ' + (pid + 1));
+  let v = useDefault ? '' : cleanName(document.getElementById('nm-in').value);
+  if(v.toLowerCase() === dflt.toLowerCase()) v = '';
+  if(nameTaken(v || dflt, pid)){ document.getElementById('nm-err').textContent = 'Someone already has that name.'; return; }
+  if(NM.host || LOCAL){
+    if(!LV) { closeNameEdit(); return; }
+    LV.names[pid] = v;
+    closeNameEdit();
+    lvChanged();
+    if(LOCAL) renderLive();
+    return;
+  }
+  lsSet(myNameKey(), JSON.stringify({p: pid, n: v}));
+  if(HP && HP.nm){ HP.nm = HP.nm.slice(); HP.nm[pid] = v; }
+  closeNameEdit();
+  pushPhone();
+  renderPhone();
+}
+document.getElementById('nm-in').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); saveName(false); } else if(e.key === 'Escape') closeNameEdit(); });
 
 function livePhoneStart(code){
   ROOMCODE = code; GAME_ID = 'r' + code;
@@ -3689,6 +3862,8 @@ function loadMeLive(){
 function pushPhone(){
   if(!phoneRm) return;
   const patch = {cid: myCid(), pid: MYPID === null ? -1 : MYPID};
+  const mn = loadMyName();
+  patch.nm = (MYPID !== null && mn && mn.p === MYPID && mn.n) ? mn.n : null;
   try { phoneRm.presence(patch); } catch(e){}
 }
 function claimSeat(p){
@@ -3698,7 +3873,7 @@ function claimSeat(p){
   renderPhone();
 }
 function releaseSeat(){
-  MYPID = null; lsDel(myMeKey()); ui.seatMsg = '';
+  MYPID = null; lsDel(myMeKey()); lsDel(myNameKey()); ui.seatMsg = '';
   pushPhone();
   renderPhone();
 }
@@ -3715,6 +3890,7 @@ function buzz(){
 function onHostState(){
   if(!HP) return;
   buzz();
+  CW = HP.cw || null;
   if(!LOCAL && HP.g && HP.g !== LAST_G){
     const g = decodeGame(HP.g);
     if(g){ G = g; LAST_G = HP.g; }
@@ -3733,59 +3909,97 @@ function onHostState(){
 }
 
 // ── Power-ups (kept on this phone; the host only enforces Double vote) ───────
-function puKey(){ return 'ls_pu_' + ROOMCODE + '_' + (HP ? HP.seed : 0) + '_' + MYPID; }
+function puKey(){ return 'ls_pu2_' + ROOMCODE + '_' + (HP ? HP.seed : 0) + '_' + MYPID; }
 function puLoad(){ try { return JSON.parse(lsGet(puKey()) || 'null') || {}; } catch(e){ return {}; } }
 function puSave(o){ lsSet(puKey(), JSON.stringify(o)); }
-function myPu(){ return (HP && HP.pool && HP.pool.length && MYPID !== null) ? puAssign(HP.pool, HP.seed, G.nPlayers)[MYPID] : ''; }
-function puUse(arg){
-  const kind = myPu(); if(!kind || !HP || HP.st === 'lobby' || !HP.pa) return;
-  const st = puLoad(); if(st.used) return;
+function myPus(){ return (HP && HP.pool && MYPID !== null) ? HP.pool.filter(k => POWERUPS[k]) : []; }
+function puUse(kind, arg){
+  if(!HP || MYPID === null || HP.pa === false || (HP.st !== 'clue' && HP.st !== 'vote') || myPus().indexOf(kind) < 0) return;
+  const st = puLoad(); if(st[kind]) return;
   const r = HP.r, me = MYPID;
   let text = '';
-  if(kind === 'peek'){ const t = Number(arg); if(!(t >= 0) || t === me) return; text = pname(t) + "'s word is " + wordOf(G, r, t).toUpperCase() + '.'; }
-  else if(kind === 'gut') text = G.roles[r][me] === 'C' ? 'Uh oh. Your word is the odd one out this round.' : 'Good news. You have the common word this round.';
+  if(kind === 'peek'){ const t = Number(arg); if(!(t >= 0 && t < G.nPlayers) || t === me) return; text = pname(t) + "'s word is " + wordOf(G, r, t).toUpperCase() + '.'; }
   else if(kind === 'hint'){ const w = otherWordOf(G, r, me); text = 'The other word starts with ' + w[0].toUpperCase() + ' and has ' + w.length + ' letters.'; }
-  else if(kind === 'scout'){
-    const safe = allP().filter(p => p !== me && G.roles[r][p] === 'G');
-    text = safe.length ? pname(pickOne(safe)) + ' is NOT confused.' : 'Everyone else looks suspicious this round.';
-  } else return;
-  puSave({used: true, r, kind, text});
+  else return;
+  st[kind] = {r, text}; puSave(st);
   ui.peek = false;
   renderPhone();
 }
 
 // ── Voting from a phone ──────────────────────────────────────────────────────
-function sendVote(t, w){
+function sendVote(t){
   if(!HP || HP.st !== 'vote' || MYPID === null) return;
-  const v = {bk: HP.bk, t: Number(t), w: w === 2 ? 2 : 1};
+  const v = {bk: HP.bk, t: Number(t), w: 1};
   ui.sent[HP.bk] = v.t;
-  ui.pick = null; ui.dv = false;
+  ui.pick = null;
   if(LOCAL){ LOCAL.presence.v = v; onPeersHost(); }
   else if(phoneRm){ try { phoneRm.presence({v}); } catch(e){} }
   renderPhone();
 }
 
 // ── Rendering helpers shared by the phone and the host screen ─────────────────
-function lbRows(sc, rp, hi, big){
+function lbRows(sc, rp, hi, big, adj){
   const order = allP().sort((a, b) => sc[b] - sc[a] || a - b);
   const started = sc[order[0]] > 0;
   let rank = 0, last = null, out = '';
   order.forEach((p, i) => {
     if(sc[p] !== last){ rank = i + 1; last = sc[p]; }
-    out += '<div class="lb-row' + (p === hi ? ' me' : '') + (rank === 1 && sc[p] > 0 ? ' top' : '') + '"><span class="lb-rank">' + (started ? rank : '·') + '</span><span class="lb-name">' + esc(pname(p)) + '</span>' +
+    out += '<div class="lb-row' + (p === hi ? ' me' : '') + (rank === 1 && sc[p] > 0 ? ' top' : '') + '"><span class="lb-rank">' + (started ? rank : '·') + '</span><span class="lb-name">' + esc(pname(p)) + '</span>' + (adj && adj[p] ? '<span class="lb-adj">' + (adj[p] > 0 ? '+' : '') + adj[p] + ' by host</span>' : '') +
       (rp && rp[p] ? '<span class="lb-d">+' + rp[p] + '</span>' : '') + '<span class="lb-pts">' + sc[p] + '</span></div>';
   });
   return out;
 }
-function twistBadge(tw, mult){
+function lbEditRows(){
+  return allP().map(p => '<div class="lb-row edit"><span class="lb-name">' + esc(pname(p)) + '</span>' +
+    '<button class="adj" data-act="adj" data-arg="' + p + ',-1" aria-label="Take a point from ' + esc(pname(p)) + '">−</button><span class="lb-pts">' + LV.sc[p] + '</span>' +
+    '<button class="adj" data-act="adj" data-arg="' + p + ',1" aria-label="Give a point to ' + esc(pname(p)) + '">+</button></div>').join('');
+}
+function twistBadge(tw, P){
   if(!tw || !TWISTS[tw]) return '';
-  return '<div class="tw-banner"><div class="tw-name">' + esc(TWISTS[tw].name) + '</div><div class="tw-rule">' + esc(TWISTS[tw].rule) + '</div></div>';
+  return '<div class="tw-banner"><div class="tw-name">' + esc(TWISTS[tw].name) + '</div><div class="tw-rule">' + esc(twRule(tw, P)) + '</div></div>';
 }
 function listNames(ps){
   const n = ps.map(p => esc(pname(p)));
   if(n.length <= 1) return n.join('');
   return n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
 }
+// Short reasons for every point, built from the saved votes of a round
+function ballotLines(b, p, roles, m, tag, P, anon){
+  P = P || SC_DEF;
+  const out = [];
+  if(!b || (b.voters || []).indexOf(p) < 0) return out;
+  const v = b.votes[p];
+  if(v === undefined) out.push({t: tag + 'Did not vote', p: 0});
+  else if(b.t === null) out.push({t: tag + 'Voted for ' + pname(v) + ', but nobody went out', p: 0});
+  else if(b.chaos){
+    // names stay out of the live result so a chaos round does not give away who else was confused
+    if(roles[v] === 'C') out.push({t: tag + (anon ? 'Picked a confused player' : 'Voted for ' + pname(v) + ', who was confused'), p: P.vote * m});
+    else out.push({t: tag + 'Voted for ' + pname(v) + ', who had the real word', p: 0});
+  }
+  else if(v === b.t) out.push(b.right ? {t: tag + 'Voted for ' + pname(v) + ', who was confused', p: P.vote * m} : {t: tag + 'Voted for ' + pname(v) + ', who was not confused', p: 0});
+  else out.push({t: tag + 'Voted for ' + pname(v) + ', but ' + pname(b.t) + ' went out', p: 0});
+  if(b.team && roles[p] !== 'C') out.push({t: tag + (b.chaos ? 'Team bonus: every normal player picked a confused player' : 'Team bonus: every normal player voted for ' + pname(b.t)), p: P.team * m});
+  if(b.t === p) out.push({t: tag + 'Voted out (' + (b.right ? 'was confused' : 'was not confused') + ')', p: 0});
+  return out;
+}
+function roundWhy(h){
+  const roles = G.roles[h.r], m = h.mult || 1, log = h.log || [], P = h.pts || SC_DEF;
+  const why = allP().map(() => []);
+  log.forEach((b, i) => allP().forEach(p => ballotLines(b, p, roles, m, log.length > 1 ? 'Vote ' + (i + 1) + ': ' : '', P).forEach(l => why[p].push(l))));
+  (h.surv || []).forEach(p => why[p].push({t: 'Confused and never voted out', p: P.surv * m}));
+  allP().forEach(p => { if(!why[p].length) why[p].push({t: 'No points this round', p: 0}); });
+  return why;
+}
+function whyHtml(lines){ return lines.map(l => '<div class="why-l"><span>' + esc(l.t) + '</span>' + (l.p ? '<b>+' + l.p + '</b>' : '') + '</div>').join(''); }
+function legendHtml(P){
+  P = P || SC_DEF;
+  const row = (v, t) => '<div class="lg-r"><b>' + v + '</b><span>' + t + '</span></div>';
+  return '<div class="lg">' + (P.vote > 0 ? row('+' + P.vote, 'You voted for the confused player who got voted out') : '') +
+    (P.team > 0 ? row('+' + P.team, 'Team bonus: you are normal and every normal player voted for that confused player') : '') +
+    (P.surv > 0 ? row('+' + P.surv, 'You are confused and nobody voted you out all round') : '') +
+    row('×' + P.dbl, 'Double points round: everything counts ×' + P.dbl) + '</div>';
+}
+function howPts(){ try { if(LV && LV.set) return curPts(); } catch(e){} return (HP && HP.pts) || SC_DEF; }
 function resultBlock(h, forPid){
   const L = h.last; if(!L) return '';
   const names = (t) => Object.keys(L.votes).filter(v => L.votes[v] === t).map(Number);
@@ -3801,27 +4015,31 @@ function resultBlock(h, forPid){
       ? '<div class="verdict yes">Right! ' + esc(pname(L.t)) + ' was confused.</div>'
       : '<div class="verdict no">Wrong. ' + esc(pname(L.t)) + ' was not confused.</div>';
   }
-  const how = {majority: 'A majority voted for them.', plurality: 'Most votes wins.', random: 'Still tied after the revote, so one was drawn at random.', void: ''}[L.how] || '';
+  const how = (L.forced ? 'The host ended the vote early. ' : '') + ({majority: 'A majority voted for them.', plurality: 'Most votes wins.', random: 'Still tied after the revote, so one was drawn at random.', void: ''}[L.how] || '');
+  const roles = G.roles[h.r], m = h.mult || 1;
   const gains = Object.keys(L.gain).map(Number).filter(p => L.gain[p] > 0).sort((a, b) => L.gain[b] - L.gain[a] || a - b)
-    .map(p => '<span class="gchip' + (p === forPid ? ' me' : '') + '">' + esc(pname(p)) + ' +' + L.gain[p] + '</span>').join('');
+    .map(p => '<div class="gline' + (p === forPid ? ' me' : '') + '"><b>' + esc(pname(p)) + ' +' + L.gain[p] + '</b><span class="gw">' + ballotLines(L, p, roles, m, '', h.pts, true).filter(l => l.p > 0).map(l => esc(l.t.charAt(0).toLowerCase() + l.t.slice(1))).join(' · ') + '</span></div>').join('');
   return '<div class="rs-head">' + head + '</div>' + verdict + '<div class="rs-how">' + how + '</div>' +
     (rows ? '<div class="rs-list">' + rows + '</div>' : '') +
-    (L.team ? '<div class="rs-how team">Team bonus: every normal player gets +' + (h.mult || 1) + '.</div>' : '') +
-    (gains ? '<div class="gains">' + gains + '</div>' : (L.t !== null ? '<div class="rs-how">No points from this vote.</div>' : ''));
+    (gains ? '<div class="gains-l">' + gains + '</div>' : (L.t !== null ? '<div class="rs-how">No points from this vote.</div>' : ''));
 }
 function revealBlock(h, forPid){
   const r = h.r, roles = G.roles[r], pr = G.pairs[r];
+  const why = roundWhy(h);
   const rows = allP().map(p => {
     const conf = roles[p] === 'C';
     const out = h.out.indexOf(p) >= 0;
     const surv = h.surv.indexOf(p) >= 0;
-    const state = out ? 'Voted out' : (surv ? 'Never caught +' + (3 * h.mult) : (conf ? '' : 'Safe'));
+    const state = out ? 'Voted out' : (surv ? 'Never caught' : (conf ? '' : 'Safe'));
     return '<div class="rv-row' + (p === forPid ? ' me' : '') + '"><span class="rv-n">' + esc(pname(p)) + '</span><span class="rv-w ' + (conf ? 'c' : 'g') + '">' + esc(wordOf(G, r, p)) + '</span>' +
-      '<span class="rv-s">' + state + '</span><span class="rv-p">' + (h.rp[p] ? '+' + h.rp[p] : '0') + '</span></div>';
+      '<span class="rv-s">' + state + '</span><span class="rv-p">' + (h.rp[p] ? '+' + h.rp[p] : '0') + '</span><div class="rv-why">' + whyHtml(why[p]) + '</div></div>';
   }).join('');
   const gC = roles.filter(x => x === 'G').length, cC = roles.length - gC;
-  return (h.chaos ? '<div class="tw-banner chaos"><div class="tw-name">Chaos round!</div><div class="tw-rule">Only two players had the real word. Everyone else had the other one.</div></div>' : '') +
-    '<div class="rv-pair"><span class="g">' + esc(pr[0]) + '</span> <small>' + gC + ' player' + (gC === 1 ? '' : 's') + '</small> vs <span class="c">' + esc(pr[1]) + '</span> <small>' + cC + ' confused</small></div>' +
+  const cw = chaosWords(G, r);
+  const confWords = cw ? roles.map((x, p) => x === 'C' ? cw.w[p] : null).filter(x => x).map(esc).join(' · ') : esc(pr[1]);
+  return (h.chaos ? '<div class="tw-banner chaos"><div class="tw-name">Chaos round!</div><div class="tw-rule">Only two players had the real word. Everyone else had a different word each, so a vote for anyone without the real word counted as right.</div></div>' : '') +
+    '<div class="rv-pair"><span class="g">' + esc(cw ? cw.real : pr[0]) + '</span> <small>' + gC + ' player' + (gC === 1 ? '' : 's') + '</small> vs <span class="c">' + confWords + '</span> <small>' + cC + ' confused' + (cw ? ', all different' : '') + '</small></div>' +
+    (h.mult === 2 ? '<div class="rs-how team">Double points round: every point below counts twice.</div>' : '') +
     '<div class="rv-list">' + rows + '</div>';
 }
 
@@ -3858,8 +4076,8 @@ function buildJoinLive(){
     const taken = claims[p] && claims[p] !== cid;
     rows += '<div class="prow' + (taken ? ' prow-done' : '') + '" data-act="seat" data-arg="' + p + '"><div class="pnum">' + (p + 1) + '</div><div style="flex:1"><div class="prow-label">' + esc(pname(p)) + '</div><div class="prow-hint">' + (taken ? 'Already taken' : 'Tap if this is you') + '</div></div><div class="parrow">' + (taken ? '' : '›') + '</div></div>';
   }
-  el.innerHTML = netBanner() + '<div class="lv-room">Room <b>' + esc(ROOMCODE) + '</b></div><h2 class="stitle">Who are you?</h2>' +
-    '<p class="ssub">Pick your name. Your word shows up here each round, only for you.</p>' +
+  el.innerHTML = netBanner() + '<div class="lv-links"><button class="lg-btn" data-act="how">How to play</button></div><div class="lv-room">Room <b>' + esc(ROOMCODE) + '</b></div><h2 class="stitle">Who are you?</h2>' +
+    '<p class="ssub">Pick your name. Your word shows up here each round, only for you. Filling in for someone? Pick their seat, then tap Change name.</p>' +
     (ui.seatMsg ? '<p class="home-note">' + esc(ui.seatMsg) + '</p>' : '') + '<div class="player-list">' + rows + '</div>' +
     '<p class="lv-foot"><a href="#" data-act="cardonly">Just show my card instead</a></p>';
 }
@@ -3869,8 +4087,8 @@ function renderLive(){
   const h = HP;
   const me = MYPID;
   let body = '';
-  const top = '<div class="lv-top"><div><div class="lv-who">' + esc(pname(me)) + '</div><div class="lv-room">Room ' + esc(ROOMCODE) + (h && h.test ? ' · test' : '') + '</div></div>' +
-    '<div class="lv-pts">' + (h ? '<b>' + h.sc[me] + '</b> pts' : '') + '</div></div>' + (h && h.started && h.st !== 'final' ? miniBoard(h, me) : '');
+  const top = '<div class="lv-top"><div><div class="lv-who">' + esc(pname(me)) + '</div><div class="lv-room">Room ' + esc(ROOMCODE) + (h && h.test ? ' · test' : '') + '<a href="#" class="nm-edit" data-act="nmedit">Change name</a></div></div>' +
+    '<div class="lv-pts">' + (h ? '<b>' + h.sc[me] + '</b> pts' : '') + '</div></div>' + (h && h.started && h.st !== 'final' ? miniBoard(h, me) : '') + '<div class="lv-links"><button class="lg-btn" data-act="how">How to play</button>' + (h && h.started && h.st !== 'final' ? '<button class="lg-btn" data-act="legend">' + (ui.legend ? 'Hide scoring rules' : 'How scoring works') + '</button>' : '') + '</div>' + (ui.legend && h && h.started && h.st !== 'final' ? '<div class="lv-card legend">' + legendHtml(h.pts) + '</div>' : '');
   if(!h){
     body = '<div class="lv-wait"><div class="lv-big">Waiting for the host…</div><p>Keep this page open. It joins by itself.</p></div>';
   } else if(!h.started){
@@ -3881,8 +4099,8 @@ function renderLive(){
   } else {
     const hdr = '<div class="lv-round">Round <b>' + (h.r + 1) + '</b> of 20</div>';
     if(h.st === 'ready') body = hdr + '<div class="lv-wait"><div class="lv-big">Get ready</div><p>The host will start the round. Your word appears when it starts.</p></div>';
-    else if(h.st === 'clue') body = hdr + twistBadge(h.tw) + wordTile(h, me) + '<div class="lv-card center"><div class="lv-h">Voting opens in</div><div class="lv-clock" data-clock="clue">' + fmtClock(h.ce - clockNow()) + '</div><p class="lv-p">Say one word that fits yours. Don\'t give it away.</p></div>' + puBlock(h, me);
-    else if(h.st === 'vote') body = hdr + twistBadge(h.tw) + wordTile(h, me) + voteBlock(h, me) + puBlock(h, me);
+    else if(h.st === 'clue') body = hdr + twistBadge(h.tw, h.pts) + wordTile(h, me) + '<div class="lv-card center"><div class="lv-h">Voting opens in</div><div class="lv-clock" data-clock="clue">' + fmtClock(h.ce - clockNow()) + '</div><p class="lv-p">Say one word that fits yours. Don\'t give it away.</p></div>' + puBlock(h, me);
+    else if(h.st === 'vote') body = hdr + twistBadge(h.tw, h.pts) + wordTile(h, me) + voteBlock(h, me) + puBlock(h, me);
     else if(h.st === 'result') body = hdr + '<div class="lv-card center result">' + resultBlock(h, me) + '<p class="lv-foot">' + (h.rd ? 'Everyone\'s words are revealed next.' : 'The next vote opens in a moment.') + '</p></div>';
     else if(h.st === 'reveal') body = hdr + '<div class="lv-card">' + revealBlock(h, me) + '</div><p class="lv-foot">' + (h.r >= 19 ? 'Final scores are next.' : 'Round ' + (h.r + 2) + ' starts when the host taps Next round.') + '</p>';
   }
@@ -3923,40 +4141,35 @@ function voteBlock(h, me){
   if(voted || mySent !== undefined){
     const t = voted ? mySent : mySent;
     return '<div class="lv-card center">' + head + '<div class="lv-locked">' + (voted ? 'Vote locked in' : 'Sending your vote…') + '</div>' + (t !== undefined ? '<div class="lv-big sm">' + esc(pname(t)) + '</div>' : '') +
-      '<div class="lv-prog">' + count + ' of ' + h.rem.length + ' voted · ' + h.need + ' votes is a majority</div></div>';
+      '<div class="lv-prog">' + count + ' of ' + h.rem.length + ' voted · the result shows when everyone has voted</div></div>';
   }
   if(h.rv === 1) head += '<p class="lv-p">It was a tie. Vote again' + (h.cand.length < h.rem.length ? ' between these players.' : '.') + '</p>';
   else head += '<p class="lv-p">Who has the different word?</p>';
   const opts = h.cand.filter(p => p !== me).map(p => '<button class="cand' + (ui.pick === p ? ' sel' : '') + '" data-act="pick" data-arg="' + p + '">' + esc(pname(p)) + '</button>').join('');
   let confirm = '';
   if(ui.pick !== null){
-    const dvOK = myPu() === 'dvote' && h.pa && h.dv.indexOf(me) < 0;
     confirm = '<div class="confirm"><div class="cf-q">Vote for <b>' + esc(pname(ui.pick)) + '</b>?</div>' +
-      (dvOK ? '<label class="dv"><input type="checkbox" data-act="dv"' + (ui.dv ? ' checked' : '') + '> Use my Double vote (counts twice, once per game)</label>' : '') +
       '<button class="btn-primary" data-act="lock">Lock in vote</button><button class="btn-secondary" data-act="unpick">Change</button></div>';
   }
-  return '<div class="lv-card">' + head + '<div class="cands">' + opts + '</div>' + confirm + '<div class="lv-prog">' + count + ' of ' + h.rem.length + ' voted · ' + h.need + ' votes is a majority</div></div>';
+  return '<div class="lv-card">' + head + '<div class="cands">' + opts + '</div>' + confirm + '<div class="lv-prog">' + count + ' of ' + h.rem.length + ' voted</div></div>';
 }
 function puBlock(h, me){
-  const kind = myPu();
-  if(!kind) return '';
-  const meta = POWERUPS[kind];
+  const kinds = myPus();
+  if(!kinds.length) return '';
   const st = puLoad();
-  if(!h.pa) return '<div class="lv-card pu off"><div class="lv-h">Power-up: ' + meta.name + '</div><p class="lv-p">Power-ups are off this round.</p></div>';
-  if(kind === 'dvote'){
-    if(h.dv.indexOf(me) >= 0) return '<div class="lv-card pu used"><div class="lv-h">Power-up: Double vote</div><p class="lv-p">Used.</p></div>';
-    return '<div class="lv-card pu"><div class="lv-h">Power-up: Double vote</div><p class="lv-p">' + meta.blurb + ' You can use it when you lock in a vote.</p></div>';
-  }
-  if(st.used){
-    if(st.r === h.r) return '<div class="lv-card pu res"><div class="lv-h">' + meta.name + '</div><p class="lv-p strong">' + esc(st.text) + '</p></div>';
-    return '<div class="lv-card pu used"><div class="lv-h">Power-up: ' + meta.name + '</div><p class="lv-p">Used in round ' + (st.r + 1) + '.</p></div>';
-  }
-  if(kind === 'peek'){
-    if(!ui.peek) return '<div class="lv-card pu"><div class="lv-h">Power-up: Peek</div><p class="lv-p">' + meta.blurb + ' Once per game.</p><button class="btn-secondary" data-act="peekopen">Use Peek</button></div>';
-    const opts = allP().filter(p => p !== me).map(p => '<button class="cand" data-act="peek" data-arg="' + p + '">' + esc(pname(p)) + '</button>').join('');
-    return '<div class="lv-card pu"><div class="lv-h">Whose word?</div><div class="cands">' + opts + '</div><button class="btn-secondary" data-act="peekclose">Cancel</button></div>';
-  }
-  return '<div class="lv-card pu"><div class="lv-h">Power-up: ' + meta.name + '</div><p class="lv-p">' + meta.blurb + ' Once per game.</p><button class="btn-secondary" data-act="pu">Use ' + meta.name + '</button></div>';
+  const items = kinds.map(kind => {
+    const meta = POWERUPS[kind], u = st[kind];
+    let inner;
+    if(u && u.r === h.r) inner = '<p class="lv-p strong">' + esc(u.text) + '</p>';
+    else if(u) inner = '<p class="lv-p">Used in round ' + (u.r + 1) + '.</p>';
+    else if(!h.pa) inner = '<p class="lv-p">Switched off this round.</p>';
+    else if(kind === 'peek' && ui.peek){
+      const opts = allP().filter(p => p !== me).map(p => '<button class="cand" data-act="peek" data-arg="' + p + '">' + esc(pname(p)) + '</button>').join('');
+      inner = '<p class="lv-p">Whose word do you want to see?</p><div class="cands">' + opts + '</div><button class="btn-secondary" data-act="peekclose">Cancel</button>';
+    } else inner = '<p class="lv-p">' + esc(meta.blurb) + '</p><button class="btn-secondary" data-act="' + (kind === 'peek' ? 'peekopen' : 'pu') + '" data-arg="' + kind + '">Use ' + esc(meta.name) + '</button>';
+    return '<div class="pu-item' + (u ? ' used' : '') + (u && u.r === h.r ? ' res' : '') + '"><div class="pu-n">' + esc(meta.name) + '<span>' + (u ? '' : 'once per game, use it any time') + '</span></div>' + inner + '</div>';
+  }).join('');
+  return '<div class="lv-card pu"><div class="lv-h">Your power-ups</div>' + items + '</div>';
 }
 function finalBlock(h, me){
   const order = allP().sort((a, b) => h.sc[b] - h.sc[a] || a - b);
@@ -4017,7 +4230,7 @@ function renderHost(){
       (L.pool.length ? '<div class="hp-sub">Power-ups this round</div><div class="chips"><button class="chip' + (L.pa ? ' sel' : '') + '" data-act="pa" data-arg="1">On</button><button class="chip' + (!L.pa ? ' sel' : '') + '" data-act="pa" data-arg="0">Off</button></div>' : '') +
       '<button class="btn-primary hp-go" data-act="start">Start round ' + (L.r + 1) + '</button>';
   } else if(L.st === 'clue'){
-    main = '<div class="hp-kicker">' + roundTxt + '</div>' + twistBadge(L.tw) +
+    main = '<div class="hp-kicker">' + roundTxt + '</div>' + twistBadge(L.tw, curPts()) +
       '<div class="hp-sub">Clues</div><div class="hp-clock" id="h-clock" data-clock="clue">' + fmtClock(L.ce - Date.now()) + '</div>' +
       '<p class="hp-p">Go around the table. One word each, nothing that gives your word away. Voting opens when the clock hits zero.</p>' + rosterChips() +
       '<button class="btn-secondary" data-act="skip">Open voting now</button>';
@@ -4028,11 +4241,10 @@ function renderHost(){
       const out = L.out.indexOf(p) >= 0, voted = !!L.votes[p], cand = L.cand.indexOf(p) >= 0;
       return '<div class="vt' + (out ? ' out' : '') + (!out && !cand ? ' dim' : '') + (voted ? ' done' : '') + '"><div class="vt-n">' + esc(pname(p)) + '</div><div class="vt-s">' + (out ? 'Out' : (voted ? 'Voted ✓' : 'Thinking…')) + '</div></div>';
     }).join('');
-    const need = needVotes();
     const wait = waitingOn();
-    main = '<div class="hp-kicker">' + roundTxt + ' · Vote <b>' + (L.b + 1) + '</b>' + nbTxt + '</div>' + twistBadge(L.tw) +
+    main = '<div class="hp-kicker">' + roundTxt + ' · Vote <b>' + (L.b + 1) + '</b>' + nbTxt + '</div>' + twistBadge(L.tw, curPts()) +
       '<div class="hp-big">' + (revote ? 'Tie! Revote' : 'Who is confused?') + '</div>' +
-      (revote ? '<p class="hp-p">' + (L.cand.length < L.rem.length ? 'Between ' + listNames(L.cand) + '.' : 'Nobody had enough votes. Vote again.') + '</p>' : '<p class="hp-p">Vote on your phone. Once ' + need + ' people pick the same player, they are out.</p>') +
+      (revote ? '<p class="hp-p">' + (L.cand.length < L.rem.length ? 'Between ' + listNames(L.cand) + '.' : 'Nobody had enough votes. Vote again.') + '</p>' : '<p class="hp-p">Vote on your phone. The result shows once everyone has voted.</p>') +
       '<div class="vgrid">' + tiles + '</div><div class="hp-note">' + Object.keys(L.votes).length + ' of ' + L.rem.length + ' voted' + (wait.length && wait.length <= 3 ? ' · waiting on ' + esc(wait.join(', ')) : '') + '</div>' +
       '<button class="btn-secondary" data-act="endvote">End vote now</button>';
   } else if(L.st === 'result'){
@@ -4042,7 +4254,7 @@ function renderHost(){
       '<div class="hp-note">' + (last ? 'Words are revealed in ' : 'Next vote in ') + '<b id="h-left">' + left + '</b>s</div><button class="btn-secondary" data-act="cont">' + (last ? 'Reveal now' : 'Next vote now') + '</button>';
   } else if(L.st === 'reveal'){
     main = '<div class="hp-kicker">' + roundTxt + ' · The reveal</div>' + revealBlock(hostPublic(), null) +
-      (L.surv.length ? '<div class="hp-note good">' + listNames(L.surv) + ' ' + (L.surv.length === 1 ? 'was' : 'were') + ' never caught: +' + (3 * L.mult) + ' each.</div>' : '') +
+      (L.surv.length && L.pts.surv > 0 ? '<div class="hp-note good">' + listNames(L.surv) + ' ' + (L.surv.length === 1 ? 'was' : 'were') + ' never caught: +' + (L.pts.surv * L.mult) + ' each.</div>' : '') +
       '<button class="btn-primary hp-go" data-act="next">' + (L.r >= 19 ? 'See final results' : 'Next round') + '</button>';
   } else if(L.st === 'final'){
     const order = allP().sort((a, b) => L.sc[b] - L.sc[a] || a - b);
@@ -4060,8 +4272,9 @@ function renderHost(){
     '<div class="h-right">' + (LOCAL ? '<button class="chip sm sel" data-act="toseat">My seat: ' + esc(pname(LOCAL.pid)) + '</button>' : '') + '<span class="h-net" id="h-net"></span><span class="h-room">Room <b>' + esc(L.code) + '</b></span></div></div>' +
     (L.tm.on ? '<div class="test-ribbon">TEST MODE</div>' : '') + tbar +
     (L.seatMenu ? '<div class="test-bar">' + seatsPanel() + '</div>' : '') + '<div class="h-body"><div class="h-main"><div class="hp-card">' + main + '</div></div>' +
-    '<div class="h-side"><div class="lv-card"><div class="lv-h">Leaderboard</div><div class="lb big">' + lbRows(showSc, rpShow, -1) + '</div></div>' +
-    '<div class="h-tools"><button class="btn-secondary" data-act="settings">Settings</button>' + '<button class="btn-secondary" data-act="seatmenu">Seats</button>' + (LOCAL ? '<button class="btn-secondary" data-act="unseat">Leave my seat</button>' : '') + (L.st !== 'final' ? '<button class="btn-secondary" data-act="endgame">End game</button>' : '') + '</div></div></div>';
+    '<div class="h-side"><div class="lv-card legend"><div class="lv-h">How scoring works</div>' + legendHtml(curPts()) + '</div>' +
+    '<div class="lv-card"><div class="lv-h">Leaderboard' + (L.editSc ? ' · editing' : '') + '</div><div class="lb big">' + (L.editSc ? lbEditRows() : lbRows(showSc, rpShow, -1, true, L.adj)) + '</div>' + (L.editSc ? '<p class="lv-p">Tap − or + to fix a score. It updates on every phone.</p>' : '') + '</div>' +
+    '<div class="h-tools"><button class="btn-secondary" data-act="how">How to play</button><button class="btn-secondary" data-act="editsc">' + (L.editSc ? 'Done editing' : 'Edit scores') + '</button><button class="btn-secondary" data-act="settings">Settings</button>' + '<button class="btn-secondary" data-act="seatmenu">Names and seats</button>' + (LOCAL ? '<button class="btn-secondary" data-act="unseat">Leave my seat</button>' : '') + (L.st !== 'final' ? '<button class="btn-secondary" data-act="endgame">End game</button>' : '') + '</div></div></div>';
   renderHostNet();
 }
 function updateHostClock(){
@@ -4089,7 +4302,7 @@ function testBar(){
 }
 function auditHtml(){
   const a = auditGame();
-  const lines = a.ok ? '<div class="aud ok">Scoring check passed: ' + a.rounds + ' round' + (a.rounds === 1 ? '' : 's') + ', ' + a.ballots + ' votes, every point recomputed from the saved votes.</div>'
+  const lines = a.ok ? '<div class="aud ok">Scoring check passed: ' + a.rounds + ' round' + (a.rounds === 1 ? '' : 's') + ', ' + a.ballots + ' votes, every point recomputed from the saved votes' + (a.adjusted ? ', plus ' + a.adjusted + ' point' + (a.adjusted === 1 ? '' : 's') + ' you changed by hand' : '') + '.</div>'
     : '<div class="aud bad">Found ' + a.probs.length + ' problem' + (a.probs.length === 1 ? '' : 's') + ':<ul>' + a.probs.slice(0, 12).map(p => '<li>' + esc(p) + '</li>').join('') + '</ul></div>';
   return lines;
 }
@@ -4101,9 +4314,9 @@ function seatsPanel(){
     const st = bot ? 'bot' : (mine ? 'this screen' : (claimed ? (conn[p] ? 'connected' : 'not connected') : 'empty'));
     const free = claimed && !bot && !mine && !conn[p] ? '<button class="chip sm" data-act="free" data-arg="' + p + '">Free this seat</button>' : '';
     const here = !mine && (!claimed || bot) ? '<button class="chip sm" data-act="here" data-arg="' + p + '">Play here</button>' : '';
-    return '<div class="sp-row"><b>' + esc(pname(p)) + '</b><span class="sp-s">' + st + '</span>' + free + here + '</div>';
+    return '<div class="sp-row"><b>' + esc(pname(p)) + '</b><span class="sp-s">' + st + '</span><button class="chip sm" data-act="rename" data-arg="' + p + '">Rename</button>' + free + here + '</div>';
   }).join('');
-  return '<div class="seats-panel"><div class="tb-l">Seats. If someone\'s phone dies, free their seat and they can pick it again from another phone.</div>' + rows + '</div>';
+  return '<div class="seats-panel"><div class="tb-l">Names and seats. Rename a seat if someone is filling in for someone else. If a phone dies, free its seat and the player can pick it again from another phone.</div>' + rows + '</div>';
 }
 function freeSeat(p){
   if(!LV || !LV.claims[p]) return;
@@ -4135,11 +4348,12 @@ function renderLobbyLive(){
   const claimed = Object.keys(L.claims).length;
   const test = L.tm;
   box.hidden = false;
-  box.innerHTML = '<div class="lv-h">Live game: voting, timers and scores</div>' +
+  box.innerHTML = '<div class="lv-hrow"><div class="lv-h">Live game: voting, timers and scores</div><button class="chip sm" data-act="how">How to play</button></div>' +
     '<div class="lb-room">Room <b>' + esc(L.code) + '</b> <span class="h-net ' + (hostNet === 'open' ? 'ok' : 'bad') + '">' + netLabel() + '</span></div>' +
     '<p class="lv-p">Players scan the code above and tap their name. This screen runs the round clock and shows the scores. Keep it open.</p>' + rosterChips() +
     playRow() +
-    '<div class="lv-btns"><button class="btn-secondary" data-act="settings">Game settings</button></div>' +
+    '<div class="lv-btns"><button class="btn-secondary" data-act="settings">Game settings</button><button class="btn-secondary" data-act="seatmenu">Names and seats</button></div>' +
+    (L.seatMenu ? seatsPanel() : '') +
     '<button class="btn-primary" data-act="golive">Start live game</button>' +
     '<p class="lv-foot">' + (claimed === 0 && !Object.keys(L.bots).length ? 'No one has joined yet. You can still start.' : claimed + ' of ' + G.nPlayers + ' seats taken.') + '</p>' +
     '<details class="test-det"' + (test.on ? ' open' : '') + '><summary>Test mode (try the whole game alone)</summary>' +
@@ -4155,22 +4369,41 @@ function renderCfg(){
   const el = document.getElementById('s-livecfg');
   if(!el || !LV) return;
   const L = LV;
-  const tw = Object.keys(TWISTS).map(k => {
-    const t = TWISTS[k], dis = k === 'chaos' && G.nPlayers < 5;
-    return '<div class="sw-row' + (dis ? ' dis' : '') + '"><div class="sw-t"><div class="sw-n">' + esc(t.name) + '</div><div class="sw-d">' + esc(dis ? 'Needs at least 5 players.' : t.rule) + '</div></div>' +
-      '<button class="sw' + (L.set.tw[k] && !dis ? ' on' : '') + '" data-act="cfgtw" data-arg="' + k + '"' + (dis ? ' disabled' : '') + ' aria-label="' + esc(t.name) + '"><i></i></button></div>';
-  }).join('');
-  const pu = Object.keys(POWERUPS).map(k => {
-    const t = POWERUPS[k];
-    return '<div class="sw-row"><div class="sw-t"><div class="sw-n">' + esc(t.name) + '</div><div class="sw-d">' + esc(t.blurb) + '</div></div>' +
-      '<button class="sw' + (L.set.pu[k] ? ' on' : '') + '" data-act="cfgpu" data-arg="' + k + '"' + (L.started ? ' disabled' : '') + ' aria-label="' + esc(t.name) + '"><i></i></button></div>';
-  }).join('');
-  const rates = Object.keys(RATES).map(k => '<button class="chip' + (L.set.rate === k ? ' sel' : '') + '" data-act="cfgrate" data-arg="' + k + '">' + esc(RATES[k].label) + '</button>').join('');
+  const tab = L.cfgTab === 'score' ? 'score' : 'play';
+  const tabs = '<div class="cfg-tabs"><button class="chip' + (tab === 'play' ? ' sel' : '') + '" data-act="cfgtab" data-arg="play">Twists and power-ups</button><button class="chip' + (tab === 'score' ? ' sel' : '') + '" data-act="cfgtab" data-arg="score">Scoring</button></div>';
+  let body;
+  if(tab === 'score'){
+    const defs = [
+      ['vote', 'Right vote', 'Points for voting for the confused player who gets voted out.'],
+      ['team', 'Team bonus', 'Points for every normal player when all of them voted for the confused player who got voted out. Set it to 0 to turn it off.'],
+      ['surv', 'Never voted out', 'Points for a confused player nobody voted out all round.'],
+      ['dbl', 'Double points multiplier', 'What a Double points round multiplies every point by.']
+    ];
+    const rows = defs.map(d => '<div class="sw-row"><div class="sw-t"><div class="sw-n">' + esc(d[1]) + '</div><div class="sw-d">' + esc(d[2]) + '</div></div>' +
+      '<div class="step"><button class="adj" data-act="cfgsc" data-arg="' + d[0] + ',-1" aria-label="Lower ' + esc(d[1]) + '">−</button><span class="step-v" data-sc="' + d[0] + '">' + (d[0] === 'dbl' ? '×' : '') + L.set.sc[d[0]] + '</span><button class="adj" data-act="cfgsc" data-arg="' + d[0] + ',1" aria-label="Raise ' + esc(d[1]) + '">+</button></div></div>').join('');
+    const same = Object.keys(SC_DEF).every(k => L.set.sc[k] === SC_DEF[k]);
+    body = '<h3 class="cfg-h">Scoring</h3><p class="cfg-p">Choose how many points each way of scoring is worth. ' + (L.started ? 'A change starts with the next round. The round in progress keeps the values it started with.' : 'These are used from round 1.') + '</p>' +
+      '<div class="sw-list">' + rows + '</div><button class="btn-secondary" data-act="cfgscreset"' + (same ? ' disabled' : '') + '>Back to the standard scoring</button>' +
+      '<h3 class="cfg-h">What players will see</h3><div class="lv-card legend">' + legendHtml(L.set.sc) + '</div>';
+  } else {
+    const tw = Object.keys(TWISTS).map(k => {
+      const t = TWISTS[k], dis = k === 'chaos' && G.nPlayers < 5;
+      return '<div class="sw-row' + (dis ? ' dis' : '') + '"><div class="sw-t"><div class="sw-n">' + esc(t.name) + '</div><div class="sw-d">' + esc(dis ? 'Needs at least 5 players.' : twRule(k, L.set.sc)) + '</div></div>' +
+        '<button class="sw' + (L.set.tw[k] && !dis ? ' on' : '') + '" data-act="cfgtw" data-arg="' + k + '"' + (dis ? ' disabled' : '') + ' aria-label="' + esc(t.name) + '"><i></i></button></div>';
+    }).join('');
+    const pu = Object.keys(POWERUPS).map(k => {
+      const t = POWERUPS[k];
+      return '<div class="sw-row"><div class="sw-t"><div class="sw-n">' + esc(t.name) + '</div><div class="sw-d">' + esc(t.blurb) + '</div></div>' +
+        '<button class="sw' + (L.set.pu[k] ? ' on' : '') + '" data-act="cfgpu" data-arg="' + k + '"' + (L.started ? ' disabled' : '') + ' aria-label="' + esc(t.name) + '"><i></i></button></div>';
+    }).join('');
+    const rates = Object.keys(RATES).map(k => '<button class="chip' + (L.set.rate === k ? ' sel' : '') + '" data-act="cfgrate" data-arg="' + k + '">' + esc(RATES[k].label) + '</button>').join('');
+    body = '<h3 class="cfg-h">Round twists</h3><p class="cfg-p">Twists change the rules for a single round. Turn off any you don\'t want. You can also pick one by hand before each round.</p>' +
+      '<div class="hp-sub">How often should a twist show up?</div><div class="chips">' + rates + '</div>' + '<div class="sw-list">' + tw + '</div>' +
+      '<h3 class="cfg-h">Power-ups</h3><p class="cfg-p">Every player gets the same power-ups, once each, to use whenever they want during a round. ' + (L.started ? 'They are locked in now that the game has started. You can still switch them off for a single round before it starts.' : 'They lock in when you start the game.') + '</p>' +
+      '<div class="sw-list">' + pu + '</div>';
+  }
   el.innerHTML = '<div class="topbar"><button class="topbar-back" data-act="cfgback">‹ Back</button><div class="topbar-title">Game settings</div><div class="topbar-space"></div></div>' +
-    '<div class="cfg-wrap"><h3 class="cfg-h">Round twists</h3><p class="cfg-p">Twists change the rules for a single round. Turn off any you don\'t want. You can also pick one by hand before each round.</p>' +
-    '<div class="hp-sub">How often should a twist show up?</div><div class="chips">' + rates + '</div>' + '<div class="sw-list">' + tw + '</div>' +
-    '<h3 class="cfg-h">Power-ups</h3><p class="cfg-p">Each player gets one random power-up from the ones that are on, for the whole game. ' + (L.started ? 'They are locked in now that the game has started. You can still switch them off for a single round before it starts.' : 'They lock in when you start the game.') + '</p>' +
-    '<div class="sw-list">' + pu + '</div></div>';
+    '<div class="cfg-wrap">' + tabs + body + '</div>';
 }
 
 // ── Click handling ───────────────────────────────────────────────────────────
@@ -4179,14 +4412,20 @@ function onAct(act, arg, ev){
   if(act === 'cardonly'){ ev && ev.preventDefault(); ROOMCODE = ''; document.getElementById('join-live').hidden = true; document.getElementById('join-classic').hidden = false; return; }
   if(act === 'word'){ ui.reveal = !(ui.reveal && ui.revealR === HP.r); ui.revealR = HP.r; renderLive(); return; }
   if(act === 'pick'){ ui.pick = Number(arg); renderLive(); return; }
-  if(act === 'unpick'){ ui.pick = null; ui.dv = false; renderLive(); return; }
-  if(act === 'dv'){ ui.dv = !ui.dv; return; }
-  if(act === 'lock'){ if(ui.pick !== null) sendVote(ui.pick, ui.dv ? 2 : 1); return; }
+  if(act === 'unpick'){ ui.pick = null; renderLive(); return; }
+  if(act === 'lock'){ if(ui.pick !== null) sendVote(ui.pick); return; }
   if(act === 'peekopen'){ ui.peek = true; renderLive(); return; }
   if(act === 'peekclose'){ ui.peek = false; renderLive(); return; }
-  if(act === 'peek'){ puUse(arg); return; }
-  if(act === 'pu'){ puUse(); return; }
+  if(act === 'peek'){ puUse('peek', arg); return; }
+  if(act === 'pu'){ puUse(arg); return; }
   if(act === 'notme'){ ev && ev.preventDefault(); releaseSeat(); return; }
+  if(act === 'how'){ ev && ev.preventDefault && ev.preventDefault(); openHow(); return; }
+  if(act === 'howclose'){ closeHow(); return; }
+  if(act === 'nmedit'){ ev && ev.preventDefault(); openNameEdit(MYPID, !!LOCAL); return; }
+  if(act === 'nmsave'){ saveName(false); return; }
+  if(act === 'nmdef'){ saveName(true); return; }
+  if(act === 'nmcancel'){ closeNameEdit(); return; }
+  if(act === 'legend'){ ui.legend = !ui.legend; renderLive(); return; }
   if(act === 'mycard'){
     ev && ev.preventDefault();
     if(MYPID !== null){ openCard(MYPID, 's-live'); }
@@ -4199,8 +4438,15 @@ function onAct(act, arg, ev){
   if(act === 'golive'){ startLive(); return; }
   if(act === 'settings'){ cfgReturn = LV.started ? 's-host' : 's-lobby'; renderCfg(); show('s-livecfg'); return; }
   if(act === 'cfgback'){ saveCfg(); show(cfgReturn); if(LV.started){ lvChanged(); } else renderLobbyLive(); return; }
-  if(act === 'cfgtw'){ LV.set.tw[arg] = !LV.set.tw[arg]; saveCfg(); renderCfg(); return; }
+  if(act === 'cfgtw'){ LV.set.tw[arg] = !LV.set.tw[arg]; if(arg === 'chaos' && LV.started){ if(!LV.set.tw.chaos) LV.chaosRound = -1; scheduleChaos(LV.st === 'ready' ? LV.r : LV.r + 1); } saveCfg(); renderCfg(); return; }
   if(act === 'cfgpu'){ if(!LV.started){ LV.set.pu[arg] = !LV.set.pu[arg]; saveCfg(); renderCfg(); } return; }
+  if(act === 'cfgtab'){ LV.cfgTab = arg === 'score' ? 'score' : 'play'; renderCfg(); return; }
+  if(act === 'cfgsc'){
+    const a = String(arg).split(','), k = a[0], d = Number(a[1]);
+    if(SC_RANGE[k] && Number.isInteger(d)){ LV.set.sc[k] = Math.max(SC_RANGE[k][0], Math.min(SC_RANGE[k][1], LV.set.sc[k] + d)); saveCfg(); pushHost(); renderCfg(); }
+    return;
+  }
+  if(act === 'cfgscreset'){ LV.set.sc = Object.assign({}, SC_DEF); saveCfg(); pushHost(); renderCfg(); return; }
   if(act === 'cfgrate'){ LV.set.rate = arg; saveCfg(); renderCfg(); return; }
   if(act === 'ton'){ LV.tm.on = !LV.tm.on; if(!LV.tm.on){ removeBots(); LV.tm.fast = false; LV.tm.auto = false; } applyFast(); lvChanged(); return; }
   if(act === 'tfast'){ LV.tm.fast = !LV.tm.fast; applyFast(); lvChanged(); return; }
@@ -4208,7 +4454,10 @@ function onAct(act, arg, ev){
   if(act === 'tbots'){ if(Object.keys(LV.bots).length) removeBots(); else addBots(); return; }
   if(act === 'taudit'){ LV.auditShown = !LV.auditShown; lvChanged(); return; }
   if(act === 'here'){ playHere(Number(arg)); return; }
-  if(act === 'seatmenu'){ LV.seatMenu = !LV.seatMenu; renderHost(); return; }
+  if(act === 'seatmenu'){ LV.seatMenu = !LV.seatMenu; if(LV.started) renderHost(); else renderLobbyLive(); return; }
+  if(act === 'rename'){ openNameEdit(Number(arg), true); return; }
+  if(act === 'editsc'){ LV.editSc = !LV.editSc; renderHost(); return; }
+  if(act === 'adj'){ const a = String(arg).split(',').map(Number); adjustScore(a[0], a[1]); return; }
   if(act === 'free'){ freeSeat(Number(arg)); return; }
   if(act === 'sel'){ LV.sel = arg; lvChanged(); return; }
   if(act === 'pa'){ LV.pa = arg === '1'; lvChanged(); return; }
@@ -4229,7 +4478,7 @@ function stopLive(){
   lsDel(LS_HOST);
   LV = null;
 }
-['s-host', 's-live', 's-livecfg', 's-join', 'live-box'].forEach(id => {
+['s-host', 's-live', 's-livecfg', 's-join', 'live-box', 'nm-modal', 'how-modal'].forEach(id => {
   const el = document.getElementById(id);
   if(!el) return;
   el.addEventListener('click', ev => {
@@ -4250,6 +4499,10 @@ function liveResume(o){
   G = g;
   LV = o.lv;
   LV.tm = LV.tm || {on: false, bots: false, fast: false, auto: false};
+  if(!LV.set.sc) LV.set.sc = Object.assign({}, SC_DEF);
+  LV.names = fitLen(LV.names, G.nPlayers, ''); LV.adj = fitLen(LV.adj, G.nPlayers, 0); LV.adjLog = LV.adjLog || []; LV.nmSeen = LV.nmSeen || {};
+  CW = (LV.chaos && LV.cw) ? LV.cw : null;
+  if(LV.chaosRound === undefined){ LV.chaosRound = -1; LV.chaosDone = false; scheduleChaos(LV.st === 'ready' ? LV.r : LV.r + 1); }
   botPres = {};
   LV.bots = LV.bots || {};
   hostRm = null; takenTries = 0;

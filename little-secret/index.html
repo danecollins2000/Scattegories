@@ -1,0 +1,2584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Little Secret</title>
+<meta name="claude:search" content="A hidden-word deception party game for 3 to 7 players. Everyone gets a card of 20 secret words, but each round one or two players have a different word and have to blend in. Players pass one phone to see their own card, and a master card shows the answers. Dark brown screens with yellow lettering. Similar to imposter or undercover word games.">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --b950:#1a0800;--b900:#2a1000;--b800:#3d1a00;--b700:#5a2800;
+  --b600:#7a3010;--b500:#9a4018;--b400:#b85020;--b300:#d46030;
+  --yellow:#ffd84d;--ydim:#c8a030;--cream:#fff8e8;
+  --olight:#ffe0b0;--gpill:#1e6b3a;--opill:#b03010;--ppill:#3a2070;
+}
+body{background:var(--b950);color:var(--cream);font-family:'Barlow',sans-serif;min-height:100vh;overflow-x:hidden}
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex;flex-direction:column;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── SHARED ── */
+.btn-primary{width:100%;padding:.9rem;background:var(--yellow);color:var(--b950);border:none;border-radius:12px;font-family:'Bebas Neue',sans-serif;font-size:1.25rem;letter-spacing:.1em;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary:hover{background:#ffe880;transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(0)}
+.btn-primary:disabled{background:var(--b600);color:var(--b400);cursor:not-allowed;transform:none}
+.btn-secondary{background:transparent;color:var(--b300);border:1px solid var(--b600);border-radius:10px;padding:.55rem 1.1rem;font-family:'Barlow Condensed',sans-serif;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .15s}
+.btn-secondary:hover{border-color:var(--b400);color:var(--cream)}
+.topbar{width:100%;display:flex;align-items:center;justify-content:space-between;padding:.45rem 1rem;background:var(--b900);border-bottom:1px solid var(--b700);flex-shrink:0}
+.topbar-back{background:none;border:none;color:var(--b300);font-family:'Barlow Condensed',sans-serif;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;gap:5px;padding:4px 0}
+.topbar-back:hover{color:var(--cream)}
+.topbar-title{font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.1em;color:var(--yellow)}
+.topbar-space{width:60px}
+
+/* ── SCREEN: HOME ── */
+#s-home{align-items:center;justify-content:center;padding:2rem;background:radial-gradient(ellipse at 50% 0%,#5a280070 0%,transparent 60%),var(--b950)}
+.home-inner{text-align:center;max-width:400px;width:100%}
+.paw-logo{width:64px;height:64px;margin:0 auto 1.2rem}
+.paw-logo svg{width:100%;height:100%}
+.game-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,14vw,5rem);letter-spacing:.08em;color:var(--yellow);line-height:1;text-shadow:0 0 40px #ffd84d30}
+.game-sub{font-family:'Barlow Condensed',sans-serif;font-size:.9rem;letter-spacing:.25em;color:var(--b300);text-transform:uppercase;margin:.3rem 0 2.5rem}
+.plabel{font-family:'Barlow Condensed',sans-serif;font-size:.75rem;letter-spacing:.2em;text-transform:uppercase;color:var(--b300);margin-bottom:.8rem}
+.pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:1.8rem}
+.pbtn{aspect-ratio:1;border-radius:12px;border:2px solid var(--b600);background:var(--b900);color:var(--b300);font-family:'Bebas Neue',sans-serif;font-size:1.8rem;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center}
+.pbtn:hover{border-color:var(--ydim);color:var(--yellow);background:var(--b800)}
+.pbtn.sel{border-color:var(--yellow);color:var(--yellow);background:var(--b700);box-shadow:0 0 0 1px var(--yellow)}
+
+/* ── SCREEN: LOBBY (host shares link) ── */
+#s-lobby{align-items:center;justify-content:center;padding:1.5rem;background:var(--b950)}
+.lobby-inner{max-width:420px;width:100%;text-align:center}
+.stitle{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:.1em;color:var(--yellow);margin-bottom:.3rem}
+.ssub{font-size:.85rem;color:var(--b300);margin-bottom:1.5rem;line-height:1.5}
+.link-box{background:var(--b900);border:1px solid var(--b600);border-radius:12px;padding:1rem;margin-bottom:1.2rem;word-break:break-all;font-family:'Barlow Condensed',sans-serif;font-size:.82rem;color:var(--cream);line-height:1.5;text-align:left;max-height:90px;overflow:hidden;position:relative}
+.link-box::after{content:'';position:absolute;bottom:0;left:0;right:0;height:24px;background:linear-gradient(transparent,var(--b900))}
+.copy-row{display:flex;gap:10px;margin-bottom:1.5rem}
+.copy-row .btn-primary{font-size:1rem}
+.copy-confirm{font-size:.78rem;color:var(--gpill);opacity:0;transition:opacity .3s;margin-bottom:1rem;font-family:'Barlow Condensed',sans-serif;letter-spacing:.05em}
+.copy-confirm.show{opacity:1}
+.divider{display:flex;align-items:center;gap:10px;margin-bottom:1.2rem;color:var(--b500);font-size:.75rem;font-family:'Barlow Condensed',sans-serif;letter-spacing:.1em}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--b700)}
+.lobby-or-note{font-size:.8rem;color:var(--b400);margin-bottom:1.5rem;line-height:1.5}
+
+/* ── SCREEN: JOIN (player picks their number) ── */
+#s-join{align-items:center;justify-content:center;padding:2rem;background:var(--b950)}
+.join-inner{max-width:400px;width:100%;text-align:center}
+.mission-badge{display:inline-block;background:var(--b900);border:1px solid var(--b600);border-radius:8px;padding:.4rem 1rem;font-family:'Bebas Neue',sans-serif;font-size:.9rem;letter-spacing:.15em;color:var(--ydim);margin-bottom:1.5rem}
+.player-list{display:flex;flex-direction:column;gap:10px;margin-bottom:1.5rem}
+.prow{display:flex;align-items:center;gap:12px;background:var(--b900);border:1.5px solid var(--b700);border-radius:12px;padding:.75rem 1rem;cursor:pointer;transition:all .15s}
+.prow:hover{border-color:var(--ydim);background:var(--b800)}
+.pnum{width:36px;height:36px;background:var(--b800);border:1px solid var(--b600);border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--yellow);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.prow-label{font-family:'Barlow Condensed',sans-serif;font-size:1rem;letter-spacing:.05em;color:var(--cream)}
+.prow-hint{font-size:.72rem;color:var(--b400)}
+.prow-done{opacity:.5;cursor:default;border-color:var(--b700)!important;background:var(--b950)!important}
+.pnum-done{background:var(--gpill)!important;border-color:var(--gpill)!important;color:#a0ffb8!important;font-size:.9rem!important}
+.prow-hint-done{color:var(--gpill)!important}
+
+.master-row{display:flex;align-items:center;gap:12px;background:var(--b900);border:1.5px solid var(--ydim);border-radius:12px;padding:.75rem 1rem;cursor:pointer;transition:all .15s;margin-bottom:1.5rem}
+.master-row:hover{background:var(--b800);border-color:var(--yellow)}
+.master-icon{width:36px;height:36px;background:var(--b700);border:1px solid var(--ydim);border-radius:8px;font-size:1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* ── SCREEN: CARD ── */
+#s-card{align-items:center;background:var(--b950);height:100vh;max-height:100vh;overflow:hidden;padding:0 .5rem}
+.card-wrap{flex:1;width:100%;padding:.5rem 1rem;overflow-y:auto;display:flex;flex-direction:column}
+.game-card{background:var(--b800);border-radius:14px;border:2px solid var(--b600);overflow:hidden;box-shadow:0 8px 40px #00000080;flex:1;display:flex;flex-direction:column}
+.card-header{background:var(--b900);padding:.7rem 1rem .6rem;text-align:center;border-bottom:2px solid var(--b700)}
+.card-mission-label{font-family:'Barlow Condensed',sans-serif;font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;color:var(--b400);margin-bottom:2px}
+.card-mission-name{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:.12em;color:var(--yellow)}
+.card-strip{background:var(--b950);padding:.3rem;text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ydim);border-bottom:1px solid var(--b700)}
+.card-grid{display:grid;grid-template-columns:1fr 1fr;flex:1}
+.card-col{display:flex;flex-direction:column}.card-col:first-child{border-right:2px solid var(--b700)}
+.card-row{display:flex;align-items:center;border-bottom:1px solid var(--b700);flex:1;min-height:0}
+.card-row:last-child{border-bottom:none}
+.card-row:nth-child(odd){background:#7a2e0e55}
+.card-row:nth-child(even){background:#9a401840}
+.card-num{width:32px;flex-shrink:0;background:var(--b950);align-self:stretch;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:1rem;color:var(--yellow);border-right:1px solid var(--b700)}
+.card-word{flex:1;padding:0 6px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.04em;color:#fff;text-transform:uppercase}
+.card-word.spy{display:flex;align-items:center;justify-content:center;padding:0}
+.card-word.spy-word{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ppill,#b09cff);font-size:1.05rem;letter-spacing:.04em}
+.spy-word-label{font-size:.55rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.td-spy{color:var(--ppill,#b09cff);font-style:italic}
+.dog-svg{width:36px;height:32px;animation:dogWag .7s ease-in-out infinite alternate;display:block}
+@keyframes dogWag{0%{transform:rotate(-10deg) scale(1)}100%{transform:rotate(10deg) scale(1.1)}}
+
+/* ── SCREEN: MASTER ── */
+#s-master{align-items:flex-start;background:var(--b950)}
+.master-wrap{flex:1;width:100%;padding:1rem;overflow-y:auto}
+.master-tbl-wrap{width:100%;overflow-x:auto}
+.mtbl{width:100%;border-collapse:collapse;font-size:.72rem}
+.mtbl th{background:var(--b950);color:var(--yellow);font-family:'Barlow Condensed',sans-serif;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;padding:5px 7px;text-align:center;border:1px solid var(--b700);white-space:nowrap}
+.mtbl td{padding:4px 7px;border:1px solid var(--b700);text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:.72rem}
+.mtbl tr:nth-child(odd) td{background:#7a2e0e40}
+.mtbl tr:nth-child(even) td{background:#9a401828}
+.td-rnd{color:var(--yellow);font-family:'Bebas Neue',sans-serif;font-size:.88rem;width:28px}
+.td-good{color:#90eea0;font-weight:600}
+.td-conf{color:var(--olight);font-weight:600}
+.rpill{display:inline-block;padding:2px 7px;border-radius:5px;font-family:'Barlow Condensed',sans-serif;font-size:.65rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.pg{background:var(--gpill);color:#a0ffb8}
+.pc{background:var(--opill);color:#ffd0a0}
+.ps{background:var(--ppill);color:#d0c0ff}
+.tally-row td{background:var(--b900)!important;color:var(--b300);font-size:.6rem;padding:3px 5px}
+
+/* ── SCREEN: EDIT PAIRS ── */
+#s-edit{align-items:flex-start;background:var(--b950)}
+.edit-wrap{flex:1;width:100%;padding:1rem}
+.edit-help{font-size:.8rem;color:var(--b300);line-height:1.45;margin-bottom:1rem}
+.erow{background:var(--b900);border:1px solid var(--b700);border-radius:12px;margin-bottom:.5rem;overflow:hidden}
+.erow.picked{border-color:var(--yellow);background:var(--b800)}
+.erow-top{display:flex;align-items:center;gap:10px;padding:.55rem .7rem}
+.echk{width:30px;height:30px;flex-shrink:0;border-radius:8px;border:2px solid var(--b600);background:transparent;color:var(--b950);font-family:'Bebas Neue',sans-serif;font-size:1.05rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.erow.picked .echk{background:var(--yellow);border-color:var(--yellow)}
+.erow.picked .echk::after{content:'\2713'}
+.erow-num{font-family:'Bebas Neue',sans-serif;color:var(--yellow);font-size:1rem;width:22px;text-align:center;flex-shrink:0}
+.ewords{flex:1;min-width:0;font-family:'Barlow Condensed',sans-serif;font-size:1rem;font-weight:600;line-height:1.25;color:var(--cream);overflow-wrap:anywhere}
+.ewords .esep{color:var(--b400);padding:0 5px}
+.btn-small{padding:.4rem .75rem;font-size:.75rem}
+.eeditor{border-top:1px solid var(--b700);padding:.8rem .7rem;background:var(--b950)}
+.efield{display:block;margin-bottom:.6rem}
+.efield>span{display:block;font-family:'Barlow Condensed',sans-serif;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--b300);margin-bottom:3px}
+.einput{width:100%;padding:.55rem .7rem;background:var(--b900);border:1.5px solid var(--b600);border-radius:8px;color:var(--cream);font-family:'Barlow',sans-serif;font-size:16px}
+.einput:focus{outline:none;border-color:var(--yellow)}
+.echips{display:flex;flex-wrap:wrap;gap:6px;margin:.3rem 0 .6rem}
+.echip{padding:.45rem .75rem;border-radius:8px;border:none;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-size:.82rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.echip.g{background:var(--gpill);color:#a0ffb8}
+.echip.c{background:var(--opill);color:#ffd0a0}
+.eactions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.6rem}
+.eactions .btn-primary{width:auto;flex:1;padding:.6rem 1rem;font-size:1.05rem}
+.emsg{font-size:.8rem;color:#ffb090;min-height:1.1em;margin:.1rem 0 .5rem}
+.edit-bar{position:sticky;bottom:0;width:100%;padding:.7rem 1rem;background:var(--b900);border-top:1px solid var(--b700);display:flex;flex-direction:column;gap:6px;z-index:5}
+.edit-note{font-size:.78rem;color:var(--ydim);min-height:1.1em;text-align:center;line-height:1.35}
+.edit-bar .btn-secondary{width:100%}
+.master-tools{margin-top:1.2rem;display:flex;justify-content:center}
+.echip.n{background:var(--b800);color:var(--cream);border:1px solid var(--b600)}
+.echip.n.on{background:var(--yellow);color:var(--b950);border-color:var(--yellow)}
+.enote{font-size:.75rem;color:var(--b300);line-height:1.4;margin:.1rem 0 .7rem}
+
+/* ── REVEAL OVERLAY ── */
+.overlay{position:fixed;inset:0;background:var(--b950);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;padding:2rem;text-align:center}
+.overlay.hidden{display:none}
+.ov-icon{font-size:2.8rem;margin-bottom:1rem}
+.ov-title{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:.1em;color:var(--yellow);margin-bottom:.5rem}
+.ov-sub{color:var(--b300);font-size:.88rem;margin-bottom:2rem;max-width:270px;line-height:1.5}
+
+/* ── NEW GAME ROW ── */
+.newgame-row{display:flex;gap:10px}
+.newgame-row .btn-secondary{flex:1}
+/* role breakdown on home screen */
+.role-breakdown{
+  background:var(--b900);border:1px solid var(--b700);border-radius:14px;
+  padding:.9rem 1rem;margin-bottom:1.5rem;text-align:left;
+  transition:all .2s;
+}
+.role-breakdown.hidden{display:none}
+.rb-title{font-family:'Barlow Condensed',sans-serif;font-size:.7rem;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--b400);margin-bottom:.65rem;text-align:center}
+.rb-rows{display:flex;flex-direction:column;gap:.45rem}
+.rb-row{display:flex;align-items:center;gap:.6rem}
+.rb-pill{padding:.18rem .6rem;border-radius:6px;font-family:'Barlow Condensed',sans-serif;
+  font-size:.75rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;flex-shrink:0;min-width:100px;text-align:center}
+.rb-pill.good{background:var(--gpill);color:#a0ffb8}
+.rb-pill.conf{background:var(--opill);color:#ffd0a0}
+.rb-pill.spy{background:var(--ppill);color:#d0c0ff}
+.rb-count{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:var(--yellow);width:18px;text-align:center}
+.rb-desc{font-family:'Barlow',sans-serif;font-size:.78rem;color:var(--b300);line-height:1.3}
+
+</style>
+</head>
+<body>
+
+<!-- ══ SCREEN: HOME (host sets up game) ══ -->
+<div id="s-home" class="screen active">
+  <div class="home-inner">
+    <div class="paw-logo">
+      <svg viewBox="0 0 64 64" fill="none">
+        <ellipse cx="32" cy="38" rx="14" ry="12" fill="#ffd84d"/>
+        <ellipse cx="17" cy="30" rx="6" ry="4.5" fill="#ffd84d"/>
+        <ellipse cx="47" cy="30" rx="6" ry="4.5" fill="#ffd84d"/>
+        <ellipse cx="23" cy="21" rx="4.5" ry="3.5" fill="#ffd84d"/>
+        <ellipse cx="41" cy="21" rx="4.5" ry="3.5" fill="#ffd84d"/>
+      </svg>
+    </div>
+    <h1 class="game-title">Little Secret</h1>
+    <p class="game-sub">The deception card game</p>
+    <p class="plabel">How many players?</p>
+    <div class="pgrid">
+      <button class="pbtn" data-n="3">3</button>
+      <button class="pbtn" data-n="4">4</button>
+      <button class="pbtn" data-n="5">5</button>
+      <button class="pbtn" data-n="6">6</button>
+      <button class="pbtn" data-n="7">7</button>
+
+    </div>
+    <div class="role-breakdown hidden" id="role-breakdown">
+      <div class="rb-title">Role breakdown for this game</div>
+      <div class="rb-rows">
+        <div class="rb-row">
+          <span class="rb-pill good">Good Kitten</span>
+          <span class="rb-count" id="rb-good">-</span>
+          <span class="rb-desc">Know the real word. Try to catch the impostors.</span>
+        </div>
+        <div class="rb-row">
+          <span class="rb-pill conf">Confused Kitten</span>
+          <span class="rb-count" id="rb-conf">-</span>
+          <span class="rb-desc">Have a different word. Try to blend in.</span>
+        </div>
+        <div class="rb-row">
+          <span class="rb-pill spy">Spy Pup</span>
+          <span class="rb-count" id="rb-spy">-</span>
+          <span class="rb-desc">No word at all. Listen and stay hidden.</span>
+        </div>
+      </div>
+    </div>
+    <button class="btn-primary" id="btn-deal" disabled>⚡ Generate New Pairs</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN: LOBBY (host copies link) ══ -->
+<div id="s-lobby" class="screen">
+  <div class="lobby-inner">
+    <h2 class="stitle">Share This Link</h2>
+    <p class="ssub">Drop this in your group chat. Everyone opens it on their own phone and taps their player number.</p>
+    <div class="link-box" id="link-display"></div>
+    <div class="copy-row">
+      <button class="btn-primary" id="btn-copy">Copy Link</button>
+    </div>
+    <p class="copy-confirm" id="copy-confirm">✓ Copied to clipboard!</p>
+    <div class="divider">or</div>
+    <p class="lobby-or-note">If you're all on the same phone, scroll down and tap your player number below.</p>
+    <div class="player-list" id="lobby-player-list"></div>
+    <div class="master-row" id="lobby-btn-edit" style="margin-bottom:.8rem">
+      <div class="master-icon">✏️</div>
+      <div>
+        <div class="prow-label">Edit Pairs</div>
+        <div class="prow-hint">Swap words or make a custom round, without seeing who has what</div>
+      </div>
+      <div class="parrow">›</div>
+    </div>
+    <div class="master-row" id="lobby-btn-master">
+      <div class="master-icon">🔐</div>
+      <div>
+        <div class="prow-label">Master Card</div>
+        <div class="prow-hint">Reveal after each round's vote</div>
+      </div>
+      <div class="parrow">›</div>
+    </div>
+    <div class="newgame-row">
+      <button class="btn-secondary" id="btn-new-same">New Game (same players)</button>
+      <button class="btn-secondary" id="btn-back-home">Change Players</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCREEN: JOIN (player picks their number) ══ -->
+<div id="s-join" class="screen">
+  <div class="join-inner">
+    <div class="paw-logo" style="margin-bottom:1rem">
+      <svg viewBox="0 0 64 64" fill="none">
+        <ellipse cx="32" cy="38" rx="14" ry="12" fill="#ffd84d"/>
+        <ellipse cx="17" cy="30" rx="6" ry="4.5" fill="#ffd84d"/>
+        <ellipse cx="47" cy="30" rx="6" ry="4.5" fill="#ffd84d"/>
+        <ellipse cx="23" cy="21" rx="4.5" ry="3.5" fill="#ffd84d"/>
+        <ellipse cx="41" cy="21" rx="4.5" ry="3.5" fill="#ffd84d"/>
+      </svg>
+    </div>
+    <h1 class="game-title" style="font-size:clamp(2.2rem,10vw,3.5rem);margin-bottom:.2rem">Little Secret</h1>
+    <div class="mission-badge" id="join-mission-badge"></div>
+    <p class="ssub" style="margin-bottom:1.5rem">Tap your player number to see your card.</p>
+    <div class="player-list" id="join-player-list"></div>
+    <div class="master-row" id="join-btn-master">
+      <div class="master-icon">🔐</div>
+      <div>
+        <div class="prow-label">Master Card</div>
+        <div class="prow-hint">Reveal after each round's vote</div>
+      </div>
+      <div class="parrow">›</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCREEN: PLAYER CARD ══ -->
+<div id="s-card" class="screen">
+  <div class="topbar">
+    <button class="topbar-back" id="btn-card-back">‹ Back</button>
+    <div class="topbar-title" id="card-topbar-title">Player 1</div>
+    <div class="topbar-space"></div>
+  </div>
+  <div class="card-wrap">
+    <div class="game-card" id="game-card"></div>
+  </div>
+  <div class="overlay" id="reveal-overlay">
+    <div class="ov-icon">🙈</div>
+    <div class="ov-title" id="reveal-name">Player 1</div>
+    <p class="ov-sub">Everyone else look away. Only you should see this card.</p>
+    <button class="btn-primary" id="btn-show-card" style="max-width:260px">Show My Card</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN: MASTER ══ -->
+<div id="s-master" class="screen">
+  <div class="topbar">
+    <button class="topbar-back" id="btn-master-back">‹ Back</button>
+    <div class="topbar-title">Master Card</div>
+    <div class="topbar-space"></div>
+  </div>
+  <div class="master-wrap">
+    <div class="master-tbl-wrap">
+      <table class="mtbl" id="master-table"></table>
+    </div>
+    <div class="master-tools">
+      <button class="btn-secondary" id="btn-edit-open">Edit pairs / custom round</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SCREEN: EDIT PAIRS ══ -->
+<div id="s-edit" class="screen">
+  <div class="topbar">
+    <button class="topbar-back" id="btn-edit-back">‹ Back</button>
+    <div class="topbar-title">Edit Pairs</div>
+    <div class="topbar-space"></div>
+  </div>
+  <div class="edit-wrap">
+    <p class="edit-help">Tick any rounds you don't like and swap them for new random pairs. Or tap Edit on a round to type your own words and choose who is normal and who is confused. Nothing on anyone's card shows that a round was changed.</p>
+    <div id="edit-list"></div>
+  </div>
+  <div class="edit-bar">
+    <div class="edit-note" id="edit-note"></div>
+    <button class="btn-primary" id="btn-swap-selected" disabled>Swap selected rounds</button>
+    <button class="btn-secondary" id="btn-edit-copy">Copy updated link</button>
+  </div>
+</div>
+
+<script>
+// ── Word banks ────────────────────────────────────────────────────────────────
+// Word bank: 1281 hand-picked pairs of tight semantic neighbors. No word appears in more than one pair.
+function pairKey(p){ return p[0]+'|'+p[1]; }
+function loadUsedKeys(k){ try{ return new Set(JSON.parse(localStorage.getItem(k)||'[]')); }catch(e){ return new Set(); } }
+function saveUsedKeys(k,s){ try{ localStorage.setItem(k,JSON.stringify([...s])); }catch(e){} }
+function clearUsedKeys(k){ try{ localStorage.removeItem(k); }catch(e){} }
+const LS_PAIRS = 'ls_used_pairs';
+const LS_WORDS = 'ls_used_words';
+
+// Auto-clear used-pair history when the word bank is overhauled
+const WORD_BANK_VERSION = 'v16-2026';
+(function(){
+  try{
+    if(localStorage.getItem('ls_bank_version') !== WORD_BANK_VERSION){
+      localStorage.removeItem('ls_used_pairs');
+      localStorage.removeItem('ls_used_words');
+      localStorage.setItem('ls_bank_version', WORD_BANK_VERSION);
+    }
+  }catch(e){}
+})();
+
+// Hand-curated semantic neighbor pairs — two things of the same kind.
+// Pattern: rivals, classic combos, same-category items, or famous duos.
+const ALL_PAIRS = [
+  // ── Food & Drink ──
+  ["Pancakes","Waffles"],
+  ["Pizza","Calzone"],
+  ["Taco","Burrito"],
+  ["Latte","Cappuccino"],
+  ["Beer","Cider"],
+  ["Lemon","Lime"],
+  ["Cookie","Brownie"],
+  ["Steak","Ribs"],
+  ["Lobster","Crab"],
+  ["Granola","Oatmeal"],
+  ["Guacamole","Salsa"],
+  ["Chili","Stew"],
+  ["Lemonade","Iced Tea"],
+  ["Bagel","English Muffin"],
+  ["Chips","Pretzels"],
+  ["Vanilla","Chocolate"],
+  ["Sandwich","Wrap"],
+  ["Sushi","Ramen"],
+  ["Donut","Muffin"],
+  ["Smoothie","Milkshake"],
+  ["Crepe","French Toast"],
+  ["Mac and Cheese","Grilled Cheese"],
+  ["Popcorn","Cotton Candy"],
+  // ── Animals ──
+  ["Lion","Tiger"],
+  ["Eagle","Hawk"],
+  ["Cobra","Rattlesnake"],
+  ["Gorilla","Chimpanzee"],
+  ["Wolf","Coyote"],
+  ["Alligator","Crocodile"],
+  ["Panda","Koala"],
+  ["Bumblebee","Wasp"],
+  ["Otter","Beaver"],
+  ["Cheetah","Leopard"],
+  ["Whale","Dolphin"],
+  ["Fox","Raccoon"],
+  ["Flamingo","Pelican"],
+  ["Moth","Butterfly"],
+  // ── Sports & Activities ──
+  ["Basketball","Volleyball"],
+  ["Tennis","Badminton"],
+  ["Baseball","Softball"],
+  ["Skiing","Snowboarding"],
+  ["Swimming","Diving"],
+  ["Boxing","Wrestling"],
+  ["Soccer","Rugby"],
+  ["Gymnastics","Figure Skating"],
+  ["Skateboarding","Rollerblading"],
+  ["Bowling","Billiards"],
+  ["Archery","Fencing"],
+  ["Yoga","Pilates"],
+  ["Cycling","Running"],
+  ["Roller Coaster","Ferris Wheel"],
+  ["Dodge Ball","Kickball"],
+  // ── Places ──
+  ["Hospital","Clinic"],
+  ["Library","Bookstore"],
+  ["Museum","Gallery"],
+  ["Stadium","Arena"],
+  ["Hotel","Motel"],
+  ["Airport","Train Station"],
+  ["Casino","Arcade"],
+  ["Church","Temple"],
+  ["Diner","Café"],
+  ["Barn","Stable"],
+  ["Amusement Park","Water Park"],
+  ["Rooftop","Balcony"],
+  ["Cave","Canyon"],
+  // ── Famous Duos & Rivals ──
+  ["Bugs Bunny","Daffy Duck"],
+  ["Coke","Pepsi"],
+  ["McDonald's","Burger King"],
+  ["Nike","Adidas"],
+  ["iPhone","Android"],
+  ["Netflix","Hulu"],
+  ["Lakers","Celtics"],
+  ["Yankees","Red Sox"],
+  ["Apple","Microsoft"],
+  ["Target","Walmart"],
+  ["Starbucks","Dunkin'"],
+  ["Drake","Kendrick"],
+  ["Cats","Dogs"],
+  ["Uber","Lyft"],
+  ["Visa","Mastercard"],
+  ["Spotify","Apple Music"],
+  ["UPS","FedEx"],
+  ["Google","Bing"],
+  ["Instagram","TikTok"],
+  ["Xbox","PlayStation"],
+  // ── Music ──
+  ["Guitar","Bass"],
+  ["Violin","Cello"],
+  ["Trumpet","Trombone"],
+  ["Drums","Bongos"],
+  ["Flute","Clarinet"],
+  ["Pop","R&B"],
+  ["Rock","Metal"],
+  ["Vinyl","CD"],
+  ["Karaoke","Open Mic"],
+  ["Concert","Festival"],
+  ["Rapper","Singer"],
+  // ── School & Learning ──
+  ["Teacher","Professor"],
+  ["Quiz","Exam"],
+  ["Textbook","Workbook"],
+  ["Pencil","Pen"],
+  ["Detention","Suspension"],
+  ["Notebook","Binder"],
+  ["Diploma","Certificate"],
+  ["Backpack","Briefcase"],
+  // ── Weather & Nature ──
+  ["Hurricane","Tornado"],
+  ["Mountain","Hill"],
+  ["Forest","Jungle"],
+  ["Volcano","Geyser"],
+  ["Glacier","Iceberg"],
+  ["Waterfall","Rapids"],
+  ["Earthquake","Landslide"],
+  ["Desert","Tundra"],
+  ["Lake","Pond"],
+  // ── Body & Health ──
+  ["Sprain","Fracture"],
+  ["Headache","Migraine"],
+  ["Flu","Cold"],
+  ["Concussion","Whiplash"],
+  ["Dentist","Doctor"],
+  ["Nurse","Paramedic"],
+  ["Lipstick","Mascara"],
+  ["Moisturizer","Sunscreen"],
+  ["Toothbrush","Floss"],
+  ["Tattoo","Piercing"],
+  // ── Clothing & Style ──
+  ["Jeans","Khakis"],
+  ["Sneakers","Boots"],
+  ["Bikini","One-Piece"],
+  ["Tuxedo","Suit"],
+  ["Scarf","Gloves"],
+  ["Heels","Wedges"],
+  ["Dress","Skirt"],
+  ["Tank Top","T-Shirt"],
+  ["Parka","Trench Coat"],
+  ["Necklace","Bracelet"],
+  ["Ring","Earring"],
+  ["Sunglasses","Reading Glasses"],
+  ["Beanie","Snapback"],
+  // ── Travel ──
+  ["Plane","Train"],
+  ["Souvenir","Postcard"],
+  ["Suitcase","Duffel Bag"],
+  ["Tour Guide","Travel Agent"],
+  ["First Class","Business Class"],
+  ["Hostel","Airbnb"],
+  ["Cruise","Ferry"],
+  // ── Everyday & Misc ──
+  ["Handshake","Hug"],
+  ["Text","Email"],
+  ["Password","PIN"],
+  ["Trophy","Medal"],
+  ["Chess","Checkers"],
+  ["Poker","Blackjack"],
+  ["Monopoly","Scrabble"],
+  ["Candle","Incense"],
+  ["Lawyer","Judge"],
+  ["Cowboy","Sheriff"],
+  ["Ninja","Samurai"],
+  ["Knight","Wizard"],
+  ["Pirate","Viking"],
+  ["Zombie","Vampire"],
+  ["Clown","Mime"],
+  ["Robot","Cyborg"],
+  ["Alien","Astronaut"],
+  // ── identically — players give suspiciously similar clues. ──
+  ["Shower","Bath"],
+  ["Hiccup","Burp"],
+  ["Snore","Sleep Talk"],
+  ["Whisper","Mumble"],
+  ["Shrug","Eye Roll"],
+  ["Side Eye","Stink Eye"],
+  ["Drunk Text","Butt Dial"],
+  ["Belly Flop","Cannonball"],
+  ["Beer Pong","Flip Cup"],
+  ["Truth or Dare","Never Have I Ever"],
+  ["Speed Dating","Blind Date"],
+  ["Skinny Dipping","Streaking"],
+  ["Hangover","Food Coma"],
+  ["Dad Joke","Pun"],
+  ["Group Chat","DM"],
+  // ── Everyday stuff on the same shelf ──
+  ["Slug","Snail"],
+  ["Binoculars","Telescope"],
+  ["Vacuum","Lawn Mower"],
+  ["Duct Tape","Super Glue"],
+  ["Slinky","Yo-Yo"],
+  ["Frisbee","Boomerang"],
+  ["Trampoline","Bounce House"],
+  // ── Places, events and days ──
+  ["Zoo","Aquarium"],
+  ["Mansion","Castle"],
+  ["Garage Sale","Flea Market"],
+  ["Baby Shower","Gender Reveal"],
+  ["Wedding","Funeral"],
+  ["Sick Day","Snow Day"],
+  // ── Adulting, awkward moments and jobs ──
+  ["Taxes","Jury Duty"],
+  ["DMV","Post Office"],
+  ["Speeding Ticket","Parking Ticket"],
+  ["Job Interview","First Date"],
+  ["Laundry","Dishes"],
+  ["Lifeguard","Bodyguard"],
+  // ── Night out ──
+  ["Pregame","After Party"],
+  ["Bouncer","Bartender"],
+  ["Tequila","Vodka"],
+  ["Brunch","Happy Hour"],
+  // ── Dating drama ──
+  ["Tinder","Bumble"],
+  ["Ex","Crush"],
+  ["Gold Digger","Sugar Daddy"],
+  // ── Animals ──
+  ["Llama","Alpaca"],
+  ["Pigeon","Seagull"],
+  ["Frog","Toad"],
+  ["Spider","Snake"],
+  ["Hamster","Guinea Pig"],
+  // ── Tech ──
+  ["Siri","Alexa"],
+  ["Wi-Fi","Bluetooth"],
+  ["Minecraft","Fortnite"],
+  // ── People and characters ──
+  ["Santa Claus","Tooth Fairy"],
+  ["Tom Cruise","Tom Hanks"],
+  ["Justin Bieber","Justin Timberlake"],
+  ["Gandalf","Dumbledore"],
+  ["Darth Vader","Voldemort"],
+  ["Homer Simpson","Peter Griffin"],
+  ["Grinch","Scrooge"],
+  ["James Bond","Jason Bourne"],
+  ["Messi","Ronaldo"],
+  // ── Shows, brands and snacks ──
+  ["Jeopardy","Wheel of Fortune"],
+  ["American Idol","The Voice"],
+  ["Star Wars","Star Trek"],
+  ["Chick-fil-A","Popeyes"],
+  ["Skittles","Starburst"],
+  ["Doritos","Cheetos"],
+  ["Lucky Charms","Froot Loops"],
+  // ── Spicy and adult picks from round 2 ──
+  ["Condom","Pregnancy Test"],
+  ["Handcuffs","Blindfold"],
+  ["Vibrator","Massage Gun"],
+  ["Hickey","Tramp Stamp"],
+  ["Vegas","Cancun"],
+  ["The Bachelor","Love Island"],
+  ["Dwayne Johnson","John Cena"],
+  ["Lingerie","Spanx"],
+  ["Thong","Granny Panties"],
+  ["Hot Tub","Bubble Bath"],
+  ["Breakup","Divorce"],
+  ["Cougar","Silver Fox"],
+  ["Prenup","Alimony"],
+  ["Dad Bod","Beer Belly"],
+  ["Boob Job","Nose Job"],
+  ["Viagra","Botox"],
+  ["Bar Tab","Cover Charge"],
+  ["Keg Stand","Beer Bong"],
+  ["Jägermeister","Fireball"],
+  ["Spin the Bottle","Seven Minutes in Heaven"],
+  ["Wet T-Shirt Contest","Mud Wrestling"],
+  ["Bong","Vape"],
+  ["Spring Break","Mardi Gras"],
+  ["Coachella","Burning Man"],
+  ["Strip Club","Nightclub"],
+  ["Hooters","Playboy"],
+  ["Magic Mike","Chippendales"],
+  ["OnlyFans","Patreon"],
+  ["Fifty Shades of Grey","Twilight"],
+  ["Jersey Shore","Real Housewives"],
+  ["Kim Kardashian","Paris Hilton"],
+  ["Chris Hemsworth","Chris Evans"],
+  ["Ryan Reynolds","Ryan Gosling"],
+  ["Lap Dance","Pole Dance"],
+  // ── Chains and stores ──
+  ["Subway","Jimmy John's"],
+  ["Chipotle","Taco Bell"],
+  ["Domino's","Papa John's"],
+  ["Pizza Hut","Little Caesars"],
+  ["Olive Garden","Applebee's"],
+  ["IHOP","Waffle House"],
+  ["Wendy's","Arby's"],
+  ["In-N-Out","Five Guys"],
+  ["Sonic","Dairy Queen"],
+  ["Costco","Sam's Club"],
+  ["Trader Joe's","Whole Foods"],
+  ["Chuck E. Cheese","Dave & Buster's"],
+  ["Red Lobster","Outback"],
+  ["Cracker Barrel","Denny's"],
+  ["Panda Express","P.F. Chang's"],
+  ["Cinnabon","Auntie Anne's"],
+  ["Baskin-Robbins","Ben & Jerry's"],
+  ["Pringles","Lay's"],
+  // ── Candy, snacks and cereal ──
+  ["Snickers","Twix"],
+  ["M&M's","Reese's"],
+  ["Kit Kat","Butterfinger"],
+  ["Oreo","Chips Ahoy"],
+  ["Pop-Tarts","Toaster Strudel"],
+  ["Gushers","Fruit Roll-Up"],
+  ["Twizzlers","Red Vines"],
+  ["Jolly Rancher","Life Savers"],
+  ["Sour Patch Kids","Swedish Fish"],
+  ["Hershey's","Cadbury"],
+  ["Cheez-It","Goldfish"],
+  ["Ritz","Triscuit"],
+  ["Pop Rocks","Nerds"],
+  ["Dum Dums","Tootsie Pops"],
+  ["Candy Corn","Candy Cane"],
+  ["Jelly Bean","Gummy Bear"],
+  ["Cheerios","Corn Flakes"],
+  ["Cinnamon Toast Crunch","Frosted Flakes"],
+  ["Trix","Cap'n Crunch"],
+  ["Apple Jacks","Fruity Pebbles"],
+  // ── Desserts ──
+  ["Ice Cream","Frozen Yogurt"],
+  ["Sundae","Banana Split"],
+  ["Ice Cream Cone","Popsicle"],
+  ["Cupcake","Cake Pop"],
+  ["Cheesecake","Tiramisu"],
+  ["Apple Pie","Pumpkin Pie"],
+  ["Pudding","Jell-O"],
+  ["Whipped Cream","Frosting"],
+  ["Caramel","Toffee"],
+  ["Churro","Funnel Cake"],
+  ["Gelato","Sorbet"],
+  ["Eclair","Cannoli"],
+  // ── Breakfast and bakery ──
+  ["Omelet","Quiche"],
+  ["Hash Browns","Home Fries"],
+  ["Sausage","Ham"],
+  ["Biscuit","Scone"],
+  ["Cinnamon Roll","Danish"],
+  ["Croissant","Baguette"],
+  // ── Dinner plates ──
+  ["Spaghetti","Lasagna"],
+  ["Ravioli","Tortellini"],
+  ["Meatball","Meatloaf"],
+  ["Pad Thai","Fried Rice"],
+  ["Dumpling","Egg Roll"],
+  ["Teriyaki","Hibachi"],
+  ["Gyro","Kebab"],
+  ["Quesadilla","Nachos"],
+  ["Enchilada","Fajita"],
+  ["Chicken Tenders","Chicken Nuggets"],
+  ["Wings","Drumsticks"],
+  ["Clam Chowder","Tomato Soup"],
+  ["Fries","Tater Tots"],
+  ["Onion Rings","Mozzarella Sticks"],
+  ["Coleslaw","Potato Salad"],
+  ["Baked Potato","Sweet Potato"],
+  ["Broccoli","Cauliflower"],
+  ["Spinach","Kale"],
+  ["Carrot","Celery"],
+  ["Cucumber","Zucchini"],
+  // ── Fruit ──
+  ["Pear","Peach"],
+  ["Orange","Grapefruit"],
+  ["Strawberry","Raspberry"],
+  ["Blueberry","Blackberry"],
+  ["Watermelon","Cantaloupe"],
+  ["Pineapple","Mango"],
+  ["Grapes","Cherries"],
+  ["Raisin","Prune"],
+  // ── Drinks, hot and cold ──
+  ["Espresso","Drip Coffee"],
+  ["Hot Chocolate","Chai Latte"],
+  ["Frappuccino","Slushie"],
+  ["Orange Juice","Apple Juice"],
+  ["Gatorade","Powerade"],
+  ["Red Bull","Monster"],
+  ["Mountain Dew","Dr Pepper"],
+  ["Sprite","7UP"],
+  ["Capri Sun","Kool-Aid"],
+  ["LaCroix","Perrier"],
+  // ── Bar drinks ──
+  ["Margarita","Piña Colada"],
+  ["Mojito","Daiquiri"],
+  ["Mimosa","Bloody Mary"],
+  ["Martini","Cosmopolitan"],
+  ["Whiskey","Scotch"],
+  ["Rum","Gin"],
+  ["Wine","Champagne"],
+  ["IPA","Lager"],
+  ["Guinness","Budweiser"],
+  ["Corona","Heineken"],
+  ["Bud Light","Coors Light"],
+  ["White Claw","Smirnoff Ice"],
+  ["Moscow Mule","Aperol Spritz"],
+  // ── Kitchen and cooking ──
+  ["Blender","Food Processor"],
+  ["Toaster","Waffle Iron"],
+  ["Microwave","Oven"],
+  ["Crock-Pot","Instant Pot"],
+  ["Air Fryer","Deep Fryer"],
+  ["Frying Pan","Wok"],
+  ["Spatula","Tongs"],
+  ["Mug","Teacup"],
+  ["Paper Towel","Napkin"],
+  ["Aluminum Foil","Plastic Wrap"],
+  ["Ziploc","Tupperware"],
+  ["Chopsticks","Fork"],
+  ["Can Opener","Bottle Opener"],
+  ["Kettle","Teapot"],
+  // ── Bathroom and bedroom ──
+  ["Towel","Washcloth"],
+  ["Loofah","Sponge"],
+  ["Razor","Electric Shaver"],
+  ["Toothpaste","Mouthwash"],
+  ["Hairdryer","Straightener"],
+  ["Hairbrush","Comb"],
+  ["Bathtub","Jacuzzi"],
+  ["Toilet","Bidet"],
+  ["Plunger","Toilet Brush"],
+  ["Pillow","Blanket"],
+  ["Mattress","Futon"],
+  ["Sheets","Comforter"],
+  ["Nightstand","Dresser"],
+  ["Closet","Pantry"],
+  ["Bunk Bed","Waterbed"],
+  ["Pajamas","Bathrobe"],
+  // ── Living room and furniture ──
+  ["Recliner","Bean Bag"],
+  ["Coffee Table","Ottoman"],
+  ["Bookshelf","Cabinet"],
+  ["Rug","Doormat"],
+  ["Curtains","Blinds"],
+  ["Lamp","Chandelier"],
+  ["Fireplace","Space Heater"],
+  ["Ceiling Fan","Air Conditioner"],
+  ["Remote","Game Controller"],
+  ["TV","Projector"],
+  ["Picture Frame","Mirror"],
+  // ── Tools and garage ──
+  ["Hammer","Mallet"],
+  ["Screwdriver","Wrench"],
+  ["Drill","Saw"],
+  ["Nail","Screw"],
+  ["Ladder","Step Stool"],
+  ["Tape Measure","Level"],
+  ["Pliers","Wire Cutters"],
+  ["Paint Roller","Spray Paint"],
+  ["Toolbox","Tool Belt"],
+  ["Flashlight","Headlamp"],
+  ["Chainsaw","Leaf Blower"],
+  ["Garden Hose","Sprinkler"],
+  ["Shovel","Rake"],
+  ["Grill","Smoker"],
+  ["Cooler","Thermos"],
+  ["Tent","Hammock"],
+  ["Sleeping Bag","Air Mattress"],
+  ["Compass","GPS"],
+  // ── Office and school supplies ──
+  ["Stapler","Paper Clip"],
+  ["Highlighter","Sharpie"],
+  ["Whiteboard","Chalkboard"],
+  ["Printer","Scanner"],
+  ["Envelope","Package"],
+  ["Calendar","Planner"],
+  ["Clipboard","Folder"],
+  ["Eraser","White-Out"],
+  ["Ruler","Protractor"],
+  ["Crayon","Colored Pencil"],
+  // ── Cleaning and chores ──
+  ["Broom","Mop"],
+  ["Bleach","Windex"],
+  ["Iron","Steamer"],
+  ["Fabric Softener","Dryer Sheet"],
+  ["Clothespin","Hanger"],
+  // ── Pets and farm ──
+  ["Turtle","Hermit Crab"],
+  ["Parrot","Canary"],
+  ["Kitten","Puppy"],
+  ["Pit Bull","Rottweiler"],
+  ["Chihuahua","Poodle"],
+  ["Golden Retriever","Labrador"],
+  ["Bulldog","Pug"],
+  ["German Shepherd","Husky"],
+  ["Cow","Goat"],
+  ["Pig","Sheep"],
+  ["Chicken","Turkey"],
+  ["Rooster","Peacock"],
+  ["Duck","Goose"],
+  ["Lamb","Calf"],
+  ["Mouse","Rat"],
+  ["Ferret","Weasel"],
+  ["Tarantula","Scorpion"],
+  ["Cockroach","Cricket"],
+  // ── Wild animals ──
+  ["Polar Bear","Grizzly Bear"],
+  ["Moose","Elk"],
+  ["Deer","Antelope"],
+  ["Elephant","Rhinoceros"],
+  ["Hippo","Walrus"],
+  ["Zebra","Giraffe"],
+  ["Ostrich","Emu"],
+  ["Monkey","Orangutan"],
+  ["Sloth","Armadillo"],
+  ["Skunk","Possum"],
+  ["Porcupine","Hedgehog"],
+  ["Squirrel","Chipmunk"],
+  ["Bat","Owl"],
+  ["Wolverine","Badger"],
+  ["Jaguar","Panther"],
+  ["Hyena","Jackal"],
+  ["Meerkat","Mongoose"],
+  // ── Sea creatures and bugs ──
+  ["Octopus","Squid"],
+  ["Jellyfish","Stingray"],
+  ["Seahorse","Starfish"],
+  ["Clam","Oyster"],
+  ["Shrimp","Scallop"],
+  ["Great White","Hammerhead"],
+  ["Orca","Beluga"],
+  ["Manatee","Narwhal"],
+  ["Seal","Penguin"],
+  ["Piranha","Anglerfish"],
+  ["Clownfish","Blowfish"],
+  ["Ant","Termite"],
+  ["Ladybug","Firefly"],
+  ["Mosquito","Housefly"],
+  ["Dragonfly","Grasshopper"],
+  ["Caterpillar","Worm"],
+  ["Centipede","Millipede"],
+  ["Tick","Flea"],
+  ["Praying Mantis","Stick Bug"],
+  // ── Birds ──
+  ["Cardinal","Blue Jay"],
+  ["Crow","Raven"],
+  ["Woodpecker","Hummingbird"],
+  ["Swan","Heron"],
+  ["Toucan","Cockatoo"],
+  ["Stork","Crane"],
+  // ── Plants and outdoors ──
+  ["Rose","Tulip"],
+  ["Daisy","Sunflower"],
+  ["Oak","Pine"],
+  ["Palm Tree","Cactus"],
+  ["Poison Ivy","Poison Oak"],
+  ["Moss","Fern"],
+  ["Campfire","Bonfire"],
+  ["Backpacking","Camping"],
+  ["Fishing","Hunting"],
+  ["Treehouse","Cabin"],
+  ["Tide Pool","Coral Reef"],
+  ["Island","Peninsula"],
+  ["Savanna","Rainforest"],
+  // ── Sports and fitness ──
+  ["Football","Hockey"],
+  ["Ping Pong","Pickleball"],
+  ["Track","Cross Country"],
+  ["Marathon","Triathlon"],
+  ["Pole Vault","High Jump"],
+  ["Javelin","Discus"],
+  ["Sumo","MMA"],
+  ["Karate","Taekwondo"],
+  ["Judo","Jiu-Jitsu"],
+  ["Zumba","Spin Class"],
+  ["CrossFit","Boot Camp"],
+  ["Treadmill","Elliptical"],
+  ["Dumbbell","Kettlebell"],
+  ["Push-Up","Pull-Up"],
+  ["Squat","Lunge"],
+  ["Protein Shake","Pre-Workout"],
+  ["Quarterback","Pitcher"],
+  ["Goalie","Catcher"],
+  ["Slam Dunk","Home Run"],
+  ["Touchdown","Hat Trick"],
+  ["Penalty Kick","Free Throw"],
+  ["Referee","Umpire"],
+  ["Mascot","Cheerleader"],
+  ["Tailgate","Pep Rally"],
+  ["Fantasy Football","Sports Betting"],
+  ["Scoreboard","Jumbotron"],
+  // ── Big events ──
+  ["Super Bowl","World Series"],
+  ["Olympics","World Cup"],
+  ["March Madness","NBA Finals"],
+  ["Wimbledon","US Open"],
+  ["Kentucky Derby","Indy 500"],
+  ["NASCAR","Formula 1"],
+  ["WWE","UFC"],
+  ["Little League","Pee Wee Football"],
+  ["Halftime Show","Seventh Inning Stretch"],
+  // ── Board games, cards and puzzles ──
+  ["Uno","Go Fish"],
+  ["Jenga","Connect Four"],
+  ["Clue","Risk"],
+  ["Candy Land","Chutes and Ladders"],
+  ["Twister","Operation"],
+  ["Battleship","Guess Who"],
+  ["Pictionary","Charades"],
+  ["Cards Against Humanity","Taboo"],
+  ["Dungeons & Dragons","Magic: The Gathering"],
+  ["Sudoku","Crossword"],
+  ["Rubik's Cube","Jigsaw Puzzle"],
+  // ── Toys and playground ──
+  ["Legos","Play-Doh"],
+  ["Barbie","Hot Wheels"],
+  ["Teddy Bear","Cabbage Patch Kid"],
+  ["Etch A Sketch","Magic 8 Ball"],
+  ["Tamagotchi","Furby"],
+  ["Nerf Gun","Water Gun"],
+  ["Pogo Stick","Hula Hoop"],
+  ["Jump Rope","Hopscotch"],
+  ["Sidewalk Chalk","Bubbles"],
+  ["Tag","Hide and Seek"],
+  ["Red Rover","Capture the Flag"],
+  ["Simon Says","Mother May I"],
+  ["Slide","Monkey Bars"],
+  ["Sandbox","Ball Pit"],
+  ["Kite","Drone"],
+  ["Scooter","Hoverboard"],
+  ["Pogs","Beanie Babies"],
+  // ── Video games ──
+  ["Game Boy","Nintendo Switch"],
+  ["Pac-Man","Tetris"],
+  ["Mario Kart","Super Smash Bros"],
+  ["Pokémon","Digimon"],
+  ["Candy Crush","Angry Birds"],
+  ["Call of Duty","Halo"],
+  ["Madden","FIFA"],
+  ["Guitar Hero","Dance Dance Revolution"],
+  ["Roblox","Among Us"],
+  // ── Hobbies ──
+  ["Knitting","Crocheting"],
+  ["Baking","Cooking"],
+  ["Gardening","Landscaping"],
+  ["Painting","Drawing"],
+  ["Photography","Videography"],
+  ["Pottery","Sculpting"],
+  ["Podcast","Audiobook"],
+  // ── Homes and buildings ──
+  ["Igloo","Teepee"],
+  ["Apartment","Condo"],
+  ["Dorm","Frat House"],
+  ["Trailer","Tiny House"],
+  ["Basement","Attic"],
+  ["Garage","Shed"],
+  ["Porch","Patio"],
+  ["Backyard","Front Yard"],
+  ["Driveway","Sidewalk"],
+  ["Suburb","Downtown"],
+  ["Farm","Ranch"],
+  ["Elevator","Escalator"],
+  ["Stairs","Fire Escape"],
+  ["Bridge","Tunnel"],
+  ["Highway","Back Road"],
+  ["Roundabout","Four-Way Stop"],
+  // ── Around town ──
+  ["Gas Station","Truck Stop"],
+  ["Parking Garage","Parking Lot"],
+  ["Laundromat","Dry Cleaner"],
+  ["Barber Shop","Hair Salon"],
+  ["Nail Salon","Tanning Bed"],
+  ["Gym","Country Club"],
+  ["Golf Course","Driving Range"],
+  ["Pharmacy","Convenience Store"],
+  ["Grocery Store","Farmer's Market"],
+  ["Bank","ATM"],
+  ["Courthouse","City Hall"],
+  ["Police Station","Fire Station"],
+  ["Bowling Alley","Roller Rink"],
+  ["Movie Theater","Drive-In"],
+  ["Skate Park","Playground"],
+  ["Comic Con","Renaissance Fair"],
+  ["Theme Park","Carnival"],
+  ["County Fair","Rodeo"],
+  ["Petting Zoo","Pumpkin Patch"],
+  ["Haunted House","Escape Room"],
+  // ── Travel moments ──
+  ["Airport Security","Customs"],
+  ["Window Seat","Aisle Seat"],
+  ["Carry-On","Checked Bag"],
+  ["Rental Car","Taxi"],
+  ["Road Trip","Staycation"],
+  ["Resort","Bed and Breakfast"],
+  ["Passport","Driver's License"],
+  ["Social Security Card","Birth Certificate"],
+  ["Bug Spray","Citronella Candle"],
+  ["Snorkel","Scuba Gear"],
+  ["Selfie Stick","GoPro"],
+  // ── Famous places ──
+  ["Eiffel Tower","Big Ben"],
+  ["Statue of Liberty","Golden Gate Bridge"],
+  ["Grand Canyon","Niagara Falls"],
+  ["Mount Rushmore","Stonehenge"],
+  ["Hollywood","Broadway"],
+  ["Times Square","Central Park"],
+  ["Alcatraz","Area 51"],
+  ["White House","Capitol Building"],
+  ["Disney World","Disneyland"],
+  ["Great Wall of China","Pyramids"],
+  ["Colosseum","Parthenon"],
+  ["Taj Mahal","Machu Picchu"],
+  ["Leaning Tower of Pisa","Space Needle"],
+  ["Hawaii","Alaska"],
+  ["Florida","California"],
+  ["Texas","New York"],
+  ["Mexico","Canada"],
+  ["England","Australia"],
+  ["London","Tokyo"],
+  ["Italy","Greece"],
+  ["Ireland","Scotland"],
+  ["Switzerland","Sweden"],
+  ["Iceland","Greenland"],
+  ["Brazil","Argentina"],
+  ["China","India"],
+  ["Bahamas","Jamaica"],
+  ["Dubai","Singapore"],
+  ["Chicago","Boston"],
+  ["Miami","Orlando"],
+  // ── Jobs ──
+  ["CEO","Manager"],
+  ["Janitor","Security Guard"],
+  ["Waiter","Chef"],
+  ["Cashier","Barista"],
+  ["Pilot","Flight Attendant"],
+  ["Mailman","Delivery Driver"],
+  ["Plumber","Electrician"],
+  ["Carpenter","Contractor"],
+  ["Mechanic","Tow Truck Driver"],
+  ["Farmer","Rancher"],
+  ["Babysitter","Nanny"],
+  ["Preschool","Daycare"],
+  ["Realtor","Landlord"],
+  ["Accountant","Banker"],
+  ["Therapist","Psychic"],
+  ["Veterinarian","Pet Groomer"],
+  ["Scientist","Inventor"],
+  ["Spy","Assassin"],
+  ["Hitman","Bounty Hunter"],
+  ["Magician","Hypnotist"],
+  ["Comedian","Ventriloquist"],
+  ["Influencer","Celebrity"],
+  ["YouTuber","Streamer"],
+  ["Podcaster","Radio Host"],
+  ["News Anchor","Weatherman"],
+  ["President","Prime Minister"],
+  ["Senator","Governor"],
+  ["Pastor","Priest"],
+  ["Nun","Monk"],
+  ["Soldier","Sailor"],
+  ["Marine","Navy SEAL"],
+  ["Tattoo Artist","Hairstylist"],
+  // ── People types ──
+  ["Boomer","Millennial"],
+  ["Hipster","Hippie"],
+  ["Frat Bro","Gym Bro"],
+  ["Soccer Mom","Cool Mom"],
+  ["Class Clown","Teacher's Pet"],
+  ["Jock","Prom Queen"],
+  ["Geek","Goth"],
+  ["Preppy","Emo"],
+  ["Couch Potato","Gym Rat"],
+  ["Foodie","Health Nut"],
+  // ── School ──
+  ["Freshman","Sophomore"],
+  ["Prom","Homecoming"],
+  ["Pop Quiz","Final Exam"],
+  ["Study Group","Group Project"],
+  ["Hall Pass","Permission Slip"],
+  ["Locker","Cubby"],
+  ["Yearbook","Class Photo"],
+  ["Lunch Lady","Bus Driver"],
+  ["School Bus","Carpool"],
+  ["Science Fair","Spelling Bee"],
+  ["Show and Tell","Book Report"],
+  ["Summer School","Night School"],
+  ["SAT","ACT"],
+  ["Student Loan","Credit Card Debt"],
+  ["College","Trade School"],
+  ["Harvard","Yale"],
+  ["Ivy League","Big Ten"],
+  ["Substitute Teacher","Teaching Assistant"],
+  // ── Office life ──
+  ["Cubicle","Open Office"],
+  ["Water Cooler","Break Room"],
+  ["Zoom Call","Conference Call"],
+  ["Promotion","Raise"],
+  ["Two Weeks Notice","Pink Slip"],
+  ["Lunch Break","Coffee Break"],
+  ["Resume","Cover Letter"],
+  ["LinkedIn","Indeed"],
+  ["Side Hustle","Day Job"],
+  ["Work From Home","Hybrid"],
+  ["Dress Code","Uniform"],
+  ["Business Card","Name Tag"],
+  ["Office Party","Team Building"],
+  ["Secret Santa","White Elephant"],
+  ["401k","Pension"],
+  ["Paycheck","Tip"],
+  ["HR","IT"],
+  ["Printer Jam","Wi-Fi Outage"],
+  ["Overtime","Night Shift"],
+  // ── Devices and apps ──
+  ["iPad","Kindle"],
+  ["MacBook","Chromebook"],
+  ["Windows","Mac"],
+  ["Chrome","Safari"],
+  ["Skype","FaceTime"],
+  ["Slack","Microsoft Teams"],
+  ["Gmail","Outlook"],
+  ["Facebook","Twitter"],
+  ["WhatsApp","iMessage"],
+  ["YouTube","Twitch"],
+  ["Pinterest","Tumblr"],
+  ["Venmo","Zelle"],
+  ["PayPal","Cash App"],
+  ["Amazon","eBay"],
+  ["DoorDash","Grubhub"],
+  ["Instacart","Uber Eats"],
+  ["Google Maps","Waze"],
+  ["Duolingo","Rosetta Stone"],
+  ["Yelp","TripAdvisor"],
+  ["Craigslist","Facebook Marketplace"],
+  ["Disney+","HBO Max"],
+  ["Fitbit","Apple Watch"],
+  ["AirPods","Beats"],
+  ["Bitcoin","Ethereum"],
+  ["PowerPoint","Excel"],
+  ["Photoshop","Canva"],
+  ["MySpace","AOL"],
+  ["Napster","LimeWire"],
+  ["Emoji","GIF"],
+  ["Meme","Viral Video"],
+  ["Selfie","Screenshot"],
+  ["Voicemail","Text Message"],
+  ["Spam","Phishing"],
+  ["Pop-Up Ad","Banner Ad"],
+  ["Phone Charger","Power Bank"],
+  ["Airplane Mode","Do Not Disturb"],
+  ["Low Battery","No Service"],
+  ["Screen Protector","Phone Case"],
+  ["Cracked Screen","Water Damage"],
+  ["Dial-Up","Broadband"],
+  // ── Cars and rides ──
+  ["Tesla","Prius"],
+  ["Ford","Chevy"],
+  ["Toyota","Honda"],
+  ["BMW","Mercedes"],
+  ["Porsche","Ferrari"],
+  ["Jeep","Hummer"],
+  ["Harley","Vespa"],
+  ["Amtrak","Greyhound"],
+  ["Southwest","Delta"],
+  ["Minivan","Pickup Truck"],
+  ["Seat Belt","Airbag"],
+  ["Oil Change","Tire Rotation"],
+  ["Road Rage","Backseat Driver"],
+  ["Speed Bump","Pothole"],
+  ["Horn","Siren"],
+  // ── Stores and brands ──
+  ["Walgreens","CVS"],
+  ["Home Depot","Lowe's"],
+  ["GameStop","Best Buy"],
+  ["Nordstrom","Macy's"],
+  ["H&M","Zara"],
+  ["Gap","Old Navy"],
+  ["Levi's","Wrangler"],
+  ["Crocs","Birkenstocks"],
+  ["Vans","Skechers"],
+  ["North Face","Patagonia"],
+  ["Gucci","Prada"],
+  ["Louis Vuitton","Chanel"],
+  ["Tiffany","Pandora"],
+  ["Sephora","Ulta"],
+  ["Hot Topic","Spencer's"],
+  ["Build-A-Bear","Toys R Us"],
+  ["Hello Kitty","Care Bears"],
+  ["Lululemon","Under Armour"],
+  ["Ray-Ban","Oakley"],
+  ["Yeti","Stanley"],
+  ["Hydro Flask","Nalgene"],
+  ["Duracell","Energizer"],
+  ["Tylenol","Advil"],
+  ["Kleenex","Puffs"],
+  // ── Movies and shows ──
+  ["Titanic","Avatar"],
+  ["Jaws","Jurassic Park"],
+  ["Rocky","Rambo"],
+  ["Toy Story","Finding Nemo"],
+  ["Frozen","Moana"],
+  ["Lion King","Aladdin"],
+  ["Harry Potter","Lord of the Rings"],
+  ["Hunger Games","Divergent"],
+  ["Marvel","DC"],
+  ["Avengers","Justice League"],
+  ["Spider-Man","Superman"],
+  ["Hulk","Thor"],
+  ["Wonder Woman","Captain America"],
+  ["Thanos","Loki"],
+  ["Mean Girls","Clueless"],
+  ["Grease","Dirty Dancing"],
+  ["Home Alone","Elf"],
+  ["Die Hard","Lethal Weapon"],
+  ["Forrest Gump","Shawshank Redemption"],
+  ["Godfather","Scarface"],
+  ["Pulp Fiction","Fight Club"],
+  ["The Office","Parks and Recreation"],
+  ["Friends","Seinfeld"],
+  ["Game of Thrones","House of the Dragon"],
+  ["Breaking Bad","The Sopranos"],
+  ["Stranger Things","Black Mirror"],
+  ["The Simpsons","Family Guy"],
+  ["South Park","Rick and Morty"],
+  ["Sesame Street","Mister Rogers"],
+  ["Barney","Teletubbies"],
+  ["Mickey Mouse","Winnie the Pooh"],
+  ["Elmo","Cookie Monster"],
+  ["Pixar","DreamWorks"],
+  ["Jimmy Fallon","Jimmy Kimmel"],
+  ["Oprah","Ellen"],
+  ["Judge Judy","Dr. Phil"],
+  ["Survivor","Big Brother"],
+  ["Dancing with the Stars","America's Got Talent"],
+  ["MTV","VH1"],
+  ["Golden Globes","Oscars"],
+  ["Emmy","Tony"],
+  ["Red Carpet","Walk of Fame"],
+  ["Dracula","Frankenstein"],
+  ["Bigfoot","Loch Ness Monster"],
+  // ── Singers and bands ──
+  ["Taylor Swift","Katy Perry"],
+  ["Adele","Ed Sheeran"],
+  ["Eminem","Snoop Dogg"],
+  ["Kanye","Travis Scott"],
+  ["Rihanna","Lady Gaga"],
+  ["Bruno Mars","The Weeknd"],
+  ["Harry Styles","Shawn Mendes"],
+  ["Billie Eilish","Olivia Rodrigo"],
+  ["Ariana Grande","Selena Gomez"],
+  ["Britney Spears","Christina Aguilera"],
+  ["Backstreet Boys","NSYNC"],
+  ["Beatles","Elvis"],
+  ["Michael Jackson","Prince"],
+  ["Madonna","Cher"],
+  ["Led Zeppelin","Pink Floyd"],
+  ["Nirvana","Pearl Jam"],
+  ["Metallica","AC/DC"],
+  ["Coldplay","U2"],
+  ["Spice Girls","Destiny's Child"],
+  ["BTS","Blackpink"],
+  ["Johnny Cash","Willie Nelson"],
+  ["Lizzo","Cardi B"],
+  ["Nicki Minaj","Megan Thee Stallion"],
+  ["Lil Wayne","Lil Nas X"],
+  ["50 Cent","Ludacris"],
+  ["Elton John","Billy Joel"],
+  ["Frank Sinatra","Dean Martin"],
+  ["Mariah Carey","Whitney Houston"],
+  ["Celine Dion","Shania Twain"],
+  // ── Actors and athletes ──
+  ["Brad Pitt","George Clooney"],
+  ["Leonardo DiCaprio","Matt Damon"],
+  ["Jennifer Lawrence","Emma Stone"],
+  ["Scarlett Johansson","Margot Robbie"],
+  ["Will Smith","Eddie Murphy"],
+  ["Adam Sandler","Ben Stiller"],
+  ["Seth Rogen","Jonah Hill"],
+  ["Kevin Hart","Dave Chappelle"],
+  ["Jim Carrey","Robin Williams"],
+  ["Arnold Schwarzenegger","Sylvester Stallone"],
+  ["Keanu Reeves","Nicolas Cage"],
+  ["Denzel Washington","Morgan Freeman"],
+  ["Robert De Niro","Al Pacino"],
+  ["Meryl Streep","Julia Roberts"],
+  ["Angelina Jolie","Jennifer Aniston"],
+  ["LeBron","Michael Jordan"],
+  ["Kobe","Shaq"],
+  ["Steph Curry","Kevin Durant"],
+  ["Tom Brady","Peyton Manning"],
+  ["Patrick Mahomes","Travis Kelce"],
+  ["Tiger Woods","Phil Mickelson"],
+  ["Usain Bolt","Michael Phelps"],
+  ["Muhammad Ali","Mike Tyson"],
+  ["Babe Ruth","Derek Jeter"],
+  ["Neymar","Mbappé"],
+  // ── History and big names ──
+  ["George Washington","Abraham Lincoln"],
+  ["Albert Einstein","Isaac Newton"],
+  ["Julius Caesar","Alexander the Great"],
+  ["Picasso","Van Gogh"],
+  ["Leonardo da Vinci","Michelangelo"],
+  ["Mona Lisa","Starry Night"],
+  ["Elon Musk","Jeff Bezos"],
+  ["Mark Zuckerberg","Bill Gates"],
+  // ── Holidays and parties ──
+  ["Halloween","Christmas"],
+  ["Thanksgiving","Easter"],
+  ["Valentine's Day","New Year's Eve"],
+  ["Fourth of July","Memorial Day"],
+  ["Black Friday","Cyber Monday"],
+  ["Hanukkah","Kwanzaa"],
+  ["Trick-or-Treat","Egg Hunt"],
+  ["Mistletoe","Wreath"],
+  ["Fireworks","Sparklers"],
+  ["Pumpkin Spice","Peppermint"],
+  ["Christmas Tree","Menorah"],
+  ["Stocking","Advent Calendar"],
+  ["Ugly Sweater","Santa Hat"],
+  ["Birthday","Anniversary"],
+  ["Birthday Cake","Wedding Cake"],
+  ["Piñata","Balloon"],
+  ["Confetti","Glitter"],
+  ["Gift Card","Cash"],
+  ["Wrapping Paper","Gift Bag"],
+  ["Thank You Card","Sympathy Card"],
+  ["Potluck","Barbecue"],
+  // ── Weddings and family ──
+  ["Bridesmaid","Maid of Honor"],
+  ["Best Man","Groomsman"],
+  ["Flower Girl","Ring Bearer"],
+  ["Bouquet","Garter"],
+  ["First Dance","Father-Daughter Dance"],
+  ["Open Bar","Cash Bar"],
+  ["Rehearsal Dinner","Reception"],
+  ["Elopement","Courthouse Wedding"],
+  ["Newborn","Toddler"],
+  ["Love Letter","Mixtape"],
+  ["Marriage Counselor","Divorce Lawyer"],
+  // ── Death, luck and beliefs ──
+  ["Obituary","Eulogy"],
+  ["Cemetery","Mausoleum"],
+  ["Burial","Cremation"],
+  ["Ghost","Poltergeist"],
+  ["Horoscope","Fortune Cookie"],
+  ["Tarot Card","Crystal Ball"],
+  ["Lucky Penny","Four-Leaf Clover"],
+  ["Black Cat","Broken Mirror"],
+  ["Voodoo Doll","Ouija Board"],
+  // ── Money ──
+  ["Mortgage","Rent"],
+  ["Down Payment","Security Deposit"],
+  ["Piggy Bank","Safe"],
+  ["Lottery","Scratch-Off"],
+  ["Pawn Shop","Thrift Store"],
+  ["Overdraft","Late Fee"],
+  ["Stock Market","Crypto"],
+  ["Eviction","Foreclosure"],
+  ["Tax Refund","Bonus"],
+  ["Inheritance","Lottery Win"],
+  ["Savings","Checking"],
+  ["Wallet","Purse"],
+  // ── Adulting ──
+  ["Dentist Appointment","Eye Exam"],
+  ["Flu Shot","Tetanus Shot"],
+  ["Colonoscopy","Mammogram"],
+  ["U-Haul","Moving Truck"],
+  ["Diet","Cleanse"],
+  // ── Bar and club scene ──
+  ["Dive Bar","Sports Bar"],
+  ["Wine Bar","Cocktail Lounge"],
+  ["Rooftop Bar","Beach Club"],
+  ["Karaoke Bar","Piano Bar"],
+  ["Speakeasy","Tiki Bar"],
+  ["VIP Section","Bottle Service"],
+  ["Velvet Rope","Guest List"],
+  ["Pub Crawl","Booze Cruise"],
+  ["Aspirin","Pedialyte"],
+  ["Disco Ball","Lava Lamp"],
+  ["Roulette","Craps"],
+  ["High Roller","Card Counter"],
+  ["Poker Room","Sportsbook"],
+  // ── Bottles and glasses ──
+  ["Shot Glass","Wine Glass"],
+  ["Red Solo Cup","Mason Jar"],
+  ["Everclear","Moonshine"],
+  ["Hennessy","Grey Goose"],
+  ["Jack Daniel's","Jim Beam"],
+  ["Captain Morgan","Bacardi"],
+  ["Baileys","Kahlúa"],
+  ["Irish Coffee","Espresso Martini"],
+  ["Jägerbomb","Red Bull Vodka"],
+  // ── Dating world ──
+  ["Match.com","eHarmony"],
+  ["Hinge","Grindr"],
+  ["Candlelit Dinner","Picnic"],
+  ["Netflix and Chill","Dinner and a Movie"],
+  ["Slow Dance","Mosh Pit"],
+  ["PDA","Make Out"],
+  ["Cupid","Aphrodite"],
+  ["The Notebook","Pretty Woman"],
+  ["Gossip Girl","The O.C."],
+  ["Bridgerton","Downton Abbey"],
+  ["Euphoria","Riverdale"],
+  ["Baywatch","Beverly Hills 90210"],
+  // ── Bodies, bedrooms and bad ideas ──
+  ["Boxers","Briefs"],
+  ["Push-Up Bra","Sports Bra"],
+  ["Garter Belt","Corset"],
+  ["Stilettos","Platforms"],
+  ["Speedo","Board Shorts"],
+  ["Bikini Wax","Eyebrow Threading"],
+  ["Sauna","Steam Room"],
+  ["Massage","Chiropractor"],
+  ["Honeymoon Suite","Penthouse"],
+  ["Mini Bar","Room Service"],
+  ["Motel 6","Holiday Inn"],
+  ["Lube","Vaseline"],
+  ["Strip Tease","Burlesque"],
+  // ── Body parts and bodily stuff ──
+  ["Elbow","Knee"],
+  ["Wrist","Ankle"],
+  ["Thumb","Pinky"],
+  ["Eyebrow","Eyelash"],
+  ["Chin","Forehead"],
+  ["Spine","Rib Cage"],
+  ["Heart","Lungs"],
+  ["Brain","Liver"],
+  ["Sneeze","Cough"],
+  ["Yawn","Sigh"],
+  ["Dimples","Freckles"],
+  ["Birthmark","Mole"],
+  ["Wrinkles","Gray Hair"],
+  ["Bald Spot","Receding Hairline"],
+  ["Dandruff","Lice"],
+  ["Pimple","Blackhead"],
+  ["Sweat","Drool"],
+  ["Constipation","Diarrhea"],
+  ["Vomit","Nosebleed"],
+  ["Insomnia","Sleepwalking"],
+  ["Nightmare","Sleep Paralysis"],
+  ["Heartburn","Food Poisoning"],
+  // ── Health and doctors ──
+  ["Cavity","Root Canal"],
+  ["Braces","Retainer"],
+  ["Contacts","LASIK"],
+  ["Wheelchair","Crutches"],
+  ["Cast","Stitches"],
+  ["Ice Pack","Heating Pad"],
+  ["NyQuil","DayQuil"],
+  ["Antibiotics","Painkillers"],
+  ["Allergies","Asthma"],
+  ["Pediatrician","Gynecologist"],
+  ["Ambulance","Hearse"],
+  ["Emergency Room","Urgent Care"],
+  ["X-Ray","MRI"],
+  ["Blood Test","Drug Test"],
+  ["Stethoscope","Thermometer"],
+  ["Hospital Gown","Lab Coat"],
+  // ── Clothes and accessories ──
+  ["Fedora","Cowboy Hat"],
+  ["Baseball Cap","Visor"],
+  ["Trucker Hat","Bucket Hat"],
+  ["Cargo Shorts","Capris"],
+  ["Overalls","Jumpsuit"],
+  ["Cardigan","Blazer"],
+  ["Turtleneck","Polo"],
+  ["Flannel","Hawaiian Shirt"],
+  ["Crop Top","Tube Top"],
+  ["Sweatpants","Joggers"],
+  ["Pajama Pants","Yoga Pants"],
+  ["Flip-Flops","Water Shoes"],
+  ["Combat Boots","Cowboy Boots"],
+  ["Tie","Bow Tie"],
+  ["Suspenders","Belt"],
+  ["Choker","Pendant"],
+  ["Hoop Earrings","Studs"],
+  ["Nose Ring","Belly Ring"],
+  ["Tiara","Crown"],
+  ["Wig","Toupee"],
+  ["Press-On Nails","Eyelash Extensions"],
+  ["Wedding Dress","Prom Dress"],
+  ["Halloween Costume","Cosplay"],
+  ["Onesie","Snuggie"],
+  ["Wetsuit","Hazmat Suit"],
+  ["Cape","Poncho"],
+  ["Kilt","Sarong"],
+  ["Kimono","Sari"],
+  // ── Beauty and hair ──
+  ["Foundation","Concealer"],
+  ["Blush","Bronzer"],
+  ["Eyeliner","Eyeshadow"],
+  ["Perfume","Cologne"],
+  ["Hair Gel","Hairspray"],
+  ["Curling Iron","Flat Iron"],
+  ["Perm","Highlights"],
+  ["Mohawk","Mullet"],
+  ["Ponytail","Bun"],
+  ["Braids","Dreadlocks"],
+  ["Afro","Pompadour"],
+  ["Beard","Mustache"],
+  ["Sideburns","Goatee"],
+  // ── Gestures, noises and moods ──
+  ["High Five","Fist Bump"],
+  ["Slap","Punch"],
+  ["Thumbs Up","Peace Sign"],
+  // ── Annoying little disasters ──
+  ["Stubbed Toe","Paper Cut"],
+  ["Mosquito Bite","Bee Sting"],
+  ["Wedgie","Wardrobe Malfunction"],
+  ["Spilled Coffee","Flat Tire"],
+  ["Lost Keys","Dead Phone"],
+  ["Traffic Jam","Long Line"],
+  ["Red Light","Stop Sign"],
+  ["Fender Bender","Hit and Run"],
+  ["Jaywalking","Littering"],
+  ["Pickpocket","Shoplifter"],
+  ["Burglar","Mugger"],
+  ["Prank Call","Spam Call"],
+  // ── Gross and weird stuff ──
+  ["Boogers","Earwax"],
+  ["Toenail","Fingernail"],
+  ["Dust Bunny","Tumbleweed"],
+  ["Chewing Gum","Breath Mint"],
+  ["Barcode","QR Code"],
+  ["Zip Code","Area Code"],
+  ["Blog","Vlog"],
+  ["Snowball Fight","Water Balloon Fight"],
+  ["Pillow Fight","Food Fight"],
+  ["Tug of War","Arm Wrestling"],
+  ["Rock Paper Scissors","Coin Flip"],
+  ["Staring Contest","Thumb War"],
+  ["Snow Angel","Snowman"],
+  ["Sandcastle","Mud Pie"],
+  // ── Fantasy and magic ──
+  ["Pot of Gold","Treasure Chest"],
+  ["Leprechaun","Genie"],
+  ["Magic Wand","Broomstick"],
+  ["Time Machine","Teleporter"],
+  ["Invisibility Cloak","X-Ray Vision"],
+  ["Cheat Code","Easter Egg"],
+  ["Zeus","Poseidon"],
+  ["Hercules","Achilles"],
+  ["Medusa","Minotaur"],
+  ["Mermaid","Centaur"],
+  ["Troll","Ogre"],
+  ["Excalibur","Lightsaber"],
+  ["Hogwarts","Narnia"],
+  // ── Words and language ──
+  ["Morse Code","Sign Language"],
+  ["Braille","Hieroglyphics"],
+  ["Haiku","Limerick"],
+  ["Cursive","Calligraphy"],
+  // ── Space and science ──
+  ["Mars","Venus"],
+  ["Saturn","Jupiter"],
+  ["Comet","Meteor"],
+  ["Black Hole","Wormhole"],
+  ["Galaxy","Constellation"],
+  ["Satellite","Space Station"],
+  ["NASA","SpaceX"],
+  ["Rocket","Spaceship"],
+  ["UFO","Crop Circle"],
+  ["Microscope","Magnifying Glass"],
+  ["DNA","Fingerprint"],
+  ["Dinosaur","Mammoth"],
+  ["T. rex","Velociraptor"],
+  ["Pilgrim","Pioneer"],
+  // ── Pop culture of the 2020s ──
+  ["Squid Game","Money Heist"],
+  ["Tiger King","Making a Murderer"],
+  ["Sourdough","Banana Bread"],
+  ["Face Mask","Hand Sanitizer"],
+  ["Fidget Spinner","Pop It"],
+  ["Slime","Squishmallow"],
+  ["Peloton","SoulCycle"],
+  ["Oat Milk","Soy Milk"],
+  ["Avocado Toast","Smoothie Bowl"],
+  ["Keto","Paleo"],
+  ["Vegan","Vegetarian"],
+  ["Gluten-Free","Dairy-Free"],
+  ["Protein Bar","Energy Drink"],
+  ["Meal Prep","Meal Kit"],
+  ["Charcuterie Board","Cheese Plate"],
+  ["Sushi Roll","Poke Bowl"],
+  ["Acai Bowl","Parfait"],
+  // ── World food ──
+  ["Pho","Dim Sum"],
+  ["Kimchi","Sauerkraut"],
+  ["Curry","Tikka Masala"],
+  ["Naan","Pita"],
+  ["Tamale","Empanada"],
+  ["Bratwurst","Kielbasa"],
+  ["Pierogi","Gnocchi"],
+  ["Poutine","Loaded Nachos"],
+  ["Burrito Bowl","Taco Salad"],
+  ["Gumbo","Jambalaya"],
+  // ── Sauces and flavors ──
+  ["Maple Syrup","Honey"],
+  ["Hot Sauce","BBQ Sauce"],
+  ["Thousand Island","Italian Dressing"],
+  ["Sriracha","Tabasco"],
+  ["Soy Sauce","Fish Sauce"],
+  ["Wasabi","Horseradish"],
+  ["Butter","Margarine"],
+  ["Cinnamon","Nutmeg"],
+  ["Garlic","Onion"],
+  ["Basil","Cilantro"],
+  ["Pickle","Olive"],
+  ["Jalapeño","Habanero"],
+  ["Cheddar","Mozzarella"],
+  ["Brie","Gouda"],
+  ["Parmesan","Feta"],
+  ["Mayo","Tartar Sauce"],
+  ["Gravy","Cranberry Sauce"],
+  ["Stuffing","Mashed Potatoes"],
+  // ── More adult fun, concrete things ──
+  ["Fishnets","Knee-High Socks"],
+  ["Six Pack","Beer Gut"],
+  ["Abs","Biceps"],
+  ["Hookah","Cigar"],
+  ["Lighter","Matches"],
+  ["Dispensary","Liquor Store"],
+  ["Truth Serum","Lie Detector"],
+  ["Peeping Tom","Stalker"],
+  ["Jail Cell","Interrogation Room"],
+  ["Bail","Probation"],
+  ["Getaway Car","Safe House"],
+  ["Alibi","Witness"],
+  // ── Famous duos and sidekicks ──
+  ["Cinderella","Snow White"],
+  ["Ariel","Belle"],
+  ["Garfield","Snoopy"],
+  ["Gordon Ramsay","Guy Fieri"],
+  ["Martha Stewart","Rachael Ray"],
+  ["Eeyore","Tigger"],
+  ["Black Widow","Black Panther"],
+  ["Ant-Man","Aquaman"],
+  ["Flash","Green Lantern"],
+  // ── Teams and rivalries ──
+  ["Steelers","Patriots"],
+  ["Packers","Bears"],
+  ["Dodgers","Cubs"],
+  ["Warriors","Bulls"],
+  ["Duke","Kentucky"],
+  ["Alabama","Ohio State"],
+  ["Michigan","Notre Dame"],
+  ["Real Madrid","Barcelona"],
+  ["Manchester United","Liverpool"],
+  // ── More brand rivals ──
+  ["Colgate","Crest"],
+  ["Dove","Irish Spring"],
+  ["Tide","Gain"],
+  ["Clorox","Lysol"],
+  ["Pampers","Huggies"],
+  ["Dasani","Aquafina"],
+  ["Gillette","Schick"],
+  ["Old Spice","Axe"],
+  ["Secret","Degree"],
+  ["ChapStick","Carmex"],
+  ["Kodak","Polaroid"],
+  ["Nokia","Motorola"],
+  ["Sony","Nintendo"],
+  ["Samsung","LG"],
+  ["Intel","AMD"],
+  // ── Online life ──
+  ["Story","Reel"],
+  // ── Nights and activities ──
+  ["Pool Party","Foam Party"],
+  ["Yacht","Speedboat"],
+  ["Jet Ski","Pontoon Boat"],
+  ["Private Jet","Limousine"],
+  ["Hot Dog Eating Contest","Pie Eating Contest"],
+  ["Stand-Up","Improv"],
+  ["Drag Show","Cabaret"],
+  ["Paint and Sip","Cooking Class"],
+  ["Axe Throwing","Mini Golf"],
+  ["Go-Karts","Bumper Cars"],
+  ["Laser Tag","Paintball"],
+  ["Bowling Night","Karaoke Night"],
+  ["Lake House","Beach House"],
+  ["Costume Party","Masquerade Ball"],
+];
+
+const PLAYER_NAMES = ['Dane','Luke','Jamie','Chloe','Brooke','Maddie','Sarah','Gabe'];
+const PLAYER_NAMES_BY_N = {
+  3: ['Dane','Luke','Jamie'],
+  4: ['Dane','Luke','Jamie','Chloe'],
+  5: ['Dane','Luke','Chloe','Brooke','Maddie'],
+  6: ['Dane','Luke','Chloe','Brooke','Maddie','Jamie'],
+  7: ['Dane','Luke','Chloe','Brooke','Maddie','Jamie','Sarah'],
+};
+function getNames(n){ return PLAYER_NAMES_BY_N[n] || PLAYER_NAMES.slice(0,n); }
+
+const NAMES_POOL = ['Dane','Chloe','Luke','Brooke','Maddie','Jamie','Sarah','Adam','Brody','Chris','Dylan','Drew'];
+
+// ── AI Word Generation ──────────────────────────────────────────────────────
+
+
+
+
+
+
+const MISSIONS = [
+  'Blend In','Deep Cover','Double Agent','The Mole','Undercover',
+  'Secret Keeper','Identity Crisis','Poker Face','Word Play','Mind Games',
+  'Stay Cool','Don\'t Slip','The Long Con','Trust No One','Smooth Talker',
+];
+
+const ROUND_ROLES = {
+  3:{G:2,C:1,S:0}, 4:{G:3,C:1,S:0}, 5:{G:4,C:1,S:0}, 6:{G:4,C:2,S:0}, 7:{G:5,C:2,S:0},
+};
+
+// ── State ────────────────────────────────────────────────────────────────────
+let G = { nPlayers:null, mission:null, pairs:null, roles:null };
+let viewed = new Set(); // tracks which player indices have seen their card
+
+// ── Utils ────────────────────────────────────────────────────────────────────
+function shuffle(a){ const b=[...a]; for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]} return b; }
+
+function assignRoles(n){
+  // Each round the confused players are picked at random with no memory of earlier rounds,
+  // so nobody can work out their role from what happened before. Only loose safety limits
+  // apply: nobody is confused very few or very many times, nobody is confused 4+ rounds in
+  // a row, and the same two players are never confused together more than 3 times.
+  const C = ROUND_ROLES[n].C;
+  const exp = C * 20 / n;
+  const lo = Math.max(1, Math.floor(exp) - 3), hi = Math.ceil(exp) + 3;
+  for(let attempt = 0; attempt < 20000; attempt++){
+    const roles = [], tot = Array(n).fill(0), run = Array(n).fill(0), pair = {};
+    let ok = true;
+    for(let r = 0; r < 20 && ok; r++){
+      const chosen = shuffle([...Array(n).keys()]).slice(0, C);
+      const row = Array(n).fill('G');
+      for(let p = 0; p < n; p++){
+        if(chosen.includes(p)){ row[p] = 'C'; tot[p]++; run[p]++; if(run[p] > 3) ok = false; }
+        else run[p] = 0;
+      }
+      if(C > 1){
+        const k = chosen.slice().sort(function(a,b){ return a - b; }).join('-');
+        pair[k] = (pair[k] || 0) + 1;
+        if(pair[k] > 3) ok = false;
+      }
+      roles.push(row);
+    }
+    if(ok && tot.every(function(t){ return t >= lo && t <= hi; })) return roles;
+  }
+  // Last resort (should never be reached): plain random rounds with exactly C confused each.
+  const fallback = [];
+  for(let r = 0; r < 20; r++){
+    const row = Array(n).fill('G');
+    shuffle([...Array(n).keys()]).slice(0, C).forEach(function(p){ row[p] = 'C'; });
+    fallback.push(row);
+  }
+  return fallback;
+}
+
+
+
+function assignRolesFallback(n, spyTotal, confTotal){
+  const rc = ROUND_ROLES[n];
+  for(let t=0;t<100000;t++){
+    const roles=[],sc=new Array(n).fill(0),cc=new Array(n).fill(0);
+    const last = new Array(n).fill('G'); // last role per player
+    const streak = new Array(n).fill(0);
+    let ok = true;
+    for(let r=0;r<20;r++){
+      const pool=shuffle([...Array(rc.G).fill('G'),...Array(rc.C).fill('C'),...Array(rc.S).fill('S')]);
+      // Check streak constraint
+      for(let p=0;p<n;p++){
+        if(pool[p]!=='G' && pool[p]===last[p]){
+          if(streak[p]+1 > 2){ ok=false; break; }
+        }
+      }
+      if(!ok){ ok=true; r--; continue; } // retry this round (with iteration limit)
+      roles.push(pool);
+      pool.forEach((role,p)=>{
+        if(role==='S')sc[p]++;
+        if(role==='C')cc[p]++;
+        if(role!=='G'&&role===last[p]) streak[p]++;
+        else if(role==='G') streak[p]=0;
+        else { streak[p]=1; }
+        last[p]=role;
+      });
+    }
+    const lo_s=Math.floor(spyTotal/n)-1, lo_c=Math.floor(confTotal/n)-1;
+    const hi_s=Math.ceil(spyTotal/n)+1,  hi_c=Math.ceil(confTotal/n)+1;
+    if(sc.every(c=>c>=lo_s&&c<=hi_s)&&cc.every(c=>c>=lo_c&&c<=hi_c)) return roles;
+  }
+}
+
+// ── Encode / Decode game into URL ────────────────────────────────────────────
+// Format: ?g=<nPlayers>.<missionIdx>.<pair0idx><pair1idx>...<pair19idx>.<rolesBase64>
+// Roles: each round is a string of n chars (G/C/S), 20 rounds, base64'd
+
+function encodeGame(){
+  try {
+    const mIdx = MISSIONS.indexOf(G.mission);
+    const pairsStr = btoa(unescape(encodeURIComponent(JSON.stringify(G.pairs))));
+    const rolesStr = G.roles.map(round => round.join('')).join('');
+    const rolesB64 = btoa(rolesStr);
+    return `${G.nPlayers}.${mIdx >= 0 ? mIdx : 0}.${rolesB64}.${pairsStr}`;
+  } catch(e) {
+    console.error('encodeGame error:', e);
+    return null;
+  }
+}
+
+function decodeGame(code){
+  try {
+    code = String(code).replace(/ /g, '+');
+    const parts = code.split('.');
+    if(parts.length < 4) return null;
+    const nPlayers = parseInt(parts[0]);
+    const mIdx     = parseInt(parts[1]);
+    if(![5,6,7].includes(nPlayers)) return null;
+
+    const rolesB64 = parts[2];
+    const rolesStr = atob(rolesB64);
+    if(rolesStr.length !== nPlayers * 20) return null;
+    const roles = [];
+    for(let r=0;r<20;r++){
+      roles.push(rolesStr.slice(r*nPlayers, r*nPlayers+nPlayers).split(''));
+    }
+
+    // Parts 3+ = pairsB64 and optional usedB64 joined by dots
+    // Find the split: pairsB64 decodes to a JSON array of 20 pairs
+    // Try parts[3] alone first, then with more segments if needed
+    let pairs = null;
+    for(let splitAt = 4; splitAt <= parts.length; splitAt++){
+      try {
+        const pairsB64 = parts.slice(3, splitAt).join('.');
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(pairsB64))));
+        if(Array.isArray(decoded) && decoded.length === 20){ pairs = decoded; break; }
+      } catch(e){}
+    }
+    if(!pairs) return null;
+
+    return { nPlayers, mission: MISSIONS[mIdx] || MISSIONS[0], pairs, roles };
+  } catch(e){ console.error('decodeGame error:', e); return null; }
+}
+
+function makeShareURL(){
+  try {
+    const base = window.location.href.split('?')[0].split('#')[0];
+    const encoded = encodeGame();
+    if(!encoded) return window.location.href;
+    return `${base}?g=${encoded}`;
+  } catch(e) {
+    console.error('makeShareURL error:', e);
+    return window.location.href;
+  }
+}
+
+// ── Generate new game ────────────────────────────────────────────────────────
+function pickFreshPairs(n){
+  // ALL_PAIRS: 1281 hand-curated semantic neighbor pairs.
+  // Picks pairs ensuring:
+  //   (a) NO word appears twice in the same game (no duplicates on a player card)
+  //   (b) NO word that appeared in a previous game appears again until the full word bank cycles
+  // Tracks used pairs AND used words in localStorage so every game feels fresh.
+  const needed = 20;
+
+  function selectNoDupes(pool, usedWords){
+    const shuffled = shuffle([...pool]);
+    const chosen = [], wordsThisGame = new Set();
+    for(const pair of shuffled){
+      if(chosen.length >= needed) break;
+      // Skip if either word was used in a PREVIOUS game or already in THIS game
+      if(usedWords.has(pair[0]) || usedWords.has(pair[1])) continue;
+      if(wordsThisGame.has(pair[0]) || wordsThisGame.has(pair[1])) continue;
+      chosen.push(pair);
+      wordsThisGame.add(pair[0]);
+      wordsThisGame.add(pair[1]);
+    }
+    return { chosen, wordsThisGame };
+  }
+
+  let usedPairs = loadUsedKeys(LS_PAIRS);
+  let usedWords = loadUsedKeys(LS_WORDS);
+  let avail = ALL_PAIRS.filter(p => !usedPairs.has(pairKey(p)));
+  let { chosen, wordsThisGame } = selectNoDupes(avail, usedWords);
+
+  if(chosen.length < needed){
+    // Not enough fresh pairs with fresh words — reset both cycles
+    clearUsedKeys(LS_PAIRS);
+    clearUsedKeys(LS_WORDS);
+    usedPairs = new Set();
+    usedWords = new Set();
+    ({ chosen, wordsThisGame } = selectNoDupes(ALL_PAIRS, usedWords));
+  }
+
+  chosen.forEach(p => usedPairs.add(pairKey(p)));
+  wordsThisGame.forEach(w => usedWords.add(w));
+  saveUsedKeys(LS_PAIRS, usedPairs);
+  saveUsedKeys(LS_WORDS, usedWords);
+  return chosen;
+}
+
+function generateGame(n){
+  G.nPlayers = n;
+  G.mission  = MISSIONS[Math.floor(Math.random()*MISSIONS.length)];
+  const rawPairs = pickFreshPairs(n);
+  G.roles    = assignRoles(n);
+  viewed     = new Set();
+
+  // All 20 rounds use word pairs.
+  // Randomly flip each pair so the confused word isn't always the "second" word —
+  // players can't self-identify as the imposter just from seeing an unusual word.
+  G.pairs = rawPairs.slice(0, 20).map(function(p){
+    return Math.random() < 0.5 ? p : [p[1], p[0]];
+  });
+  G.namesRounds = [];
+  G.namesPairs  = [];
+
+
+
+}
+
+// ── Screen routing ───────────────────────────────────────────────────────────
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+
+// ── On load: check for ?g= param ────────────────────────────────────────────
+
+
+
+// ── Pair history: never repeat a pair across game nights ──────────────────────
+function getUsedPairs(){
+  try{ return JSON.parse(localStorage.getItem('lsPlayedPairs')||'[]'); }catch(e){ return []; }
+}
+function addUsedPairs(newPairs){
+  try{
+    const all = [...getUsedPairs(), ...newPairs];
+    // Keep up to 2000 pairs — more than enough history, stays fast
+    localStorage.setItem('lsPlayedPairs', JSON.stringify(all.slice(-2000)));
+  }catch(e){}
+}
+function clearPairHistory(){
+  if(confirm('Clear all pair history? You may start seeing repeats from earlier game nights.')){
+    localStorage.removeItem('lsPlayedPairs'); alert('History cleared.');
+  }
+}
+
+// ── Core: call Claude API for 20 fresh pairs, never repeating history ─────────
+async function generateFreshPairs(n, statusEl){
+  const needed = 20;
+  const minPairs = n >= 5 ? 13 : 15;
+  const played = getUsedPairs();
+  const neverList = played.length
+    ? '\n\nDo NOT reuse any of these already-played pairs: '
+      + played.slice(-300).map(function(p){ return p[0]+'/'+p[1]; }).join(', ')
+    : '';
+
+  const prompt =
+    'Generate exactly ' + needed + ' word pairs for an imposter party game. '
+    + '\n\nGAME: Most players get Word A, 1-2 get Word B. Players give ONE-word clues. Word B players try to blend in. Others try to catch them. '
+    + '\n\n--- WORD LENGTH RULE ---'
+    + '\nEvery word/phrase must be SHORT: 1-2 words MAX. Think punchy nouns and names. '
+    + 'GOOD: Pizza, Beyonce, Netflix, Sunburn, LeBron, Jenga, Botox, Whiskey. '
+    + 'BAD: Netflix Party, Morning Routine, Road Trip Snacks, Streaming Service. '
+    + '\n\n--- UNIVERSALITY TEST (THE MOST IMPORTANT RULE) ---'
+    + '\nBefore using any word: is it known by literally every American adult aged 16-75? When in doubt, leave it out. '
+    + '\nNO sub-brands, varieties, or spin-offs of bigger things. Corona=YES. Coronita=NO. Oreos=YES. Golden Oreos=NO. '
+    + '\nBAD (too niche): Coronita, Nair, Nioxin, SoulCycle, Glossier, Discord, Twitch, Peacock, McRib, Aperol, Modelo, Casamigos, White Claw, Poppi, Frappuccino. '
+    + '\nGOOD (Super Bowl ad level): McDonald\u0027s, Nike, Beyonce, Netflix, iPhone, Doritos, LeBron, Starbucks, Walmart, Coke, Pepsi, Adidas, Google, Target. '
+    + '\n\n--- EQUAL FAMILIARITY RULE ---'
+    + '\nBoth words must be equally huge. If one is even slightly more obscure, the imposter is spotted from the word alone before any clues. '
+    + '\nBAD: Big Mac / Croissan\u0027wich. GOOD: Big Mac / Whopper. '
+    + + '\n\n--- PAIR QUALITY RULES ---'
+    + '\nSame tight category (both fast food burgers, both NBA legends, both rom-coms, etc.). '
+    + 'NOT obvious opposites. NOT near-synonyms. '
+    + 'One-word clues for Word B should sound plausible for Word A, but specific details reveal the difference. '
+    + '\n\nVary categories across all ' + needed + ' pairs. Draw from: food, candy, drinks, brands, apps, music artists, athletes, TV shows, movies, activities, life experiences. '
+    + neverList
+    + '\n\nOutput ONLY a valid JSON array with exactly ' + needed + ' pairs: [["Word A","Word B"],...]';
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1500,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+
+  const data = await resp.json();
+  const fullText = (data.content && data.content[0] ? data.content[0].text : '').trim();
+  const arrStart = fullText.indexOf('[');
+  const arrEnd = fullText.lastIndexOf(']') + 1;
+  const raw = arrStart >= 0 ? fullText.slice(arrStart, arrEnd) : fullText;
+  const pairs = JSON.parse(raw);
+  if (!Array.isArray(pairs) || pairs.length < minPairs) throw new Error('Too few pairs');
+  addUsedPairs(pairs);
+  return pairs;
+}
+
+// ── Shared launcher used by both start and new-game buttons ───────────────────
+function launchWithFreshPairs(btn, afterFn){
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⚡ Shuffling pairs...';
+  // Brief visual feedback before launching (pickFreshPairs picks from the 1281-pair bank)
+  setTimeout(()=>{
+    btn.textContent = orig;
+    btn.disabled = false;
+    try {
+      afterFn();
+    } catch(e) {
+      console.error('Game launch error:', e);
+      alert('Something went wrong starting the game. Please try again.\n\n' + e.message);
+    }
+  }, 300);
+}
+
+
+window.addEventListener('load', ()=>{
+  const gm = /[?&]g=([^&#]*)/.exec(window.location.search);
+  let code = gm ? gm[1] : null;
+  if(code){ try { code = decodeURIComponent(code); } catch(e){} }
+  if(code){
+    const game = decodeGame(code);
+    if(game){
+      G = game;
+      buildJoinScreen();
+      show('s-join');
+      return;
+    }
+  }
+  show('s-home');
+});
+
+// ── HOME ─────────────────────────────────────────────────────────────────────
+let selN = null;
+document.querySelectorAll('.pbtn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('sel'));
+    btn.classList.add('sel');
+    selN = parseInt(btn.dataset.n);
+    document.getElementById('btn-deal').disabled = false;
+    // Show role breakdown
+    const rc = ROUND_ROLES[selN];
+    document.getElementById('rb-good').textContent = rc.G;
+    document.getElementById('rb-conf').textContent = rc.C;
+    document.getElementById('rb-spy').textContent  = rc.S;
+    document.getElementById('role-breakdown').classList.remove('hidden');
+  });
+});
+
+document.getElementById('btn-deal').addEventListener('click', function(){
+  launchWithFreshPairs(this, ()=>{ generateGame(selN); buildLobbyScreen(); show('s-lobby'); });
+});
+
+// ── LOBBY ────────────────────────────────────────────────────────────────────
+function buildLobbyScreen(){
+  const url = makeShareURL();
+  document.getElementById('link-display').textContent = url;
+  // Inside Claude nobody else can open that link, so show the pass-the-phone version instead
+  if(window.self !== window.top){
+    const lobby = document.getElementById('s-lobby');
+    lobby.querySelector('.stitle').textContent = 'Pass the Phone';
+    lobby.querySelector('.ssub').textContent = 'Tap your name, read your card, then hit Back and hand the phone to the next player.';
+    ['.link-box','.copy-row','#copy-confirm','.divider','.lobby-or-note'].forEach(q=>{ lobby.querySelector(q).style.display = 'none'; });
+  }
+
+  const list = document.getElementById('lobby-player-list');
+  list.innerHTML = '';
+  for(let p=0;p<G.nPlayers;p++){
+    const row = makePlayerRow(p, ()=>openCard(p,'s-lobby'));
+    list.appendChild(row);
+  }
+}
+
+document.getElementById('btn-copy').addEventListener('click',()=>{
+  const url = makeShareURL();
+  navigator.clipboard.writeText(url).catch(()=>{
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = url; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta);
+  });
+  const conf = document.getElementById('copy-confirm');
+  conf.classList.add('show');
+  setTimeout(()=>conf.classList.remove('show'), 2500);
+});
+
+document.getElementById('btn-new-same').addEventListener('click', function(){
+  launchWithFreshPairs(this, ()=>{
+    generateGame(G.nPlayers);
+    buildLobbyScreen();
+    document.getElementById('copy-confirm').classList.remove('show');
+  });
+});
+
+document.getElementById('btn-back-home').addEventListener('click',()=>{
+  
+  show('s-home');
+});
+
+document.getElementById('lobby-btn-master').addEventListener('click',()=>{ masterReturnScreen='s-lobby'; renderMaster(); show('s-master'); });
+
+// ── JOIN ─────────────────────────────────────────────────────────────────────
+function buildJoinScreen(){
+  document.getElementById('join-mission-badge').textContent = G.mission;
+  const list = document.getElementById('join-player-list');
+  list.innerHTML = '';
+  for(let p=0;p<G.nPlayers;p++){
+    const row = makePlayerRow(p, ()=>openCard(p,'s-join'));
+    list.appendChild(row);
+  }
+}
+
+document.getElementById('join-btn-master').addEventListener('click',()=>{ masterReturnScreen='s-join'; renderMaster(); show('s-master'); });
+
+function makePlayerRow(p, onClick){
+  const row = document.createElement('div');
+  const done = viewed.has(p);
+  row.className = 'prow' + (done ? ' prow-done' : '');
+  row.dataset.player = p;
+  const name = getNames(G.nPlayers)[p] || `Player ${p+1}`;
+  row.innerHTML = `
+    <div class="pnum${done ? ' pnum-done' : ''}">${done ? '✓' : p+1}</div>
+    <div style="flex:1">
+      <div class="prow-label">${name}</div>
+      <div class="prow-hint${done ? ' prow-hint-done' : ''}">${done ? 'Viewed — tap to see again' : 'Tap to view your card in private'}</div>
+    </div>
+    <div class="parrow">${done ? '<span style="color:var(--gpill);font-size:.85rem">✓ viewed</span>' : '›'}</div>`;
+  row.addEventListener('click', onClick);
+  return row;
+}
+
+// ── CARD ─────────────────────────────────────────────────────────────────────
+let cardReturnScreen = 's-join';
+let currentPlayer = 0;
+let masterReturnScreen = 's-join';
+
+function refreshPlayerLists(){
+  // Rebuild both lobby and join player lists in place
+  ['lobby-player-list','join-player-list'].forEach(id => {
+    const list = document.getElementById(id);
+    if(!list) return;
+    const returnTo = id === 'lobby-player-list' ? 's-lobby' : 's-join';
+    list.innerHTML = '';
+    for(let p=0;p<G.nPlayers;p++){
+      list.appendChild(makePlayerRow(p, ()=>openCard(p, returnTo)));
+    }
+  });
+}
+
+function openCard(playerIdx, returnTo){
+  cardReturnScreen = returnTo;
+  currentPlayer = playerIdx;
+  const pname = getNames(G.nPlayers)[playerIdx] || `Player ${playerIdx+1}`;
+  document.getElementById('card-topbar-title').textContent = pname;
+  document.getElementById('reveal-name').textContent       = pname;
+  renderCard(playerIdx);
+  document.getElementById('reveal-overlay').classList.remove('hidden');
+  show('s-card');
+}
+
+document.getElementById('btn-show-card').addEventListener('click',()=>{
+  document.getElementById('reveal-overlay').classList.add('hidden');
+  // mark this player as having viewed their card
+  viewed.add(currentPlayer);
+  refreshPlayerLists();
+});
+document.getElementById('btn-card-back').addEventListener('click',()=>{ document.getElementById('reveal-overlay').classList.remove('hidden'); show(cardReturnScreen); });
+
+function renderCard(p){
+  const card = document.getElementById('game-card');
+  let left='', right='';
+  for(let r=0;r<20;r++){
+    const role = G.roles[r][p];
+    const [gw,cw] = G.pairs[r];
+    let wordHTML;
+    if(role==='S') wordHTML=`<div class="card-word spy">
+      <svg class="dog-svg" viewBox="0 0 40 36" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="9" cy="11" rx="7" ry="9" fill="#c8860a" transform="rotate(-15 9 11)"/>
+        <ellipse cx="31" cy="11" rx="7" ry="9" fill="#c8860a" transform="rotate(15 31 11)"/>
+        <ellipse cx="9" cy="12" rx="4.5" ry="6" fill="#e8a020" transform="rotate(-15 9 12)"/>
+        <ellipse cx="31" cy="12" rx="4.5" ry="6" fill="#e8a020" transform="rotate(15 31 12)"/>
+        <ellipse cx="20" cy="21" rx="14" ry="13" fill="#e8a020"/>
+        <ellipse cx="20" cy="26" rx="7" ry="5" fill="#d49018"/>
+        <ellipse cx="20" cy="23.5" rx="3.5" ry="2.5" fill="#1a0800"/>
+        <ellipse cx="18.5" cy="24" rx=".8" ry=".6" fill="#3d1a00"/>
+        <ellipse cx="21.5" cy="24" rx=".8" ry=".6" fill="#3d1a00"/>
+        <ellipse cx="14" cy="18" rx="3" ry="3" fill="#1a0800"/>
+        <ellipse cx="26" cy="18" rx="3" ry="3" fill="#1a0800"/>
+        <ellipse cx="15" cy="17" rx="1" ry="1" fill="white"/>
+        <ellipse cx="27" cy="17" rx="1" ry="1" fill="white"/>
+        <ellipse cx="20" cy="29" rx="3" ry="2.5" fill="#ff8080"/>
+        <line x1="20" y1="27" x2="20" y2="31" stroke="#e06060" stroke-width=".8"/>
+      </svg>
+    </div>`;
+    else{
+      const w=role==='G'?gw:cw;
+      const namesIdx = G.namesRounds ? G.namesRounds.indexOf(r) : -1;
+      const isNames = namesIdx >= 0;
+      wordHTML=`<div class="card-word">${esc(w)}</div>`;
+    }
+    const row=`<div class="card-row"><div class="card-num">${r+1}</div>${wordHTML}</div>`;
+    if(r<10) left+=row; else right+=row;
+  }
+  card.innerHTML=`
+    <div class="card-header">
+      <div class="card-mission-label">Mission</div>
+      <div class="card-mission-name">${G.mission}</div>
+    </div>
+    <div class="card-strip">${getNames(G.nPlayers)[p] || 'Player '+(p+1)} &nbsp;|&nbsp; ${G.nPlayers}-Player Game</div>
+    <div class="card-grid">
+      <div class="card-col">${left}</div>
+      <div class="card-col">${right}</div>
+    </div>`;
+}
+
+// ── MASTER ───────────────────────────────────────────────────────────────────
+document.getElementById('btn-master-back').addEventListener('click',()=>show(masterReturnScreen));
+
+function renderMaster(){
+  const t = document.getElementById('master-table');
+  let ph='';
+  for(let p=0;p<G.nPlayers;p++) ph+=`<th>${getNames(G.nPlayers)[p]||'P'+(p+1)}</th>`;
+  let body='<tbody>';
+  for(let r=0;r<20;r++){
+    const [gw,cw]=G.pairs[r];
+    let pcs='';
+    for(let p=0;p<G.nPlayers;p++){
+      const role=G.roles[r][p];
+      const cls={G:'pg',C:'pc',S:'ps'}[role];
+      const lbl={G:'Good',C:'Confused',S:'Spy Pup'}[role];
+      pcs+=`<td><span class="rpill ${cls}">${lbl}</span></td>`;
+    }
+    body+=`<tr><td class="td-rnd">${r+1}</td><td class="td-good">${esc(gw)}</td><td class="td-conf">${esc(cw)}</td>${pcs}</tr>`;
+  }
+  // tally row
+  let tally=`<tr class="tally-row"><td colspan="3" style="text-align:left;padding-left:6px;color:var(--ydim)">Totals</td>`;
+  for(let p=0;p<G.nPlayers;p++){
+    const gk=G.roles.filter(r=>r[p]==='G').length;
+    const ck=G.roles.filter(r=>r[p]==='C').length;
+    const sp=G.roles.filter(r=>r[p]==='S').length;
+    tally+=`<td style="font-size:.58rem;color:var(--b300)">GK:${gk}<br>CK:${ck}<br>SP:${sp}</td>`;
+  }
+  tally+=`</tr>`;
+  body+=tally+'</tbody>';
+  t.innerHTML=`<thead><tr><th>#</th><th>Good Word</th><th>Confused Word</th>${ph}</tr></thead>${body}`;
+}
+// ── HOST TOOLS: swap pairs and custom rounds ─────────────────────────────────
+// These only change G.pairs / G.roles. Player cards are drawn from those, so edited rounds
+// look exactly like any other round and nothing on a card marks them as changed.
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function lc(w){ return String(w).trim().toLowerCase(); }
+function cleanWord(v){ return String(v).replace(/\s+/g,' ').trim().slice(0,30); }
+
+let IN_CLAUDE = true;
+try { IN_CLAUDE = window.self !== window.top; } catch(e){ IN_CLAUDE = true; }
+let editSel = new Set();
+let edit = null;
+let editReturn = 's-master';
+
+function wordsOutside(skip){
+  const s = new Set();
+  G.pairs.forEach(function(p, i){ if(!skip.has(i)){ s.add(lc(p[0])); s.add(lc(p[1])); } });
+  return s;
+}
+
+function drawFreshPairs(count, blocked){
+  function pick(pool){
+    const out = [], seen = new Set(blocked);
+    for(const p of shuffle(pool)){
+      if(out.length >= count) break;
+      if(seen.has(lc(p[0])) || seen.has(lc(p[1]))) continue;
+      out.push(p); seen.add(lc(p[0])); seen.add(lc(p[1]));
+    }
+    return out;
+  }
+  const usedPairs = loadUsedKeys(LS_PAIRS), usedWords = loadUsedKeys(LS_WORDS);
+  let out = pick(ALL_PAIRS.filter(function(p){ return !usedPairs.has(pairKey(p)) && !usedWords.has(p[0]) && !usedWords.has(p[1]); }));
+  if(out.length < count) out = pick(ALL_PAIRS);
+  return out.map(function(p){ return Math.random() < 0.5 ? p : [p[1], p[0]]; });
+}
+
+function markUsed(a, b){
+  const usedPairs = loadUsedKeys(LS_PAIRS), usedWords = loadUsedKeys(LS_WORDS);
+  const hit = ALL_PAIRS.find(function(p){ return (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a); });
+  if(hit) usedPairs.add(pairKey(hit));
+  usedWords.add(a); usedWords.add(b);
+  saveUsedKeys(LS_PAIRS, usedPairs);
+  saveUsedKeys(LS_WORDS, usedWords);
+}
+
+function openEditor(r){
+  const pr = G.pairs[r];
+  edit = {
+    r: r,
+    words: [pr[0], pr[1]],
+    order: [0, 1].sort(function(a, b){ return pr[a].localeCompare(pr[b]); }),
+    roles: G.roles[r].map(function(x){ return x === 'C' ? 'C' : 'G'; }),
+    count: 'keep',
+    reveal: false
+  };
+}
+
+function boxValue(id){ const el = document.getElementById(id); return el ? el.value : null; }
+
+function captureEditWords(){
+  if(!edit) return;
+  if(edit.reveal){
+    const a = boxValue('ed-good'), b = boxValue('ed-conf');
+    if(a !== null) edit.words[0] = a;
+    if(b !== null) edit.words[1] = b;
+  } else {
+    const a = boxValue('ed-w1'), b = boxValue('ed-w2');
+    if(a !== null) edit.words[edit.order[0]] = a;
+    if(b !== null) edit.words[edit.order[1]] = b;
+  }
+}
+
+function chipsHTML(){
+  const names = getNames(G.nPlayers);
+  return edit.roles.map(function(role, p){
+    return '<button type="button" class="echip ' + (role === 'C' ? 'c' : 'g') + '" data-act="role" data-p="' + p + '">'
+      + esc(names[p] || ('Player ' + (p + 1))) + ' · ' + (role === 'C' ? 'Confused' : 'Normal') + '</button>';
+  }).join('');
+}
+
+function wordBox(id, label, value){
+  return '<label class="efield"><span>' + label + '</span><input class="einput" id="' + id + '" type="text" maxlength="30" autocomplete="off" spellcheck="false" value="' + esc(value) + '"></label>';
+}
+
+function editorHTML(){
+  let h = '<div class="eeditor">';
+  if(edit.reveal){
+    h += wordBox('ed-good', 'Normal word', edit.words[0]) + wordBox('ed-conf', 'Confused word', edit.words[1]);
+    h += '<div class="eactions"><button type="button" class="btn-secondary btn-small" data-act="rand">New random pair</button></div>';
+    h += '<div class="efield"><span>Who gets which word? Tap a name to switch.</span></div>';
+    h += '<div class="echips" id="ed-chips">' + chipsHTML() + '</div>';
+    h += '<div class="eactions"><button type="button" class="btn-secondary btn-small" data-act="only1">Only 1 normal</button>'
+      + '<button type="button" class="btn-secondary btn-small" data-act="flip">Flip everyone</button>'
+      + '<button type="button" class="btn-secondary btn-small" data-act="hide">Hide roles again</button></div>';
+  } else {
+    h += wordBox('ed-w1', 'Word 1', edit.words[edit.order[0]]) + wordBox('ed-w2', 'Word 2', edit.words[edit.order[1]]);
+    h += '<div class="eactions"><button type="button" class="btn-secondary btn-small" data-act="rand">New random pair</button></div>';
+    h += '<div class="efield"><span>How many confused players this round?</span></div><div class="echips">';
+    h += '<button type="button" class="echip n' + (edit.count === 'keep' ? ' on' : '') + '" data-act="count" data-k="keep">As dealt</button>';
+    for(let k = 1; k <= G.nPlayers - 1; k++){
+      h += '<button type="button" class="echip n' + (edit.count === k ? ' on' : '') + '" data-act="count" data-k="' + k + '">' + k + '</button>';
+    }
+    h += '</div><div class="enote">Roles stay hidden. Pick a number and the app chooses who at random, so you still won\'t know.</div>';
+    h += '<div class="eactions"><button type="button" class="btn-secondary btn-small" data-act="reveal">Show who gets which word</button></div>';
+  }
+  h += '<div class="emsg" id="ed-msg"></div>'
+    + '<div class="eactions"><button type="button" class="btn-primary" data-act="save">Save round</button>'
+    + '<button type="button" class="btn-secondary" data-act="cancel">Cancel</button></div>'
+    + '</div>';
+  return h;
+}
+
+function repaintEditor(){
+  const el = document.querySelector('.erow[data-r="' + edit.r + '"] .eeditor');
+  if(el) el.outerHTML = editorHTML();
+}
+
+function updateSwapBar(){
+  const b = document.getElementById('btn-swap-selected');
+  const n = editSel.size;
+  b.disabled = n === 0;
+  b.textContent = n === 0 ? 'Swap selected rounds' : 'Swap ' + n + (n === 1 ? ' round' : ' rounds') + ' for new pairs';
+}
+
+function renderEditScreen(){
+  let html = '';
+  for(let r = 0; r < 20; r++){
+    const pr = G.pairs[r];
+    const shown = [pr[0], pr[1]].sort(function(a, b){ return a.localeCompare(b); });
+    const open = edit && edit.r === r;
+    html += '<div class="erow' + (editSel.has(r) ? ' picked' : '') + '" data-r="' + r + '">'
+      + '<div class="erow-top">'
+      + '<button type="button" class="echk" data-act="sel" aria-label="Select round ' + (r + 1) + '"></button>'
+      + '<div class="erow-num">' + (r + 1) + '</div>'
+      + '<div class="ewords">' + esc(shown[0]) + '<span class="esep">/</span>' + esc(shown[1]) + '</div>'
+      + '<button type="button" class="btn-secondary btn-small" data-act="edit">' + (open ? 'Close' : 'Edit') + '</button>'
+      + '</div>'
+      + (open ? editorHTML() : '')
+      + '</div>';
+  }
+  document.getElementById('edit-list').innerHTML = html;
+  updateSwapBar();
+}
+
+function afterEdit(note){
+  try { document.getElementById('link-display').textContent = makeShareURL(); } catch(e){}
+  renderMaster();
+  renderEditScreen();
+  document.getElementById('edit-note').textContent = note + (IN_CLAUDE
+    ? ' Every card now shows the new words.'
+    : ' The link is updated. Anyone who already opened the old link needs the new one.');
+}
+
+function saveEditedRound(){
+  const r = edit.r;
+  captureEditWords();
+  const msg = function(t){ document.getElementById('ed-msg').textContent = t; };
+  const good = cleanWord(edit.words[0]);
+  const conf = cleanWord(edit.words[1]);
+  if(!good || !conf){ msg('Type a word in both boxes.'); return; }
+  if(lc(good) === lc(conf)){ msg('The two words need to be different.'); return; }
+  let newRoles = null;
+  if(edit.reveal){
+    const nConf = edit.roles.filter(function(x){ return x === 'C'; }).length;
+    if(nConf < 1 || nConf > edit.roles.length - 1){ msg('You need at least one normal player and one confused player.'); return; }
+    newRoles = edit.roles.slice();
+  } else if(edit.count !== 'keep'){
+    const row = Array(G.nPlayers).fill('G');
+    shuffle([...Array(G.nPlayers).keys()]).slice(0, edit.count).forEach(function(i){ row[i] = 'C'; });
+    newRoles = row;
+  }
+  for(let i = 0; i < 20; i++){
+    if(i === r) continue;
+    const other = [lc(G.pairs[i][0]), lc(G.pairs[i][1])];
+    if(other.indexOf(lc(good)) >= 0 || other.indexOf(lc(conf)) >= 0){ msg('One of those words is already used in round ' + (i + 1) + '.'); return; }
+  }
+  G.pairs[r] = [good, conf];
+  if(newRoles) G.roles[r] = newRoles;
+  markUsed(good, conf);
+  edit = null;
+  afterEdit('Round ' + (r + 1) + ' saved.');
+}
+
+document.getElementById('edit-list').addEventListener('click', function(e){
+  const btn = e.target.closest('[data-act]');
+  if(!btn) return;
+  const row = btn.closest('.erow');
+  const r = row ? parseInt(row.dataset.r, 10) : -1;
+  const act = btn.dataset.act;
+  if(act === 'sel'){
+    if(editSel.has(r)) editSel.delete(r); else editSel.add(r);
+    row.classList.toggle('picked', editSel.has(r));
+    updateSwapBar();
+  } else if(act === 'edit'){
+    if(edit && edit.r === r){ edit = null; } else { openEditor(r); }
+    renderEditScreen();
+    if(edit && edit.r === r){
+      const el = document.querySelector('.erow[data-r="' + r + '"]');
+      if(el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
+    }
+  } else if(act === 'save'){
+    saveEditedRound();
+  } else if(act === 'cancel'){
+    edit = null;
+    renderEditScreen();
+  } else if(edit){
+    captureEditWords();
+    if(act === 'reveal'){ edit.reveal = true; repaintEditor(); }
+    else if(act === 'hide'){ edit.reveal = false; repaintEditor(); }
+    else if(act === 'count'){ edit.count = btn.dataset.k === 'keep' ? 'keep' : parseInt(btn.dataset.k, 10); repaintEditor(); }
+    else if(act === 'role'){
+      const p = parseInt(btn.dataset.p, 10);
+      edit.roles[p] = edit.roles[p] === 'C' ? 'G' : 'C';
+      repaintEditor();
+    } else if(act === 'only1'){
+      const keep = Math.floor(Math.random() * edit.roles.length);
+      edit.roles = edit.roles.map(function(x, i){ return i === keep ? 'G' : 'C'; });
+      repaintEditor();
+    } else if(act === 'flip'){
+      edit.roles = edit.roles.map(function(x){ return x === 'C' ? 'G' : 'C'; });
+      repaintEditor();
+    } else if(act === 'rand'){
+      const f = drawFreshPairs(1, wordsOutside(new Set([edit.r])));
+      if(f.length){ edit.words = [f[0][0], f[0][1]]; repaintEditor(); }
+    }
+  }
+});
+
+document.getElementById('btn-swap-selected').addEventListener('click', function(){
+  const rounds = Array.from(editSel).sort(function(a, b){ return a - b; });
+  if(!rounds.length) return;
+  const fresh = drawFreshPairs(rounds.length, wordsOutside(new Set(rounds)));
+  if(fresh.length < rounds.length){
+    document.getElementById('edit-note').textContent = 'Could not find enough fresh pairs. Try swapping fewer rounds.';
+    return;
+  }
+  rounds.forEach(function(r, i){ G.pairs[r] = fresh[i]; markUsed(fresh[i][0], fresh[i][1]); });
+  editSel = new Set();
+  edit = null;
+  afterEdit('Swapped ' + (rounds.length === 1 ? 'round ' : 'rounds ') + rounds.map(function(x){ return x + 1; }).join(', ') + '.');
+});
+
+function openEditScreen(from){
+  editReturn = from;
+  editSel = new Set();
+  edit = null;
+  document.getElementById('edit-note').textContent = '';
+  renderEditScreen();
+  show('s-edit');
+}
+document.getElementById('btn-edit-open').addEventListener('click', function(){ openEditScreen('s-master'); });
+document.getElementById('lobby-btn-edit').addEventListener('click', function(){ openEditScreen('s-lobby'); });
+document.getElementById('btn-edit-back').addEventListener('click', function(){
+  if(editReturn === 's-master') renderMaster();
+  show(editReturn);
+});
+
+if(IN_CLAUDE) document.getElementById('btn-edit-copy').style.display = 'none';
+document.getElementById('btn-edit-copy').addEventListener('click', function(){
+  const url = makeShareURL();
+  navigator.clipboard.writeText(url).catch(function(){
+    const ta = document.createElement('textarea');
+    ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta);
+  });
+  document.getElementById('edit-note').textContent = 'Updated link copied. Send it to anyone who needs the new words.';
+});
+</script>
+</body>
+</html>

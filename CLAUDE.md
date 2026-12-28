@@ -1,6 +1,6 @@
 # Scattergories Night: notes for Claude
 
-The owner's standing rule: **every update goes to BOTH versions of the game, so phone play is always current.**
+The owner's standing rule: **every update goes to BOTH versions of the game, so phone play is always current.** The same rule covers Little Secret (see its section at the bottom). Who Knows Who lives in `who-knows-who/`.
 
 1. **Website (this repo)**: `index.html`, served by GitHub Pages at https://danecollins2000.github.io/Scattegories/. Push to `main` and the site updates in a minute or two. Phones join via PeerJS room codes and QR codes, with no accounts.
 2. **Claude artifact**: "Scattergories Night", slug `3c9e528a-79be-4610-a94a-5e98dc6d75d3` (https://claude.ai/artifact/8V9y6jBwpQJRGSsixPNyar). Declares the `room` and `sample` capabilities. Republish it with the artifact tools.
@@ -44,3 +44,15 @@ Make each change in both, test it, then publish both.
 ## Repeats
 - `scat-used-v1` holds prompt history; `scat-pairs-v1` holds every prompt+letter pair played. A prompt never returns with a letter it already had, and old prompts only recycle after the whole deck is used.
 - In the Claude version (and the website with an API key), Claude writes new prompts in the background, 10 at a time with 90 answers each; only ones with 4+ answers on at least 10 friendly letters join the deck (`topUp`, saved in `scat-extra-v1`). The 21+ prompt asks for raunchy categories.
+
+## Little Secret (imposter-style word game)
+The same standing rule: **every update goes to BOTH the website copy and the Claude artifact.**
+1. **Website**: `little-secret/index.html`, served at https://danecollins2000.github.io/Scattegories/little-secret/ (push to `main`). It carries `noindex` because the repo is public and the word bank has some adult-themed pairs.
+2. **Claude artifact**: "Little Secret", slug `0d0d339a-dfeb-4a46-aa48-a409190bfdbf` (https://claude.ai/artifact/2cUdrmW344kbRhG2XAAWrS), private to the owner. Publish with `publish_files` as `index.html`, passing the live version as `base_version`; afterwards `read_file` it and check its sha256 against the local file.
+- `little-secret/index.html` is the source of truth. The artifact is the same page with a one-line platform wrapper in front: run `python3 tools/little-secret/artifact_copy.py /tmp/ls_artifact/index.html` and publish that file. Tests are in `tools/little-secret/test/` (`node test_game.js <html>` engine simulation, `test_edit_ui.js` and `test_plus.js` need jsdom; set `JSDOM_PATH`). Run all three before pushing.
+- The game is one HTML file with no server. 5, 6 or 7 players, 20 rounds. Each round has a word pair; most players get one word and one or two get the other ("confused"). Players give one-word clues, then vote. All state is in `G = {nPlayers, mission, pairs, roles}`. `ALL_PAIRS` in the file is the word bank (about 1,280 pairs); `WORD_BANK_VERSION` is bumped to clear the used-pair history in localStorage (`ls_used_pairs`, `ls_used_words`).
+- Share links: `?g=<n>.<mission>.<rolesB64>.<pairsB64>`. The page must read the `g` parameter from the raw `location.search` (a `+` in base64 turns into a space with `URLSearchParams`). Outside Claude's iframe the lobby shows the link UI; inside it (`IN_CLAUDE`) it is pass-the-phone only, because artifact links only work for the owner.
+- **Word pair rules (owner):** semantic neighbors at the same level (Bed/Couch, Jog/Hike, like the physical game Meow-nt Everest). Both words are things almost everyone has heard of. No famous duos or couples (Romeo/Juliet, Salt/Pepper), no abstract or emotion words (Awkward, FOMO), no opposites, no niche knowledge (Merlot/Chardonnay), no thing + part pairs, no near-synonyms, no stretches. Rivals such as Coke/Pepsi are fine. Solid and fun, not too easy and not too hard. Name-based rounds were removed. Which word is the "good" one is flipped at random per pair, so nobody can tell from their own word that they are confused.
+- **Roles must look random** with no exploitable pattern: `assignRoles` limits streaks (3), pair co-occurrence (3) and per-player confusion totals.
+- **Host edit tools** (Edit Pairs on the lobby, and on the master card): swap rounds for fresh bank pairs, or type your own words. By default the host cannot see who is normal or confused (blind mode); there is an opt-in "Show who gets which word" switch for setting roles by hand, and count chips that re-pick random confused players. Edits only change `G`, so player cards show no sign of editing.
+- The Game night shelf artifact (slug `1b4ca434-ef37-4b30-a7f2-b447dc07a73b`) has a Play on Claude link and a Play on GitHub button for Little Secret. If the Pages address changes, update the shelf too.

@@ -3191,7 +3191,7 @@ const TWISTS = {
   opposite: {name:'Opposite day',  rule:'Your clue has to be the opposite of your word.'},
   speed:    {name:'Speed round',   rule:'Half the time. Voting opens in 30 seconds.'},
   double:   {name:'Double points', rule:'Every point this round counts double.'},
-  chaos:    {name:'Chaos round',   rule:'Hidden, and it happens exactly once per game in a random round. Two players get the real word and everyone else gets a different word each. A vote for any player without the real word counts as right, and there are only as many votes as in a normal round.', hidden:true}
+  chaos:    {name:'Chaos round',   rule:'Hidden, and it happens exactly once per game in a random round. Two players get the real word and everyone else gets a different word each. It has the same number of votes as any round, and it is just for fun: no points count.', hidden:true}
 };
 const POWERUPS = {
   peek: {name:'Peek', blurb:'Tap a player to see their word for the current round.'},
@@ -3340,7 +3340,8 @@ function hostPublic(){
     tw: L.tw, pts: curPts(), pa: L.pa, pool: L.pool, seed: L.seed, sc: L.sc, rp: L.rp, last: L.last, claim: L.claims,
     mult: L.mult, surv: L.surv, started: L.started, test: !!L.tm.on, rv: L.rv, rd: !!L.roundDone,
     chaos: (L.st === 'reveal' || L.st === 'final') && L.chaos,
-    cw: (L.chaos && L.cw && L.st !== 'ready') ? L.cw : null
+    cw: (L.chaos && L.cw && L.st !== 'ready') ? L.cw : null,
+    cx: chaosOn() ? 1 : 0
   };
 }
 function pushHost(){
@@ -3449,9 +3450,8 @@ function pluralityOrTie(force){
   resolveBallot(pickOne(tied), 'random', force);
 }
 // Team bonus: the player voted out was confused, and every normal player still in voted for them.
-function teamWon(roles, rem, votes, target, chaos){
+function teamWon(roles, rem, votes, target){
   const normals = rem.filter(v => roles[v] !== 'C');
-  if(chaos) return normals.length > 0 && normals.every(v => votes[v] !== undefined && roles[votes[v]] === 'C');
   if(roles[target] !== 'C') return false;
   return normals.length > 0 && normals.every(v => votes[v] === target);
 }
@@ -3465,10 +3465,7 @@ function resolveBallot(target, how, forced){
   const rec = {k: LV.b, t: target, how, forced: !!forced, right: target !== null && roles[target] === 'C', votes, tally: weighted(), gain: {}, rv: LV.rv, voters: LV.rem.slice(), chaos: ch};
   if(target !== null){
     if(ch){
-      // Chaos round: every confused player has a different word, so a vote for ANY player without the real word is a hit
-      LV.rem.forEach(v => { if(votes[v] !== undefined && roles[votes[v]] === 'C') rec.gain[v] = (rec.gain[v] || 0) + LV.pts.vote; });
-      rec.team = LV.pts.team > 0 && teamWon(roles, LV.rem, votes, target, true);
-      if(rec.team) LV.rem.filter(v => roles[v] !== 'C').forEach(v => { rec.gain[v] = (rec.gain[v] || 0) + LV.pts.team; });
+      // Chaos round: played for fun, no points are scored
     } else if(rec.right){
       LV.rem.forEach(v => { if(votes[v] === target) rec.gain[v] = (rec.gain[v] || 0) + LV.pts.vote; });
       rec.team = LV.pts.team > 0 && teamWon(roles, LV.rem, votes, target);
@@ -3498,7 +3495,7 @@ function finishRound(){
   const roles = G.roles[LV.r];
   LV.surv = [];
   allP().forEach(p => {
-    if(roles[p] === 'C' && LV.out.indexOf(p) < 0){
+    if(!LV.chaos && roles[p] === 'C' && LV.out.indexOf(p) < 0){
       const pts = LV.pts.surv * LV.mult;
       LV.sc[p] += pts; LV.rp[p] += pts; LV.surv.push(p);
     }
@@ -3735,10 +3732,7 @@ function auditGame(){
       if(right !== b.right) probs.push('Round ' + (h.r + 1) + ' vote ' + (i + 1) + ': right/wrong flag is wrong');
       const gain = zeros();
       if(ch){
-        const hit = v => b.votes[v] !== undefined && roles[b.votes[v]] === 'C';
-        rem.forEach(v => { if(hit(v)) gain[v] += P.vote; });
-        const nrm = rem.filter(v => roles[v] !== 'C');
-        if(P.team > 0 && nrm.length && nrm.every(hit)) nrm.forEach(v => gain[v] += P.team);
+        // chaos round: no points
       } else if(right){
         rem.forEach(v => { if(b.votes[v] === b.t) gain[v] += P.vote; });
         const normals = rem.filter(v => roles[v] !== 'C');
@@ -3752,8 +3746,8 @@ function auditGame(){
       rem = rem.filter(p => p !== b.t);
     });
     const outs = h.ballots.map(b => b.t).filter(t => t !== null);
-    allP().forEach(p => { if(roles[p] === 'C' && outs.indexOf(p) < 0) rp[p] += P.surv * h.mult; });
-    const survWant = allP().filter(p => roles[p] === 'C' && outs.indexOf(p) < 0);
+    if(!ch) allP().forEach(p => { if(roles[p] === 'C' && outs.indexOf(p) < 0) rp[p] += P.surv * h.mult; });
+    const survWant = ch ? [] : allP().filter(p => roles[p] === 'C' && outs.indexOf(p) < 0);
     if(JSON.stringify(survWant) !== JSON.stringify(h.surv)) probs.push('Round ' + (h.r + 1) + ': survivors list is wrong');
     allP().forEach(p => { if(rp[p] !== h.rp[p]) probs.push('Round ' + (h.r + 1) + ': ' + pname(p) + ' has ' + h.rp[p] + ' points this round, expected ' + rp[p]); sc[p] += rp[p]; });
   });
@@ -3794,6 +3788,7 @@ function openNameEdit(pid, host){
   document.getElementById('nm-modal').hidden = false;
   setTimeout(() => { const i = document.getElementById('nm-in'); try { i.focus(); i.select(); } catch(e){} }, 30);
 }
+function chaosListed(){ try { if(LV && LV.set) return chaosOn(); } catch(e){} return !!(HP && HP.cx); }
 function howHtml(){
   const tw = Object.keys(TWISTS).filter(k => !TWISTS[k].hidden).map(k => '<li><b>' + esc(TWISTS[k].name) + '.</b> ' + esc(twRule(k, howPts())) + '</li>').join('');
   const pu = Object.keys(POWERUPS).map(k => '<li><b>' + esc(POWERUPS[k].name) + '.</b> ' + esc(POWERUPS[k].blurb) + '</li>').join('');
@@ -3806,6 +3801,7 @@ function howHtml(){
     '<li><b>Reveal.</b> After the last vote everyone\'s words are shown and the points are added up.</li></ol></div>' +
     '<div class="how-sec"><h4>Scoring</h4>' + legendHtml(howPts()) + '<p>Most points after 20 rounds wins.</p></div>' +
     '<div class="how-sec"><h4>Round twists</h4><p>Some rounds come with a twist. The host can switch any of them off.</p><ul>' + tw + '</ul></div>' +
+    (chaosListed() ? '<div class="how-sec"><h4>The Chaos round</h4><p>Once per game, in a random round, there is a <b>Chaos round</b>. You will not be told when it is happening. <b>Two players get the real word, and every other player gets a different word of their own.</b> Clue and vote like any other round, with the same number of votes. It is just for fun: <b>no points are scored in the Chaos round</b>. At the reveal you will see everyone\'s word.</p></div>' : '') +
     '<div class="how-sec"><h4>Power-ups</h4><p>Everyone gets the same power-ups. Use each one once per game, any time during a round, from the box on your phone.</p><ul>' + pu + '</ul></div>' +
     '<div class="how-sec"><h4>Tips</h4><ul><li>Too obvious a clue helps the confused players. Too vague a clue looks suspicious.</li><li>Not sure whether you are confused? Listen to the other clues first.</li><li>Filling in for someone? Tap Change name on your phone and type your name.</li></ul></div>';
 }
@@ -3971,14 +3967,10 @@ function ballotLines(b, p, roles, m, tag, P, anon){
   const v = b.votes[p];
   if(v === undefined) out.push({t: tag + 'Did not vote', p: 0});
   else if(b.t === null) out.push({t: tag + 'Voted for ' + pname(v) + ', but nobody went out', p: 0});
-  else if(b.chaos){
-    // names stay out of the live result so a chaos round does not give away who else was confused
-    if(roles[v] === 'C') out.push({t: tag + (anon ? 'Picked a confused player' : 'Voted for ' + pname(v) + ', who was confused'), p: P.vote * m});
-    else out.push({t: tag + 'Voted for ' + pname(v) + ', who had the real word', p: 0});
-  }
+  else if(b.chaos) out.push({t: tag + 'Voted for ' + pname(v) + (roles[v] === 'C' ? ', who was confused' : ', who had the real word'), p: 0});
   else if(v === b.t) out.push(b.right ? {t: tag + 'Voted for ' + pname(v) + ', who was confused', p: P.vote * m} : {t: tag + 'Voted for ' + pname(v) + ', who was not confused', p: 0});
   else out.push({t: tag + 'Voted for ' + pname(v) + ', but ' + pname(b.t) + ' went out', p: 0});
-  if(b.team && roles[p] !== 'C') out.push({t: tag + (b.chaos ? 'Team bonus: every normal player picked a confused player' : 'Team bonus: every normal player voted for ' + pname(b.t)), p: P.team * m});
+  if(b.team && roles[p] !== 'C') out.push({t: tag + 'Team bonus: every normal player voted for ' + pname(b.t), p: P.team * m});
   if(b.t === p) out.push({t: tag + 'Voted out (' + (b.right ? 'was confused' : 'was not confused') + ')', p: 0});
   return out;
 }
@@ -3987,6 +3979,7 @@ function roundWhy(h){
   const why = allP().map(() => []);
   log.forEach((b, i) => allP().forEach(p => ballotLines(b, p, roles, m, log.length > 1 ? 'Vote ' + (i + 1) + ': ' : '', P).forEach(l => why[p].push(l))));
   (h.surv || []).forEach(p => why[p].push({t: 'Confused and never voted out', p: P.surv * m}));
+  if(h.chaos) allP().forEach(p => why[p].push({t: 'Chaos round: played for fun, no points', p: 0}));
   allP().forEach(p => { if(!why[p].length) why[p].push({t: 'No points this round', p: 0}); });
   return why;
 }
@@ -4037,7 +4030,7 @@ function revealBlock(h, forPid){
   const gC = roles.filter(x => x === 'G').length, cC = roles.length - gC;
   const cw = chaosWords(G, r);
   const confWords = cw ? roles.map((x, p) => x === 'C' ? cw.w[p] : null).filter(x => x).map(esc).join(' · ') : esc(pr[1]);
-  return (h.chaos ? '<div class="tw-banner chaos"><div class="tw-name">Chaos round!</div><div class="tw-rule">Only two players had the real word. Everyone else had a different word each, so a vote for anyone without the real word counted as right.</div></div>' : '') +
+  return (h.chaos ? '<div class="tw-banner chaos"><div class="tw-name">Chaos round!</div><div class="tw-rule">Only two players had the real word. Everyone else had a different word each. This round was just for fun: no points were scored.</div></div>' : '') +
     '<div class="rv-pair"><span class="g">' + esc(cw ? cw.real : pr[0]) + '</span> <small>' + gC + ' player' + (gC === 1 ? '' : 's') + '</small> vs <span class="c">' + confWords + '</span> <small>' + cC + ' confused' + (cw ? ', all different' : '') + '</small></div>' +
     (h.mult === 2 ? '<div class="rs-how team">Double points round: every point below counts twice.</div>' : '') +
     '<div class="rv-list">' + rows + '</div>';
@@ -4438,7 +4431,7 @@ function onAct(act, arg, ev){
   if(act === 'golive'){ startLive(); return; }
   if(act === 'settings'){ cfgReturn = LV.started ? 's-host' : 's-lobby'; renderCfg(); show('s-livecfg'); return; }
   if(act === 'cfgback'){ saveCfg(); show(cfgReturn); if(LV.started){ lvChanged(); } else renderLobbyLive(); return; }
-  if(act === 'cfgtw'){ LV.set.tw[arg] = !LV.set.tw[arg]; if(arg === 'chaos' && LV.started){ if(!LV.set.tw.chaos) LV.chaosRound = -1; scheduleChaos(LV.st === 'ready' ? LV.r : LV.r + 1); } saveCfg(); renderCfg(); return; }
+  if(act === 'cfgtw'){ LV.set.tw[arg] = !LV.set.tw[arg]; if(arg === 'chaos' && LV.started){ if(!LV.set.tw.chaos) LV.chaosRound = -1; scheduleChaos(LV.st === 'ready' ? LV.r : LV.r + 1); } saveCfg(); pushHost(); renderCfg(); return; }
   if(act === 'cfgpu'){ if(!LV.started){ LV.set.pu[arg] = !LV.set.pu[arg]; saveCfg(); renderCfg(); } return; }
   if(act === 'cfgtab'){ LV.cfgTab = arg === 'score' ? 'score' : 'play'; renderCfg(); return; }
   if(act === 'cfgsc'){

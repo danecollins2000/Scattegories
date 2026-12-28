@@ -101,18 +101,11 @@ const NB_NORMAL = { 3: 1, 4: 1, 5: 1, 6: 2, 7: 2 };
 function expectedGain(roles, rem, votes, target, mult, P, chaos){
   P = P || SC0;
   const gain = {};
-  if(target === null) return gain;
+  if(target === null || chaos) return gain; // a chaos round is played for fun: no points
   const normals = rem.filter(v => roles[v] !== 'C');
-  if(chaos){
-    // chaos: a vote for ANY player without the real word is right; the team bonus needs every normal player to have picked one
-    const hit = v => votes[v] !== undefined && roles[votes[v]] === 'C';
-    rem.forEach(v => { if(hit(v)) gain[v] = (gain[v] || 0) + P.vote; });
-    if(P.team > 0 && normals.length && normals.every(hit)) normals.forEach(v => { gain[v] = (gain[v] || 0) + P.team; });
-  } else {
-    if(roles[target] !== 'C') return gain;
-    rem.forEach(v => { if(votes[v] === target) gain[v] = (gain[v] || 0) + P.vote; });
-    if(P.team > 0 && normals.length && normals.every(v => votes[v] === target)) normals.forEach(v => { gain[v] = (gain[v] || 0) + P.team; });
-  }
+  if(roles[target] !== 'C') return gain;
+  rem.forEach(v => { if(votes[v] === target) gain[v] = (gain[v] || 0) + P.vote; });
+  if(P.team > 0 && normals.length && normals.every(v => votes[v] === target)) normals.forEach(v => { gain[v] = (gain[v] || 0) + P.team; });
   Object.keys(gain).forEach(k => { gain[k] *= mult; if(!gain[k]) delete gain[k]; });
   return gain;
 }
@@ -261,8 +254,8 @@ async function playGame(n, seed, label, o){
     ok(ev(host, 'LV.st') === 'reveal', label + ' r' + (r + 1) + ': round ends in the reveal');
     const surv = JSON.parse(ev(host, 'JSON.stringify(LV.surv)')), out = JSON.parse(ev(host, 'JSON.stringify(LV.out)'));
     const wantSurv = rl.map((x, i) => x === 'C' && !out.includes(i) ? i : -1).filter(x => x >= 0);
-    ok(JSON.stringify(surv) === JSON.stringify(wantSurv), label + ': survivors are the confused who were never voted out');
-    wantSurv.forEach(i => { exp[i] += P.surv * mult; rexp[i] += P.surv * mult; });
+    ok(JSON.stringify(surv) === JSON.stringify(chaos ? [] : wantSurv), label + ': survivors are the confused who were never voted out' + (chaos ? ' (none in a chaos round)' : ''));
+    if(!chaos) wantSurv.forEach(i => { exp[i] += P.surv * mult; rexp[i] += P.surv * mult; });
     ok(ev(host, 'LV.nb') === ev(host, 'LV.log.length') || ev(host, 'LV.rem.length') < 3, label + ': held exactly as many votes as confused players');
     await synced(host, phones, 'reveal');
     ok(JSON.stringify(JSON.parse(ev(host, 'JSON.stringify(LV.sc)'))) === JSON.stringify(exp), label + ' r' + (r + 1) + ': scores ' + ev(host, 'LV.sc.join()') + ' expected ' + exp.join());
@@ -278,7 +271,8 @@ async function playGame(n, seed, label, o){
     for(const ph of phones) ok($$(ph, '#s-live .mini-c').map(c => Number(c.querySelector('i').textContent)).sort().join() === exp.slice().sort().join(), label + ': phone scoreboard matches');
     ok($$(host, '#s-host .lb-row .lb-pts').map(e => Number(e.textContent)).sort().join() === exp.slice().sort().join(), label + ': host leaderboard matches');
     if(chaos){
-      ok(text($(phones[0], '#s-live .tw-banner.chaos')).includes('Chaos'), label + ': chaos announced in the reveal');
+      ok(text($(phones[0], '#s-live .tw-banner.chaos')).includes('Chaos') && text($(phones[0], '#s-live .tw-banner.chaos')).includes('no points'), label + ': chaos announced in the reveal, with no points scored');
+      ok(rl.every((x, p) => revText(phones[0], p).includes('Chaos round: played for fun, no points')), label + ': every reveal row says no points');
       const head = text($(phones[0], '#s-live .rv-pair'));
       ok(head.includes(cwo.real) && rl.every((x, p) => x === 'G' || head.includes(cwo.w[p])), label + ': the reveal heading lists every word: ' + head);
     }
@@ -681,50 +675,53 @@ async function scenTwists(){
 }
 
 async function scenChaosGrade(){
-  console.log('--- grading a chaos round by hand (5 players, then 6 and 7)');
+  console.log('--- a chaos round scores nothing (5 players, then 6 and 7)');
   const g = await mkGame(5); await begin(g);
-  const force = async () => { ev(g.host, 'LV.chaosRound = LV.r; LV.chaosDone = false'); await startRound(g, {}); };
-  await force();
+  // a normal round first, so there are points on the board
+  await startRound(g, { roles: ['G', 'C', 'G', 'G', 'G'] }); await openVoting(g);
+  await voteAll(g, { 0: 1, 2: 1, 3: 1, 4: 1, 1: 0 });
+  await toNext(g); await nextRound(g);
+  const board = sc(g);
+  ok(board === '2,0,2,2,2', 'points on the board before the chaos round: ' + board);
+  ev(g.host, 'LV.chaosRound = LV.r; LV.chaosDone = false'); await startRound(g, {});
   const rl = JSON.parse(ev(g.host, 'JSON.stringify(G.roles[LV.r])'));
   const Ns = rl.map((x, i) => x === 'G' ? i : -1).filter(x => x >= 0), Cs = rl.map((x, i) => x === 'C' ? i : -1).filter(x => x >= 0);
   ok(Ns.length === 2 && Cs.length === 3 && ev(g.host, 'LV.nb') === 1, 'two normal, three confused, one vote');
   await openVoting(g);
-  // both normal players pick a (different) confused player, the confused players pick each other / a normal player
+  // both normal players find a confused player, and a confused player is voted out
   await voteAll(g, { [Ns[0]]: Cs[0], [Ns[1]]: Cs[1], [Cs[0]]: Cs[1], [Cs[1]]: Cs[2], [Cs[2]]: Ns[0] });
   const L = last(g);
   ok(L.t === Cs[1] && L.right && L.chaos && L.how === 'plurality', 'the confused player with the most votes is out');
-  const e1 = Array(5).fill(0); e1[Ns[0]] = 2; e1[Ns[1]] = 2; e1[Cs[0]] = 1; e1[Cs[1]] = 1;
-  ok(sc(g) === e1.join(), 'a vote for ANY confused player scores (even one who stayed in), the confused who picked a confused player score, the team bonus needs both normals: ' + sc(g) + ' want ' + e1.join());
-  const gl = $$(g.phones[0], '#s-live .gline').map(text).join(' | ');
-  ok(gl.includes('picked a confused player') && !gl.includes(ev(g.host, 'pname(' + Cs[0] + ')') + ', who') && !/Voted for/.test(gl), 'the live result does not name confused players who are still in: ' + gl);
+  ok(sc(g) === board && $$(g.host, '#s-host .gline').length === 0 && $$(g.phones[0], '#s-live .gline').length === 0, 'nobody scores for the vote: ' + sc(g));
+  ok(text($(g.phones[0], '#s-live .verdict')).startsWith('Right!'), 'the verdict is still about the player who went out');
   await toNext(g); await synced(g.host, g.phones, 'chaos reveal');
-  ok(ev(g.host, 'LV.st') === 'reveal', 'one vote, then the reveal');
-  const e2 = e1.slice(); e2[Cs[0]] += 3; e2[Cs[2]] += 3;
-  ok(sc(g) === e2.join(), 'the confused players who were never voted out get 3: ' + sc(g));
-  ok(revText(g.host, Ns[0]).includes('Voted for ' + ev(g.host, 'pname(' + Cs[0] + ')') + ', who was confused') && revText(g.host, Ns[0]).includes('Team bonus: every normal player picked a confused player'), 'the reveal explains the normal players points: ' + revText(g.host, Ns[0]));
-  ok(revText(g.host, Cs[2]).includes('Voted for ' + ev(g.host, 'pname(' + Ns[0] + ')') + ', who had the real word') && revText(g.host, Cs[2]).includes('Confused and never voted out'), 'and that a vote for a real-word player scored nothing: ' + revText(g.host, Cs[2]));
-  ok(text($(g.host, '#s-host .tw-banner.chaos')).includes('counted as right'), 'the reveal explains how chaos is graded');
+  ok(ev(g.host, 'LV.st') === 'reveal' && sc(g) === board, 'the reveal adds no points either, even for confused players who were never voted out: ' + sc(g));
+  ok(ev(g.host, 'LV.surv.length') === 0, 'there are no survivors in a chaos round');
+  ok(text($(g.host, '#s-host .tw-banner.chaos')).includes('no points were scored'), 'the reveal says so');
+  ok(revText(g.host, Ns[0]).includes('Voted for ' + ev(g.host, 'pname(' + Cs[0] + ')') + ', who was confused') && revText(g.host, Ns[0]).includes('Chaos round: played for fun, no points'), 'the reveal still shows who voted for whom: ' + revText(g.host, Ns[0]));
+  ok(revText(g.host, Cs[2]).includes('who had the real word') && !revText(g.host, Cs[2]).includes('+'), 'and nobody has a + next to their name: ' + revText(g.host, Cs[2]));
+  ok($$(g.host, '#s-host .rv-p').map(text).every(x => x === '0'), 'the points column is all zeros');
   let aud = JSON.parse(ev(g.host, 'JSON.stringify(auditGame())'));
-  ok(aud.ok, 'audit agrees: ' + JSON.stringify(aud.probs));
+  ok(aud.ok && aud.rounds === 2, 'audit agrees: ' + JSON.stringify(aud.probs));
+  // a real-word player voted out, and a vote nobody scores
   await nextRound(g);
-  // a normal player voted out in a chaos round: the picks of confused players still score
-  await force();
+  ev(g.host, 'LV.chaosRound = LV.r; LV.chaosDone = false'); await startRound(g, { sel: 'double' });
   const rl2 = JSON.parse(ev(g.host, 'JSON.stringify(G.roles[LV.r])'));
   const N2 = rl2.map((x, i) => x === 'G' ? i : -1).filter(x => x >= 0), C2 = rl2.map((x, i) => x === 'C' ? i : -1).filter(x => x >= 0);
-  const before = ev(g.host, 'LV.sc.slice()');
   await openVoting(g);
   await voteAll(g, { [C2[0]]: N2[1], [C2[1]]: N2[1], [C2[2]]: N2[1], [N2[0]]: C2[0], [N2[1]]: N2[0] });
-  ok(last(g).t === N2[1] && !last(g).right && last(g).chaos, 'a real-word player can be voted out');
-  const e3 = before.slice(); e3[N2[0]] += 1;
-  ok(sc(g) === e3.join(), 'only the vote for a confused player scored, and no team bonus because the other normal player picked a normal player: ' + sc(g) + ' want ' + e3.join());
-  ok(text($(g.phones[0], '#s-live .verdict')).startsWith('Wrong.'), 'the verdict is about the player who went out');
+  ok(last(g).t === N2[1] && !last(g).right, 'a real-word player can be voted out');
   await toNext(g);
-  const e4 = e3.slice(); C2.forEach(p => e4[p] += 3);
-  ok(sc(g) === e4.join(), 'nobody confused was voted out, so all three get 3: ' + sc(g));
+  ok(sc(g) === board && ev(g.host, 'LV.mult') === 2, 'still no points, even with double points on: ' + sc(g));
   aud = JSON.parse(ev(g.host, 'JSON.stringify(auditGame())'));
-  ok(aud.ok && aud.rounds === 2, 'audit agrees: ' + JSON.stringify(aud.probs));
+  ok(aud.ok && aud.rounds === 3, 'audit agrees: ' + JSON.stringify(aud.probs));
+  // the next normal round scores as usual
+  await nextRound(g);
+  await startRound(g, { roles: ['G', 'C', 'G', 'G', 'G'] }); await openVoting(g);
+  await voteAll(g, { 0: 1, 2: 1, 3: 1, 4: 1, 1: 0 });
+  ok(sc(g) === '4,0,4,4,4', 'the next normal round scores again: ' + sc(g));
   closeAll(g);
-  // bigger tables: still two votes, like any round
+  // bigger tables: still two votes, like any round, and still no points
   for(const n of [6, 7]){
     const h = await mkGame(n); await begin(h);
     ev(h.host, 'LV.chaosRound = LV.r; LV.chaosDone = false');
@@ -732,7 +729,7 @@ async function scenChaosGrade(){
     const rl3 = JSON.parse(ev(h.host, 'JSON.stringify(G.roles[LV.r])'));
     ok(rl3.filter(x => x === 'C').length === n - 2 && ev(h.host, 'LV.nb') === 2, n + ' players: ' + (n - 2) + ' confused but two votes');
     await openVoting(h);
-    const Nn = rl3.map((x, i) => x === 'G' ? i : -1).filter(x => x >= 0), Cn = rl3.map((x, i) => x === 'C' ? i : -1).filter(x => x >= 0);
+    const Cn = rl3.map((x, i) => x === 'C' ? i : -1).filter(x => x >= 0);
     const v1 = {}; h.phones.forEach((p, i) => { v1[i] = i === Cn[0] ? Cn[1] : Cn[0]; });
     await voteAll(h, v1);
     ok(last(h).t === Cn[0] && last(h).chaos, n + 'p: first vote');
@@ -743,7 +740,7 @@ async function scenChaosGrade(){
     await voteAll(h, v2);
     ok(last(h).t === Cn[1], n + 'p: second vote');
     await toNext(h);
-    ok(ev(h.host, 'LV.st') === 'reveal', n + 'p: reveal after two votes');
+    ok(ev(h.host, 'LV.st') === 'reveal' && sc(h) === Array(n).fill(0).join(), n + 'p: reveal after two votes, nobody has any points: ' + sc(h));
     await synced(h.host, h.phones, 'reveal');
     const a = JSON.parse(ev(h.host, 'JSON.stringify(auditGame())'));
     ok(a.ok, n + 'p: audit agrees: ' + JSON.stringify(a.probs));
@@ -943,7 +940,8 @@ async function scenHowTo(){
     ok(!$(pg, '#how-modal').hidden, who + ': How to play opens');
     const t = text($(pg, '#how-modal'));
     ['The idea', 'Scoring', 'Round twists', 'Power-ups', 'Peek', 'Hint', 'Team bonus', 'Silent round', 'Double points', 'Speed round', 'confused'].forEach(w => ok(t.includes(w), who + ': explains ' + w));
-    ok(!/chaos/i.test(t), who + ': does not give away the chaos round');
+    ok(t.includes('The Chaos round') && t.includes('Once per game') && t.includes('no points are scored') && t.includes('different word of their own'), who + ': explains the Chaos round: once per game, what it is, and that it scores nothing');
+    ok(!/round (\d+|[0-9]+ of)/i.test(t.split('The Chaos round')[1].split('Power-ups')[0]), who + ': does not say which round it will be');
     ok($$(pg, '#how-modal .lg-r').length === 4, who + ': scoring legend is in it');
     click($(pg, '#how-modal [data-act="howclose"]'));
     ok($(pg, '#how-modal').hidden, who + ': closes again');
@@ -962,6 +960,23 @@ async function scenHowTo(){
   click($(g.phones[1], '#s-live [data-act="how"]')); checkModal(g.phones[1], 'phone during a round');
   ok(ev(g.host, 'LV.st') === 'clue', 'opening the guide does not disturb the game');
   closeAll(g);
+  // with chaos switched off, or at a small table, the guide does not mention it
+  const h = await mkGame(5);
+  click($(h.host, '#live-box [data-act="settings"]')); await sleep(20);
+  click($(h.host, '#s-livecfg [data-act="cfgtw"][data-arg="chaos"]'));
+  click($(h.host, '#s-livecfg [data-act="cfgback"]')); await sleep(20);
+  await synced(h.host, h.phones, 'chaos off');
+  click($(h.host, '#live-box [data-act="how"]'));
+  ok(!/chaos/i.test(text($(h.host, '#how-modal'))), 'chaos switched off: the host guide leaves it out');
+  click($(h.host, '#how-modal [data-act="howclose"]'));
+  click($(h.phones[0], '#s-live [data-act="how"]'));
+  ok(!/chaos/i.test(text($(h.phones[0], '#how-modal'))), 'chaos switched off: the phone guide leaves it out too');
+  click($(h.phones[0], '#how-modal [data-act="howclose"]'));
+  closeAll(h);
+  const f = await mkGame(4);
+  click($(f.host, '#live-box [data-act="how"]'));
+  ok(!/chaos/i.test(text($(f.host, '#how-modal'))), 'four players: no chaos round, so the guide leaves it out');
+  closeAll(f);
 }
 
 async function scenScoring(){

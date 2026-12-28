@@ -1,5 +1,9 @@
 import json, sys
 import numpy as np, cv2
+try:
+    import zxingcpp  # optional second decoder (pip install zxing-cpp)
+except Exception:
+    zxingcpp = None
 mats = json.load(open(sys.argv[1]))
 det = cv2.QRCodeDetector()
 bad = 0
@@ -16,8 +20,14 @@ for m in mats:
         cam = cv2.GaussianBlur(img, (0, 0), 1.2) if tag == 'small' else img
         txt, pts, _ = det.detectAndDecode(cam)
         good = (txt == m['url'])
+        note = ''
+        if not good and zxingcpp is not None:
+            # OpenCV's detector misreads the odd valid code; ZXing (what many phone scanners use) is the tie-breaker
+            r = zxingcpp.read_barcodes(cam)
+            if r and r[0].text == m['url']:
+                good, note = True, ' (OpenCV missed it, ZXing read it)'
         if not good:
             bad += 1
-        print(('OK  ' if good else 'FAIL'), m['label'], tag, 'v%d' % ((n - 17)//4), len(m['url']), 'chars')
+        print(('OK  ' if good else 'FAIL'), m['label'], tag, 'v%d' % ((n - 17)//4), len(m['url']), 'chars' + note)
 print('failures:', bad)
 sys.exit(1 if bad else 0)

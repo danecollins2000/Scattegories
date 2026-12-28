@@ -14,4 +14,6 @@ Play: https://danecollins2000.github.io/Scattegories/who-knows-who/
 
 A party word game for 3-7 players: everyone gets the same word except one or two players, who get a close neighbor. Give one-word clues, then vote on who has the different word. 20 rounds, a big pair bank, and a host editor to swap pairs. The host shows a QR code; everyone scans it and taps their name to see their own card on their own phone.
 
+On the GitHub version it also runs the whole game live: a round clock, voting on each phone, a reveal after every round, and a leaderboard (big on the host screen, small on every phone), with optional round twists and power-ups you can switch on and off. A Test mode fills the table with bots so you can try a full game alone.
+
 Play: https://danecollins2000.github.io/Scattegories/little-secret/

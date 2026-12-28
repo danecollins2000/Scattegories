@@ -32,7 +32,7 @@ for(let g=1; g<=170; g++){
 console.log('games before the bank had to restart:',firstReset-1,'(first restart on game '+firstReset+')');
 console.log('repeated pairs before restart:',repeatBeforeReset,'| repeated words inside a single game:',gameWordDup);
 // role assignment
-for(const n of [5,6,7]){
+for(const n of [3,4,5,6,7]){
   const C=T.ROUND_ROLES[n].C; let games=3000, badRows=0, maxPair=0, maxRun=0, minTot=99, maxTot=0, afterC=0, cc=0;
   const pairTot={};
   for(let g=0;g<games;g++){

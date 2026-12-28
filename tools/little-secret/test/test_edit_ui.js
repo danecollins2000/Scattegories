@@ -207,7 +207,7 @@ const sameJSON = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     const note = d.getElementById('edit-note').textContent;
     if(inClaude) ok(note.indexOf('Every card now shows the new words') >= 0 && note.indexOf('link') < 0, 'pass-the-phone note: ' + note);
     else {
-      ok(note.indexOf('old link') >= 0, 'link-mode note: ' + note);
+      ok(note.indexOf('scan the new one') >= 0, 'link-mode note: ' + note);
       ok(d.getElementById('btn-edit-copy').style.display !== 'none', 'copy link button visible in link mode');
     }
   }

@@ -12,6 +12,6 @@ Play: https://danecollins2000.github.io/Scattegories/who-knows-who/
 
 ## Little Secret
 
-A party word game for 5-7 players (3 and 4 also work): everyone gets the same word except one or two players, who get a close neighbor. Give one-word clues, then vote on who has the different word. 20 rounds, a big pair bank, and a host editor to swap pairs.
+A party word game for 3-7 players: everyone gets the same word except one or two players, who get a close neighbor. Give one-word clues, then vote on who has the different word. 20 rounds, a big pair bank, and a host editor to swap pairs. The host shows a QR code; everyone scans it and taps their name to see their own card on their own phone.
 
 Play: https://danecollins2000.github.io/Scattegories/little-secret/

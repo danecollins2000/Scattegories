@@ -102,10 +102,10 @@ function expectedGain(roles, rem, votes, target, mult, P, chaos){
   P = P || SC0;
   const gain = {};
   if(target === null || chaos) return gain; // a chaos round is played for fun: no points
-  const normals = rem.filter(v => roles[v] !== 'C');
-  if(roles[target] !== 'C') return gain;
-  rem.forEach(v => { if(votes[v] === target) gain[v] = (gain[v] || 0) + P.vote; });
-  if(P.team > 0 && normals.length && normals.every(v => votes[v] === target)) normals.forEach(v => { gain[v] = (gain[v] || 0) + P.team; });
+  // +vote for every vote cast for a confused player, voted out or not
+  rem.forEach(v => { if(votes[v] !== undefined && roles[votes[v]] === 'C') gain[v] = (gain[v] || 0) + P.vote; });
+  // +team to every normal player still in whenever the group votes out a confused player, whoever they voted for
+  if(P.team > 0 && roles[target] === 'C') rem.filter(v => roles[v] !== 'C').forEach(v => { gain[v] = (gain[v] || 0) + P.team; });
   Object.keys(gain).forEach(k => { gain[k] *= mult; if(!gain[k]) delete gain[k]; });
   return gain;
 }
@@ -181,6 +181,7 @@ async function playGame(n, seed, label, o){
       await waitFor(() => ['vote', 'reveal'].includes(ev(host, 'LV.st')), 1500, 'vote opens');
       if(ev(host, 'LV.st') === 'reveal') break;
       await synced(host, phones, 'vote opens');
+      { const held0 = exp.map((x, i) => x - rexp[i]).sort((a, b) => a - b).join(); ok($$(host, '#s-host .lb-row .lb-pts').map(e => Number(e.textContent)).sort((a, b) => a - b).join() === held0 && miniScores(phones[0]) === held0, label + ': scoreboards still show the totals from before this round while voting'); }
       const rem0 = JSON.parse(ev(host, 'JSON.stringify(LV.rem)'));
       const b0 = ev(host, 'LV.b');
       let mode = ['informed', 'informed', 'random', 'split', 'wrong'][Math.floor(R() * 5)];
@@ -229,13 +230,15 @@ async function playGame(n, seed, label, o){
         Object.keys(eg).forEach(k => { exp[k] += eg[k]; rexp[k] += eg[k]; });
         if(rec.right) stats.right++; else stats.wrong++;
         if(rec.team) stats.team++;
-        const wantLines = Object.keys(eg).map(k => ev(host, 'pname(' + k + ')') + ' +' + eg[k]).sort();
+        // nothing about points before the reveal: no scoring lines, and every board still shows the totals from before this round
+        const held = exp.map((x, i) => x - rexp[i]).sort((a, b) => a - b).join();
         for(const pg of [host].concat(phones)){
           const sel = pg === host ? '#s-host' : '#s-live';
-          const gl = $$(pg, sel + ' .gline b').map(b => text(b)).sort();
-          ok(JSON.stringify(gl) === JSON.stringify(wantLines), label + ': the result lists who scored ' + JSON.stringify(wantLines) + ' got ' + JSON.stringify(gl));
-          $$(pg, sel + ' .gline').forEach(l => ok(text(l.querySelector('.gw')).length > 8, label + ': every point has a reason'));
+          ok($$(pg, sel + ' .gline').length === 0 && !/\+\d/.test(text($(pg, sel + ' .rs-head, ' + sel + ' .verdict, ' + sel + ' .rs-list'))), label + ': the result lists no points');
         }
+        ok($$(host, '#s-host .lb-row .lb-pts').map(e => Number(e.textContent)).sort((a, b) => a - b).join() === held && $$(host, '#s-host .lb-d').length === 0, label + ' r' + (r + 1) + ': host leaderboard holds the round back until the reveal: ' + held);
+        for(const ph of phones) ok(miniScores(ph) === held && $$(ph, '#s-live .mini-c u').length === 0, label + ': phone scoreboard holds the round back until the reveal');
+        ok(ev(host, 'JSON.stringify(hostPublic().last.gain)') === '{}' && ev(host, 'hostPublic().sc.slice().sort((a, b) => a - b).join()') === held && ev(host, 'hostPublic().rp.join()') === Array(n).fill(0).join(), label + ': what is sent to phones carries no points yet');
         for(const ph of phones){
           const v = text($(ph, '#s-live .verdict'));
           ok(rec.right ? v.startsWith('Right!') : v.startsWith('Wrong.'), label + ': phone says ' + (rec.right ? 'Right' : 'Wrong') + ' (' + v + ')');
@@ -345,6 +348,8 @@ async function endAll(g){
   await synced(g.host, g.phones, 'reveal');
 }
 const sc = g => ev(g.host, 'LV.sc.join()');
+const board = g => $$(g.host, '#s-host .lb-row .lb-pts').map(e => Number(e.textContent)).sort((a, b) => a - b).join();
+const miniScores = pg => $$(pg, '#s-live .mini-c').map(c => Number(c.querySelector('i').textContent)).sort((a, b) => a - b).join();
 const last = g => JSON.parse(ev(g.host, 'JSON.stringify(LV.last)'));
 function closeAll(g){ try { g.host.window.close(); } catch(e){} g.phones.forEach(p => { try { p.window.close(); } catch(e){} }); }
 const revText = (pg, i) => text(pg.window.document.querySelectorAll((pg.pid === undefined ? '#s-host' : '#s-live') + ' .rv-row')[i]);
@@ -364,29 +369,31 @@ async function scenRules(){
   ok(ev(g.host, 'LV.st') === 'result' && last(g).how === 'plurality' && last(g).t === 1 && last(g).right, 'the fifth vote ends it: most votes wins');
   ok(sc(g) === '2,0,2,2,2', 'voters +1 and team bonus +1 to every normal player: ' + sc(g));
   ok(text($(g.phones[4], '#s-live .verdict')).startsWith('Right!'), 'phones see Right!');
-  ok(text($(g.phones[4], '#s-live')).toLowerCase().includes('team bonus'), 'phones explain the team bonus');
-  ok($$(g.host, '#s-host .gline').length === 4 && $$(g.phones[3], '#s-live .gline').length === 4, 'the result lists the four players who scored, with a reason each');
+  ok($$(g.host, '#s-host .gline').length === 0 && $$(g.phones[3], '#s-live .gline').length === 0 && !text($(g.phones[4], '#s-live')).toLowerCase().includes('team bonus'), 'no points are listed until the reveal');
+  ok(board(g) === '0,0,0,0,0' && miniScores(g.phones[4]) === '0,0,0,0,0' && !$(g.phones[4], '#s-live .mini-c u') && text($(g.phones[4], '#s-live')).includes('Points are added') === false && text($(g.phones[4], '#s-live .lv-foot')).includes('words and the points come next'), 'boards hold the round back and phones say the points come with the reveal: ' + board(g));
   await toNext(g);
   ok(ev(g.host, 'LV.st') === 'reveal' && ev(g.host, 'LV.surv.length') === 0, 'one confused player, one vote, then the reveal');
   await synced(g.host, g.phones, 'reveal 1');
+  ok(board(g) === '0,2,2,2,2' && miniScores(g.phones[4]) === '0,2,2,2,2', 'the points and the words appear together at the reveal: ' + board(g));
   for(const pg of [g.host, g.phones[2]]){
-    ok(revText(pg, 0).includes('Voted for Luke, who was confused') && revText(pg, 0).includes('Team bonus: every normal player voted for Luke'), 'reveal explains Dane\'s 2 points');
+    ok(revText(pg, 0).includes('Voted for Luke, who was confused') && revText(pg, 0).includes('Team bonus: the group voted out Luke'), 'reveal explains Dane\'s 2 points');
     ok(revText(pg, 1).includes('Voted out (was confused)') && !revText(pg, 1).includes('+'), 'reveal says Luke was voted out and scored nothing: ' + revText(pg, 1));
   }
   await nextRound(g);
   // Round 2: Dane is confused. Chloe gets three votes (wrong). Dane was never caught: +3.
   await startRound(g, { roles: ['C', 'G', 'G', 'G', 'G'] }); await openVoting(g);
-  await voteAll(g, { 1: 2, 2: 3, 3: 2, 4: 2, 0: 1 });
+  await voteAll(g, { 1: 2, 2: 3, 3: 2, 4: 0, 0: 1 });
   ok(last(g).t === 2 && !last(g).right && last(g).how === 'plurality', 'wrong person voted out by most votes');
-  ok(sc(g) === '2,0,2,2,2', 'no points for a wrong vote');
+  ok(sc(g) === '2,0,2,2,3', 'Maddie voted for the confused player, so she scores even though Chloe went out: ' + sc(g));
   ok(text($(g.phones[0], '#s-live .verdict')).startsWith('Wrong.'), 'phone says Wrong');
-  ok($$(g.host, '#s-host .gline').length === 0, 'no points, no lines');
+  ok($$(g.host, '#s-host .gline').length === 0 && board(g) === '0,2,2,2,2', 'still nothing shown before the reveal');
   await toNext(g);
-  ok(sc(g) === '5,0,2,2,2' && JSON.stringify(JSON.parse(ev(g.host, 'JSON.stringify(LV.surv)'))) === '[0]', 'confused player who is never voted out gets 3: ' + sc(g));
+  ok(sc(g) === '5,0,2,2,3' && JSON.stringify(JSON.parse(ev(g.host, 'JSON.stringify(LV.surv)'))) === '[0]', 'confused player who is never voted out gets 3: ' + sc(g));
   ok(text($(g.host, '#s-host .hp-note.good')).includes('Dane'), 'host names the survivor');
   await synced(g.host, g.phones, 'reveal 2');
   ok(revText(g.host, 0).includes('Confused and never voted out') && revText(g.host, 0).includes('+3'), 'reveal explains Dane\'s 3 points');
   ok(revText(g.host, 2).includes('Voted out (was not confused)'), 'reveal says Chloe was voted out and was not confused: ' + revText(g.host, 2));
+  ok(revText(g.host, 4).includes('Voted for Dane, who was confused, but Chloe went out') && revText(g.host, 4).includes('+1') && !revText(g.host, 4).includes('Team bonus'), 'reveal explains Maddie\'s point and no team bonus: ' + revText(g.host, 4));
   await nextRound(g);
   // Round 3: Luke and Chloe are confused: two votes.
   await startRound(g, { roles: ['G', 'C', 'C', 'G', 'G'] }); await openVoting(g);
@@ -394,7 +401,7 @@ async function scenRules(){
   ok(text($(g.host, '#s-host .hp-kicker')).includes('Vote 1 of 2'), 'host says Vote 1 of 2');
   await voteAll(g, { 0: 1, 1: 0, 2: 1, 3: 2, 4: 3 });
   ok(last(g).how === 'plurality' && last(g).t === 1 && last(g).right, 'everyone voted, most votes wins');
-  ok(sc(g) === '6,0,3,2,2', 'no team bonus when a normal player voted elsewhere: ' + sc(g));
+  ok(sc(g) === '7,0,3,4,4', 'a vote for either confused player scores, and the team point does not depend on how you voted: ' + sc(g));
   await toNext(g); await waitFor(() => ev(g.host, 'LV.st') === 'vote' && ev(g.host, 'LV.b') === 1, 1500, 'second vote');
   await synced(g.host, g.phones, 'second vote');
   ok(ev(g.host, 'LV.rem.length') === 4 && !ev(g.host, 'LV.rem.includes(1)'), 'the player voted out can not vote again');
@@ -403,14 +410,23 @@ async function scenRules(){
   ok(ev(g.host, 'LV.st') === 'vote', 'three of four voted: still waiting');
   await vote(g, 4, 2);
   ok(last(g).t === 2 && last(g).right && last(g).how === 'plurality', 'second confused player voted out');
-  ok(sc(g) === '8,0,3,4,4', 'second vote scored (voters +1, team bonus +1): ' + sc(g));
+  ok(sc(g) === '9,0,3,6,6', 'second vote scored (voters +1, team point +1 for every normal player): ' + sc(g));
   await toNext(g);
   ok(ev(g.host, 'LV.st') === 'reveal', 'round ends after as many votes as confused players');
   await synced(g.host, g.phones, 'reveal 3');
   ok(text($(g.host, '#s-host .rv-pair')).length > 5 && $$(g.host, '#s-host .rv-row').length === 5, 'reveal shows everyone\'s word');
   ok(revText(g.host, 0).includes('Vote 1:') && revText(g.host, 0).includes('Vote 2:') && revText(g.host, 4).includes('Vote 2: Team bonus'), 'reveal labels each vote of a two-vote round: ' + revText(g.host, 4));
+  await nextRound(g);
+  // Round 4: Luke is confused. Maddie votes for Chloe (wrong), but the group still votes Luke out: Maddie gets the team point and no vote point.
+  await startRound(g, { roles: ['G', 'C', 'G', 'G', 'G'] }); await openVoting(g);
+  await voteAll(g, { 0: 1, 2: 1, 3: 1, 4: 2, 1: 0 });
+  ok(last(g).t === 1 && last(g).right && last(g).how === 'plurality', 'Luke voted out with three votes');
+  ok(sc(g) === '11,0,5,8,7', 'a normal player who voted for the wrong person still gets the team point: ' + sc(g));
+  await toNext(g); await synced(g.host, g.phones, 'reveal 4');
+  ok(revText(g.host, 4).includes('Voted for Chloe, who was not confused') && revText(g.host, 4).includes('Team bonus: the group voted out Luke') && /\+1/.test(revText(g.host, 4)) && !/\+2/.test(revText(g.host, 4)), 'reveal explains Maddie\'s single point: ' + revText(g.host, 4));
+  ok(board(g) === '0,5,7,8,11', 'leaderboard after round 4: ' + board(g));
   const aud = JSON.parse(ev(g.host, 'JSON.stringify(auditGame())'));
-  ok(aud.ok && aud.rounds === 3, 'scoring audit passes: ' + JSON.stringify(aud.probs));
+  ok(aud.ok && aud.rounds === 4, 'scoring audit passes: ' + JSON.stringify(aud.probs));
   // the legend
   ok($$(g.host, '#s-host .legend .lg-r').length === 4, 'host screen shows the scoring legend');
   ok(!$(g.phones[0], '#s-live .legend'), 'phones start with the legend folded away');
@@ -871,8 +887,10 @@ async function scenNames(){
   ok(text($(g.phones[0], '#s-live .cands')).includes('Jamie') && !text($(g.phones[0], '#s-live .cands')).includes('Luke'), 'the vote buttons use the typed name');
   await voteAll(g, { 0: 1, 2: 1, 3: 1, 4: 1, 1: 0 });
   ok(text($(g.host, '#s-host')).includes('Jamie is out') || text($(g.host, '#s-host')).includes('Jamie'), 'the result names Jamie');
-  ok($$(g.host, '#s-host .gline b').map(text).sort().join() === 'Alexandria M +2,Brooke +2,Dane +2,Maddie +2', 'the points list uses the typed names: ' + $$(g.host, '#s-host .gline b').map(text).join());
+  ok($$(g.host, '#s-host .gline').length === 0, 'no points are listed before the reveal');
   await toNext(g); await synced(g.host, g.phones, 'rev');
+  const scorers = $$(g.host, '#s-host .rv-row').filter(r => text(r.querySelector('.rv-p')) === '+2').map(r => text(r.querySelector('.rv-n'))).sort().join();
+  ok(scorers === 'Alexandria M,Brooke,Dane,Maddie', 'the reveal shows the points under the typed names: ' + scorers);
   ok(revText(g.host, 0).includes('Voted for Jamie, who was confused') && revText(g.host, 1).startsWith('Jamie'), 'the reveal uses the typed name');
   // the host can rename any seat, mid-game
   click($(g.host, '#s-host [data-act="seatmenu"]')); await sleep(30);
@@ -985,7 +1003,7 @@ async function scenScoring(){
   click($(g.host, '#live-box [data-act="settings"]')); await sleep(20);
   ok(ev(g.host, 'JSON.stringify(LV.set.sc)') === '{"vote":1,"team":1,"surv":3,"dbl":2}', 'standard scoring to begin with');
   click($(g.host, '#s-livecfg [data-act="cfgtab"][data-arg="score"]'));
-  ok($$(g.host, '#s-livecfg [data-act="cfgsc"]').length === 8 && text($(g.host, '#s-livecfg')).includes('Right vote') && text($(g.host, '#s-livecfg')).includes('Team bonus') && text($(g.host, '#s-livecfg')).includes('Never voted out') && text($(g.host, '#s-livecfg')).includes('Double points multiplier'), 'the Scoring tab has four rows with a minus and a plus each');
+  ok($$(g.host, '#s-livecfg [data-act="cfgsc"]').length === 8 && text($(g.host, '#s-livecfg')).includes('Vote for a confused player') && text($(g.host, '#s-livecfg')).includes('Team bonus') && text($(g.host, '#s-livecfg')).includes('Never voted out') && text($(g.host, '#s-livecfg')).includes('Double points multiplier'), 'the Scoring tab has four rows with a minus and a plus each');
   ok($(g.host, '#s-livecfg [data-act="cfgscreset"]').disabled, 'the reset button is idle while everything is standard');
   const step = (k, d, n) => { for(let i = 0; i < (n || 1); i++) click($(g.host, '#s-livecfg [data-act="cfgsc"][data-arg="' + k + ',' + d + '"]')); };
   step('vote', 1); step('team', -1); step('surv', 1, 2); step('dbl', 1);
@@ -1185,6 +1203,13 @@ async function scenQr(outFile){
     for(const n of QUICK ? [5] : [3, 4, 5, 6, 7]){
       const g = await playGame(n, 1000 + n, n + 'p');
       g.host.window.close(); g.phones.forEach(p => p.window.close());
+    }
+    if(process.env.SOAK){
+      console.log('--- soak: ' + process.env.SOAK + ' extra random full game(s) per player count, new seeds');
+      for(const n of [3, 4, 5, 6, 7]) for(let i = 1; i <= Number(process.env.SOAK); i++){
+        const g = await playGame(n, 5000 + n * 100 + i, n + 'p soak' + i);
+        g.host.window.close(); g.phones.forEach(p => p.window.close());
+      }
     }
     if(!QUICK){
       console.log('--- a full game with custom scoring and every twist (5 players)');

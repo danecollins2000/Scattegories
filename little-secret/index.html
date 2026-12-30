@@ -3332,12 +3332,16 @@ function allPeers(){
   return out;
 }
 
+// While a round is being played the scoreboard holds that round's points back. They show at the reveal, next to everyone's words.
+function holdRound(st){ return st === 'clue' || st === 'vote' || st === 'result'; }
+function shownScores(L){ return holdRound(L.st) ? L.sc.map((x, i) => x - (L.rp[i] || 0)) : L.sc.slice(); }
+function noGain(rec){ return rec ? Object.assign({}, rec, {gain: {}}) : rec; }
 function hostPublic(){
   const L = LV;
   return {
     v: 1, g: encodeGame(), st: L.st, r: L.r, now: Date.now(), ce: L.ce, b: L.b, nb: L.nb, bk: L.bk,
-    cand: L.cand, rem: L.rem, out: L.out, vd: Object.keys(L.votes).map(Number), nm: L.names, adj: L.adj, log: (L.st === 'result' || L.st === 'reveal') ? L.log : [],
-    tw: L.tw, pts: curPts(), pa: L.pa, pool: L.pool, seed: L.seed, sc: L.sc, rp: L.rp, last: L.last, claim: L.claims,
+    cand: L.cand, rem: L.rem, out: L.out, vd: Object.keys(L.votes).map(Number), nm: L.names, adj: L.adj, log: L.st === 'result' ? L.log.map(noGain) : (L.st === 'reveal' ? L.log : []),
+    tw: L.tw, pts: curPts(), pa: L.pa, pool: L.pool, seed: L.seed, sc: shownScores(L), rp: holdRound(L.st) ? zeros() : L.rp, last: holdRound(L.st) ? noGain(L.last) : L.last, claim: L.claims,
     mult: L.mult, surv: L.surv, started: L.started, test: !!L.tm.on, rv: L.rv, rd: !!L.roundDone,
     chaos: (L.st === 'reveal' || L.st === 'final') && L.chaos,
     cw: (L.chaos && L.cw && L.st !== 'ready') ? L.cw : null,
@@ -3449,11 +3453,9 @@ function pluralityOrTie(force){
   }
   resolveBallot(pickOne(tied), 'random', force);
 }
-// Team bonus: the player voted out was confused, and every normal player still in voted for them.
-function teamWon(roles, rem, votes, target){
-  const normals = rem.filter(v => roles[v] !== 'C');
-  if(roles[target] !== 'C') return false;
-  return normals.length > 0 && normals.every(v => votes[v] === target);
+// Team bonus: the group voted out a confused player. Every normal player still in gets it, whoever they voted for.
+function teamWon(roles, rem, target){
+  return roles[target] === 'C' && rem.some(v => roles[v] !== 'C');
 }
 function bkey(){ return LV.r + '.' + LV.b + '.' + LV.rv; }
 
@@ -3466,9 +3468,11 @@ function resolveBallot(target, how, forced){
   if(target !== null){
     if(ch){
       // Chaos round: played for fun, no points are scored
-    } else if(rec.right){
-      LV.rem.forEach(v => { if(votes[v] === target) rec.gain[v] = (rec.gain[v] || 0) + LV.pts.vote; });
-      rec.team = LV.pts.team > 0 && teamWon(roles, LV.rem, votes, target);
+    } else {
+      // vote point: every vote for a confused player counts, whether or not that player was the one voted out
+      LV.rem.forEach(v => { if(votes[v] !== undefined && roles[votes[v]] === 'C') rec.gain[v] = (rec.gain[v] || 0) + LV.pts.vote; });
+      // team point: the group voted out a confused player, so every normal player still in scores
+      rec.team = LV.pts.team > 0 && teamWon(roles, LV.rem, target);
       if(rec.team) LV.rem.filter(v => roles[v] !== 'C').forEach(v => { rec.gain[v] = (rec.gain[v] || 0) + LV.pts.team; });
     }
     LV.out.push(target);
@@ -3733,10 +3737,9 @@ function auditGame(){
       const gain = zeros();
       if(ch){
         // chaos round: no points
-      } else if(right){
-        rem.forEach(v => { if(b.votes[v] === b.t) gain[v] += P.vote; });
-        const normals = rem.filter(v => roles[v] !== 'C');
-        if(P.team > 0 && normals.length && normals.every(v => b.votes[v] === b.t)) normals.forEach(v => gain[v] += P.team);
+      } else {
+        rem.forEach(v => { const t = b.votes[v]; if(t !== undefined && roles[t] === 'C') gain[v] += P.vote; });
+        if(right && P.team > 0) rem.filter(v => roles[v] !== 'C').forEach(v => gain[v] += P.team);
       }
       allP().forEach(p => {
         const e = gain[p] * h.mult;
@@ -3798,7 +3801,7 @@ function howHtml(){
     '<li><b>Clues (one minute).</b> Go around the table. Everyone says one word that fits their word, without giving it away. If you are confused you will not know it, so listen to the clues and try to fit in.</li>' +
     '<li><b>Vote.</b> When the clock ends, everyone votes on their phone for who has the different word. The result only shows once <b>everyone</b> has voted. Most votes is out. A tie means one revote between the tied players, then a random pick if it is still tied.</li>' +
     '<li><b>More than one confused?</b> Then there is one vote per confused player. A player who is voted out sits out the next vote.</li>' +
-    '<li><b>Reveal.</b> After the last vote everyone\'s words are shown and the points are added up.</li></ol></div>' +
+    '<li><b>Reveal.</b> After the last vote of the round, everyone\'s words are shown and the points are added up. Scores do not change until then.</li></ol></div>' +
     '<div class="how-sec"><h4>Scoring</h4>' + legendHtml(howPts()) + '<p>Most points after 20 rounds wins.</p></div>' +
     '<div class="how-sec"><h4>Round twists</h4><p>Some rounds come with a twist. The host can switch any of them off.</p><ul>' + tw + '</ul></div>' +
     (chaosListed() ? '<div class="how-sec"><h4>The Chaos round</h4><p>Once per game, in a random round, there is a <b>Chaos round</b>. You will not be told when it is happening. <b>Two players get the real word, and every other player gets a different word of their own.</b> Clue and vote like any other round, with the same number of votes. It is just for fun: <b>no points are scored in the Chaos round</b>. At the reveal you will see everyone\'s word.</p></div>' : '') +
@@ -3946,8 +3949,9 @@ function lbRows(sc, rp, hi, big, adj){
   return out;
 }
 function lbEditRows(){
+  const shown = shownScores(LV);
   return allP().map(p => '<div class="lb-row edit"><span class="lb-name">' + esc(pname(p)) + '</span>' +
-    '<button class="adj" data-act="adj" data-arg="' + p + ',-1" aria-label="Take a point from ' + esc(pname(p)) + '">−</button><span class="lb-pts">' + LV.sc[p] + '</span>' +
+    '<button class="adj" data-act="adj" data-arg="' + p + ',-1" aria-label="Take a point from ' + esc(pname(p)) + '">−</button><span class="lb-pts">' + shown[p] + '</span>' +
     '<button class="adj" data-act="adj" data-arg="' + p + ',1" aria-label="Give a point to ' + esc(pname(p)) + '">+</button></div>').join('');
 }
 function twistBadge(tw, P){
@@ -3968,9 +3972,9 @@ function ballotLines(b, p, roles, m, tag, P, anon){
   if(v === undefined) out.push({t: tag + 'Did not vote', p: 0});
   else if(b.t === null) out.push({t: tag + 'Voted for ' + pname(v) + ', but nobody went out', p: 0});
   else if(b.chaos) out.push({t: tag + 'Voted for ' + pname(v) + (roles[v] === 'C' ? ', who was confused' : ', who had the real word'), p: 0});
-  else if(v === b.t) out.push(b.right ? {t: tag + 'Voted for ' + pname(v) + ', who was confused', p: P.vote * m} : {t: tag + 'Voted for ' + pname(v) + ', who was not confused', p: 0});
-  else out.push({t: tag + 'Voted for ' + pname(v) + ', but ' + pname(b.t) + ' went out', p: 0});
-  if(b.team && roles[p] !== 'C') out.push({t: tag + 'Team bonus: every normal player voted for ' + pname(b.t), p: P.team * m});
+  else if(roles[v] === 'C') out.push({t: tag + 'Voted for ' + pname(v) + ', who was confused' + (v === b.t ? '' : ', but ' + pname(b.t) + ' went out'), p: P.vote * m});
+  else out.push({t: tag + 'Voted for ' + pname(v) + ', who was not confused', p: 0});
+  if(b.team && roles[p] !== 'C') out.push({t: tag + 'Team bonus: the group voted out ' + pname(b.t), p: P.team * m});
   if(b.t === p) out.push({t: tag + 'Voted out (' + (b.right ? 'was confused' : 'was not confused') + ')', p: 0});
   return out;
 }
@@ -3987,8 +3991,8 @@ function whyHtml(lines){ return lines.map(l => '<div class="why-l"><span>' + esc
 function legendHtml(P){
   P = P || SC_DEF;
   const row = (v, t) => '<div class="lg-r"><b>' + v + '</b><span>' + t + '</span></div>';
-  return '<div class="lg">' + (P.vote > 0 ? row('+' + P.vote, 'You voted for the confused player who got voted out') : '') +
-    (P.team > 0 ? row('+' + P.team, 'Team bonus: you are normal and every normal player voted for that confused player') : '') +
+  return '<div class="lg">' + (P.vote > 0 ? row('+' + P.vote, 'You voted for a confused player, even if someone else went out') : '') +
+    (P.team > 0 ? row('+' + P.team, 'Team bonus: you are normal and the group voted out a confused player, whoever you voted for') : '') +
     (P.surv > 0 ? row('+' + P.surv, 'You are confused and nobody voted you out all round') : '') +
     row('×' + P.dbl, 'Double points round: everything counts ×' + P.dbl) + '</div>';
 }
@@ -4009,12 +4013,8 @@ function resultBlock(h, forPid){
       : '<div class="verdict no">Wrong. ' + esc(pname(L.t)) + ' was not confused.</div>';
   }
   const how = (L.forced ? 'The host ended the vote early. ' : '') + ({majority: 'A majority voted for them.', plurality: 'Most votes wins.', random: 'Still tied after the revote, so one was drawn at random.', void: ''}[L.how] || '');
-  const roles = G.roles[h.r], m = h.mult || 1;
-  const gains = Object.keys(L.gain).map(Number).filter(p => L.gain[p] > 0).sort((a, b) => L.gain[b] - L.gain[a] || a - b)
-    .map(p => '<div class="gline' + (p === forPid ? ' me' : '') + '"><b>' + esc(pname(p)) + ' +' + L.gain[p] + '</b><span class="gw">' + ballotLines(L, p, roles, m, '', h.pts, true).filter(l => l.p > 0).map(l => esc(l.t.charAt(0).toLowerCase() + l.t.slice(1))).join(' · ') + '</span></div>').join('');
   return '<div class="rs-head">' + head + '</div>' + verdict + '<div class="rs-how">' + how + '</div>' +
-    (rows ? '<div class="rs-list">' + rows + '</div>' : '') +
-    (gains ? '<div class="gains-l">' + gains + '</div>' : (L.t !== null ? '<div class="rs-how">No points from this vote.</div>' : ''));
+    (rows ? '<div class="rs-list">' + rows + '</div>' : '');
 }
 function revealBlock(h, forPid){
   const r = h.r, roles = G.roles[r], pr = G.pairs[r];
@@ -4094,7 +4094,7 @@ function renderLive(){
     if(h.st === 'ready') body = hdr + '<div class="lv-wait"><div class="lv-big">Get ready</div><p>The host will start the round. Your word appears when it starts.</p></div>';
     else if(h.st === 'clue') body = hdr + twistBadge(h.tw, h.pts) + wordTile(h, me) + '<div class="lv-card center"><div class="lv-h">Voting opens in</div><div class="lv-clock" data-clock="clue">' + fmtClock(h.ce - clockNow()) + '</div><p class="lv-p">Say one word that fits yours. Don\'t give it away.</p></div>' + puBlock(h, me);
     else if(h.st === 'vote') body = hdr + twistBadge(h.tw, h.pts) + wordTile(h, me) + voteBlock(h, me) + puBlock(h, me);
-    else if(h.st === 'result') body = hdr + '<div class="lv-card center result">' + resultBlock(h, me) + '<p class="lv-foot">' + (h.rd ? 'Everyone\'s words are revealed next.' : 'The next vote opens in a moment.') + '</p></div>';
+    else if(h.st === 'result') body = hdr + '<div class="lv-card center result">' + resultBlock(h, me) + '<p class="lv-foot">' + (h.rd ? 'Everyone\'s words and the points come next.' : 'The next vote opens in a moment. Points are added at the end of the round.') + '</p></div>';
     else if(h.st === 'reveal') body = hdr + '<div class="lv-card">' + revealBlock(h, me) + '</div><p class="lv-foot">' + (h.r >= 19 ? 'Final scores are next.' : 'Round ' + (h.r + 2) + ' starts when the host taps Next round.') + '</p>';
   }
   el.innerHTML = '<div class="lv-wrap">' + netBanner() + (LOCAL ? '<div id="live-back" class="net-bar test" data-act="tohost">Playing here as ' + esc(pname(me)) + '. Tap for the host screen.</div>' : '') + top + body +
@@ -4244,7 +4244,7 @@ function renderHost(){
     const last = L.roundDone;
     const left = Math.max(0, Math.ceil((RESULT_MS - (Date.now() - L.resultAt)) / 1000));
     main = '<div class="hp-kicker">' + roundTxt + ' · Vote ' + L.b + (L.nb <= 2 ? ' of ' + L.nb : '') + '</div><div class="hp-res">' + resultBlock(hostPublic(), null) + '</div>' +
-      '<div class="hp-note">' + (last ? 'Words are revealed in ' : 'Next vote in ') + '<b id="h-left">' + left + '</b>s</div><button class="btn-secondary" data-act="cont">' + (last ? 'Reveal now' : 'Next vote now') + '</button>';
+      '<div class="hp-note">' + (last ? 'Words and points are revealed in ' : 'Next vote in ') + '<b id="h-left">' + left + '</b>s</div><button class="btn-secondary" data-act="cont">' + (last ? 'Reveal now' : 'Next vote now') + '</button>';
   } else if(L.st === 'reveal'){
     main = '<div class="hp-kicker">' + roundTxt + ' · The reveal</div>' + revealBlock(hostPublic(), null) +
       (L.surv.length && L.pts.surv > 0 ? '<div class="hp-note good">' + listNames(L.surv) + ' ' + (L.surv.length === 1 ? 'was' : 'were') + ' never caught: +' + (L.pts.surv * L.mult) + ' each.</div>' : '') +
@@ -4258,8 +4258,8 @@ function renderHost(){
       '<p class="hp-p">' + best + ' points after ' + L.hist.length + ' round' + (L.hist.length === 1 ? '' : 's') + '.</p>' + aud +
       '<button class="btn-primary hp-go" data-act="newgame">Play again with new words</button><button class="btn-secondary" data-act="home">Back to start</button>';
   }
-  const showSc = L.st === 'final' ? L.sc : L.sc;
-  const rpShow = (L.st === 'result' || L.st === 'reveal' || L.st === 'vote' || L.st === 'clue') ? L.rp : null;
+  const showSc = shownScores(L);
+  const rpShow = L.st === 'reveal' ? L.rp : null;
   const tbar = L.tm.on ? testBar() : '';
   el.innerHTML = '<div class="h-top"><div class="h-logo">Little Secret</div><div class="h-mid">' + (L.st === 'final' ? 'Final scores' : roundTxt) + '</div>' +
     '<div class="h-right">' + (LOCAL ? '<button class="chip sm sel" data-act="toseat">My seat: ' + esc(pname(LOCAL.pid)) + '</button>' : '') + '<span class="h-net" id="h-net"></span><span class="h-room">Room <b>' + esc(L.code) + '</b></span></div></div>' +
@@ -4367,8 +4367,8 @@ function renderCfg(){
   let body;
   if(tab === 'score'){
     const defs = [
-      ['vote', 'Right vote', 'Points for voting for the confused player who gets voted out.'],
-      ['team', 'Team bonus', 'Points for every normal player when all of them voted for the confused player who got voted out. Set it to 0 to turn it off.'],
+      ['vote', 'Vote for a confused player', 'Points each time you vote for a confused player, even if the group votes someone else out.'],
+      ['team', 'Team bonus', 'Points for every normal player each time the group votes out a confused player, whoever they voted for. Set it to 0 to turn it off.'],
       ['surv', 'Never voted out', 'Points for a confused player nobody voted out all round.'],
       ['dbl', 'Double points multiplier', 'What a Double points round multiplies every point by.']
     ];

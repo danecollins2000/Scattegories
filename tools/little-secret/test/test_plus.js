@@ -15,6 +15,7 @@ async function open(url, before){
 async function deal(n){
   const d = await open(base);
   d.window.document.querySelector('.pbtn[data-n="' + n + '"]').click();
+  d.window.document.getElementById('btn-usual').click();
   d.window.document.getElementById('btn-deal').click();
   await sleep(450);
   return d;

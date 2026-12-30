@@ -13,6 +13,7 @@ async function newGame(n, flagInClaude){
   w.addEventListener('error', e => errors.push(e.message));
   await sleep(50);
   w.document.querySelector('.pbtn[data-n="' + n + '"]').click();
+  w.document.getElementById('btn-usual').click();
   w.document.getElementById('btn-deal').click();
   await sleep(450);
   if(flagInClaude !== undefined) w.eval('IN_CLAUDE = ' + flagInClaude);

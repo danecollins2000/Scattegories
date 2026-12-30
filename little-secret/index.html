@@ -423,6 +423,18 @@ a.lnk{display:inline-block;text-decoration:none}
 .nm-p{font-size:.88rem;color:var(--olight);margin:.3rem 0 .8rem;line-height:1.45}
 .nm-in{width:100%;box-sizing:border-box;background:var(--b950);border:2px solid var(--b600);border-radius:10px;color:var(--cream);font-size:1.4rem;padding:.6rem .8rem;font-family:'Barlow',sans-serif}
 .nm-in:focus{outline:none;border-color:var(--yellow)}
+.names-panel{width:100%;max-width:420px;margin:0 auto 1.1rem;text-align:left}
+.names-panel.hidden{display:none}
+.np-title{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:.08em;color:var(--yellow);margin-bottom:.15rem}
+.np-sub{font-size:.85rem;color:var(--b300);margin:0 0 .7rem;line-height:1.45}
+.np-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.np-n{width:2rem;height:2rem;flex:none;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--b600);background:var(--b800);font-family:'Bebas Neue',sans-serif;font-size:1.15rem;color:var(--yellow)}
+.np-in{flex:1;min-width:0;width:auto;font-size:1.15rem;padding:.5rem .75rem}
+.np-err{color:#ffb199;font-size:.85rem;margin:.1rem 0 .5rem}
+.np-usual{margin-top:.2rem}
+.jn-box{display:flex;gap:8px;align-items:stretch;margin:.4rem 0 1rem}
+.jn-box .nm-in{flex:1;min-width:0;width:auto}
+.jn-box .btn-primary{width:auto;padding:.6rem 1.2rem}
 .nm-err{min-height:1.2em;color:#ff9a7a;font-size:.85rem;margin:.4rem 0}
 .nm-btns{display:flex;flex-direction:column;gap:8px}
 .sp-row .chip.sm{margin-left:4px}
@@ -483,6 +495,13 @@ a.lnk{display:inline-block;text-decoration:none}
       <button class="pbtn" data-n="7">7</button>
 
     </div>
+    <div class="names-panel hidden" id="names-panel">
+      <div class="np-title">Who's playing?</div>
+      <p class="np-sub">Type each player's name, or leave one empty. On the live game, players type their own name when they join.</p>
+      <div class="np-rows" id="np-rows"></div>
+      <p class="np-err" id="np-err" hidden></p>
+      <button class="btn-secondary np-usual" id="btn-usual" type="button">Fill in the usual names</button>
+    </div>
     <div class="role-breakdown hidden" id="role-breakdown">
       <div class="rb-title">Role breakdown for this game</div>
       <div class="rb-rows">
@@ -512,7 +531,7 @@ a.lnk{display:inline-block;text-decoration:none}
 <div id="s-lobby" class="screen">
   <div class="lobby-inner">
     <h2 class="stitle">Everyone Scan In</h2>
-    <p class="ssub">Everyone scans the code with their phone camera, then taps their name to see their own card. Nobody has to pass a phone around.</p>
+    <p class="ssub" id="lobby-sub">Everyone scans the code with their phone camera, then taps their name to see their own card. Nobody has to pass a phone around.</p>
     <div class="qr-box" id="qr-frame" role="img" aria-label="QR code for the players' phones" hidden></div>
     <p class="qr-cap" id="qr-cap" hidden>Camera not working? Copy the link below and send it to the group chat.</p>
     <div class="link-box" id="link-display"></div>
@@ -2065,6 +2084,15 @@ const PLAYER_NAMES_BY_N = {
   7: ['Dane','Luke','Chloe','Brooke','Maddie','Jamie','Sarah'],
 };
 function getNames(n){ return PLAYER_NAMES_BY_N[n] || PLAYER_NAMES.slice(0,n); }
+// Names the host typed at setup ('' = nothing typed, the seat is called Player N). Live players type their own name when they join.
+let HOSTNAMES = [];
+function defName(p){ return (HOSTNAMES && HOSTNAMES[p]) || ('Player ' + (p + 1)); }
+function encodeNames(a){ return (a || []).map(x => encodeURIComponent(x || '').replace(/~/g, '%7E')).join('~'); }
+function decodeNames(str, n){
+  const o = String(str || '').split('~').map(x => { try { return cleanName(decodeURIComponent(x)); } catch(e){ return ''; } });
+  while(o.length < n) o.push('');
+  return o.slice(0, n);
+}
 
 const NAMES_POOL = ['Dane','Chloe','Luke','Brooke','Maddie','Jamie','Sarah','Adam','Brody','Chris','Dylan','Drew'];
 
@@ -2323,7 +2351,8 @@ function makeShareURL(){
     const encoded = encodeGame();
     const base = shareBase() || window.location.href.split('?')[0].split('#')[0];
     if(!encoded) return window.location.href;
-    return base + '?g=' + encoded + '&p=1' + ((typeof LV !== 'undefined' && LV && liveAvailable()) ? '&r=' + LV.code : '');
+    const live = typeof LV !== 'undefined' && LV && liveAvailable();
+    return base + '?g=' + encoded + '&p=1' + (live ? '&r=' + LV.code : (HOSTNAMES.some(x => x) ? '&n=' + encodeNames(HOSTNAMES) : ''));
   } catch(e) {
     console.error('makeShareURL error:', e);
     return window.location.href;
@@ -2388,7 +2417,7 @@ function saveHost(){
   if(JOINED) return;
   const g = encodeGame();
   if(!g) return;
-  const rec = { g: g, t: Date.now() };
+  const rec = { g: g, t: Date.now(), names: HOSTNAMES.slice() };
   if(typeof LV !== 'undefined' && LV){ rec.code = LV.code; if(LV.started) rec.lv = LV; }
   lsSet(LS_HOST, JSON.stringify(rec));
 }
@@ -2578,6 +2607,8 @@ window.addEventListener('load', ()=>{
     const game = decodeGame(code);
     if(game){
       G = game;
+      const nmm = /[?&]n=([^&#]*)/.exec(window.location.search);
+      HOSTNAMES = nmm ? decodeNames(nmm[1], G.nPlayers) : [];
       JOINED = true;
       GAME_ID = shortHash(encodeGame() || code);
       buildJoinScreen();
@@ -2609,6 +2640,8 @@ window.addEventListener('load', ()=>{
 
 document.getElementById('btn-resume').addEventListener('click', ()=>{
   const rawH = loadHostRaw();
+  HOSTNAMES = (rawH && Array.isArray(rawH.names)) ? rawH.names.map(cleanName) : [];
+  HOME_NAMES = HOSTNAMES.slice();
   if(rawH && rawH.lv && typeof liveResume === 'function' && liveResume(rawH)) return;
   const prev = loadHost();
   if(!prev) return;
@@ -2620,11 +2653,39 @@ document.getElementById('btn-resume').addEventListener('click', ()=>{
 
 // ── HOME ─────────────────────────────────────────────────────────────────────
 let selN = null;
+let HOME_NAMES = [];
+function buildNamesPanel(){
+  const wrap = document.getElementById('np-rows');
+  wrap.innerHTML = '';
+  for(let p = 0; p < selN; p++){
+    const row = document.createElement('div');
+    row.className = 'np-row';
+    row.innerHTML = '<span class="np-n">' + (p + 1) + '</span><input class="nm-in np-in" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Player ' + (p + 1) + '" aria-label="Name for player ' + (p + 1) + '">';
+    const inp = row.querySelector('input');
+    inp.value = HOME_NAMES[p] || '';
+    inp.addEventListener('input', () => { HOME_NAMES[p] = inp.value; document.getElementById('np-err').hidden = true; });
+    inp.addEventListener('keydown', e => {
+      if(e.key !== 'Enter') return;
+      e.preventDefault();
+      const nx = wrap.querySelectorAll('input')[p + 1];
+      if(nx) nx.focus(); else document.getElementById('btn-deal').focus();
+    });
+    wrap.appendChild(row);
+  }
+  document.getElementById('np-err').hidden = true;
+  document.getElementById('names-panel').classList.remove('hidden');
+}
+document.getElementById('btn-usual').addEventListener('click', ()=>{
+  if(!selN) return;
+  HOME_NAMES = getNames(selN).slice();
+  buildNamesPanel();
+});
 document.querySelectorAll('.pbtn').forEach(btn=>{
   btn.addEventListener('click',()=>{
     document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('sel'));
     btn.classList.add('sel');
     selN = parseInt(btn.dataset.n);
+    buildNamesPanel();
     document.getElementById('btn-deal').disabled = false;
     // Show role breakdown
     const rc = ROUND_ROLES[selN];
@@ -2636,7 +2697,16 @@ document.querySelectorAll('.pbtn').forEach(btn=>{
 });
 
 document.getElementById('btn-deal').addEventListener('click', function(){
-  launchWithFreshPairs(this, ()=>{ generateGame(selN); buildLobbyScreen(); show('s-lobby'); });
+  const names = [];
+  for(let p = 0; p < selN; p++) names.push(cleanName(HOME_NAMES[p] || ''));
+  const dup = names.find((x, i) => x && names.findIndex(y => y.toLowerCase() === x.toLowerCase()) !== i);
+  if(dup){
+    const err = document.getElementById('np-err');
+    err.textContent = 'Two players are called ' + dup + '. Give one of them a different name.';
+    err.hidden = false;
+    return;
+  }
+  launchWithFreshPairs(this, ()=>{ HOSTNAMES = names; generateGame(selN); buildLobbyScreen(); show('s-lobby'); });
 });
 
 // ── LOBBY ────────────────────────────────────────────────────────────────────
@@ -2647,8 +2717,9 @@ function buildLobbyScreen(){
   const lobby = document.getElementById('s-lobby');
   const canShare = !!shareBase();
   lobby.querySelector('.stitle').textContent = canShare ? 'Everyone Scan In' : 'Pass the Phone';
+  const liveOn = typeof liveAvailable === 'function' && liveAvailable();
   lobby.querySelector('.ssub').textContent = canShare
-    ? 'Everyone scans the code with their phone camera, then taps their name to see their own card. Nobody has to pass a phone around.'
+    ? (liveOn ? 'Everyone scans the code with their phone camera, then types their name to join. Nobody has to pass a phone around.' : 'Everyone scans the code with their phone camera, then taps their name to see their own card. Nobody has to pass a phone around.')
     : 'Tap your name, read your card, then hit Back and hand the phone to the next player.';
   ['.link-box','.copy-row','#copy-confirm','.divider','.lobby-or-note'].forEach(q=>{ lobby.querySelector(q).style.display = canShare ? '' : 'none'; });
 
@@ -3202,7 +3273,7 @@ const RATES = {off:{label:'Never', p:0}, some:{label:'Some rounds', p:.25}, ofte
 function liveFramed(){ try { return window.self !== window.top; } catch(e){ return true; } }
 function liveAvailable(){ return !liveFramed() && typeof Peer !== 'undefined' && window.location.protocol !== 'file:'; }
 function liveNames(){ try { return (LV && LV.names) || (HP && HP.nm) || null; } catch(e){ return null; } }
-function pname(p){ const c = liveNames(); return (c && c[p]) || getNames(G.nPlayers)[p] || ('Player ' + (p + 1)); }
+function pname(p){ const c = liveNames(); return (c && c[p]) || defName(p); }
 function cleanName(s){ return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12).trim(); }
 function fitLen(a, n, v){ a = (a || []).slice(0, n); while(a.length < n) a.push(v); return a; }
 function nameTaken(nm, pid){ return !!nm && allP().some(q => q !== pid && pname(q).toLowerCase() === nm.toLowerCase()); }
@@ -3269,7 +3340,7 @@ function lvFresh(code, keep){
     resultAt: 0, roundDone: false, surv: [],
     sc: Array(n).fill(0), rp: Array(n).fill(0),
     claims: (keep && keep.claims) || {}, bots: {}, hist: [], chaosRound: -1, chaosDone: false,
-    names: Array(n).fill(''), nmSeen: {}, adj: Array(n).fill(0), adjLog: [], editSc: false, seatMenu: false
+    names: Array(n).fill(''), nmSeen: {}, jr: {}, adj: Array(n).fill(0), adjLog: [], editSc: false, seatMenu: false
   };
 }
 
@@ -3345,7 +3416,8 @@ function hostPublic(){
     mult: L.mult, surv: L.surv, started: L.started, test: !!L.tm.on, rv: L.rv, rd: !!L.roundDone,
     chaos: (L.st === 'reveal' || L.st === 'final') && L.chaos,
     cw: (L.chaos && L.cw && L.st !== 'ready') ? L.cw : null,
-    cx: chaosOn() ? 1 : 0
+    cx: chaosOn() ? 1 : 0,
+    dn: HOSTNAMES.some(x => x) ? HOSTNAMES : null, jr: L.jr || {}
   };
 }
 function pushHost(){
@@ -3376,6 +3448,17 @@ function connectedPids(){
   allPeers().forEach(pe => { const pr = pe.presence || {}; const p = pr.cid ? pidOfCid(pr.cid) : null; if(p !== null) ps[p] = true; });
   return ps;
 }
+// A phone typed its name and wants a seat: a free seat that already has that name, else a free seat nobody named, else the first free seat.
+function seatForName(nm, cid){
+  const low = nm.toLowerCase();
+  if(allP().some(q => LV.claims[q] && LV.claims[q] !== cid && pname(q).toLowerCase() === low)) return 'name';
+  const free = allP().filter(q => !LV.claims[q]);
+  if(!free.length) return 'full';
+  const same = free.find(q => pname(q).toLowerCase() === low);
+  if(same !== undefined) return same;
+  const blank = free.find(q => !LV.names[q] && !(HOSTNAMES && HOSTNAMES[q]));
+  return blank !== undefined ? blank : free[0];
+}
 function onPeersHost(){
   if(!LV) return;
   let changed = false;
@@ -3388,9 +3471,24 @@ function onPeersHost(){
   if(!LV.started){
     peers.forEach(pe => {
       const pr = pe.presence || {};
-      if(pr.cid && pr.pid === -1) Object.keys(LV.claims).forEach(k => { if(LV.claims[k] === pr.cid){ delete LV.claims[k]; if(LV.nmSeen[pr.cid]){ LV.names[Number(k)] = ''; delete LV.nmSeen[pr.cid]; } changed = true; } });
+      if(pr.cid && pr.pid === -1 && typeof pr.jn !== 'string') Object.keys(LV.claims).forEach(k => { if(LV.claims[k] === pr.cid){ delete LV.claims[k]; if(LV.nmSeen[pr.cid]){ LV.names[Number(k)] = ''; delete LV.nmSeen[pr.cid]; } changed = true; } });
     });
   }
+  // phones that typed their name ask for a seat, and the host picks it
+  peers.forEach(pe => {
+    const pr = pe.presence || {};
+    if(!pr.cid || pr.pid !== -1) return;
+    if(typeof pr.jn !== 'string'){ if(LV.jr[pr.cid]){ delete LV.jr[pr.cid]; changed = true; } return; }
+    if(pidOfCid(pr.cid) !== null) return;
+    const nm = cleanName(pr.jn);
+    if(!nm) return;
+    const res = seatForName(nm, pr.cid);
+    if(typeof res === 'number'){
+      LV.claims[res] = pr.cid; LV.nmSeen[pr.cid] = nm;
+      if(pname(res).toLowerCase() !== nm.toLowerCase()) LV.names[res] = nm;
+      delete LV.jr[pr.cid]; changed = true;
+    } else if(LV.jr[pr.cid] !== res){ LV.jr[pr.cid] = res; changed = true; }
+  });
   Object.keys(want).forEach(cid => {
     const pid = want[cid];
     if(LV.started && LV.claims[pid] !== cid){
@@ -3400,14 +3498,21 @@ function onPeersHost(){
     Object.keys(LV.claims).forEach(k => { if(LV.claims[k] === cid && Number(k) !== pid && !LV.started){ delete LV.claims[k]; if(LV.nmSeen[cid]){ LV.names[Number(k)] = ''; delete LV.nmSeen[cid]; } changed = true; } });
     if(!LV.claims[pid]){ LV.claims[pid] = cid; changed = true; }
   });
+  // names typed on phones; a phone that just reloaded can show up twice for a moment, so only its newest connection counts
+  const newest = {};
   peers.forEach(pe => {
     const pr = pe.presence || {};
-    const pid = pr.cid ? pidOfCid(pr.cid) : null;
-    if(pid === null) return;
+    if(pr.cid && (!newest[pr.cid] || (pe.updatedAt || 0) >= (newest[pr.cid].updatedAt || 0))) newest[pr.cid] = pe;
+  });
+  Object.keys(newest).forEach(cid => {
+    const pr = newest[cid].presence || {};
+    const pid = pidOfCid(cid);
+    if(pid === null || pr.pid !== pid) return;   // a phone that has not picked up its new seat yet says nothing about names
     const nm = typeof pr.nm === 'string' ? cleanName(pr.nm) : '';
-    if(nm !== (LV.nmSeen[pr.cid] || '')){
-      LV.nmSeen[pr.cid] = nm;
-      if(LV.names[pid] !== nm && !nameTaken(nm, pid)){ LV.names[pid] = nm; changed = true; }
+    if(nm !== (LV.nmSeen[cid] || '')){
+      LV.nmSeen[cid] = nm;
+      const keep = nm.toLowerCase() === defName(pid).toLowerCase() ? '' : nm;   // the normal name needs no override
+      if(LV.names[pid] !== keep && !nameTaken(nm, pid)){ LV.names[pid] = keep; changed = true; }
     }
   });
   if(LV.st === 'vote'){
@@ -3766,7 +3871,7 @@ function auditGame(){
 // ── Phone side ───────────────────────────────────────────────────────────────
 let phoneRm = null, phoneNet = 'idle', HP = null, HP_SKEW = 0, MYPID = null, ROOMCODE = '', LAST_G = '';
 let clockId = null;
-const ui = {reveal: false, revealR: -1, pick: null, dv: false, peek: false, sent: {}, seatMsg: ''};
+const ui = {reveal: false, revealR: -1, pick: null, dv: false, peek: false, sent: {}, seatMsg: '', joinName: '', draft: ''};
 
 function myCid(){
   let c = lsGet(LS_CID);
@@ -3806,7 +3911,7 @@ function howHtml(){
     '<div class="how-sec"><h4>Round twists</h4><p>Some rounds come with a twist. The host can switch any of them off.</p><ul>' + tw + '</ul></div>' +
     (chaosListed() ? '<div class="how-sec"><h4>The Chaos round</h4><p>Once per game, in a random round, there is a <b>Chaos round</b>. You will not be told when it is happening. <b>Two players get the real word, and every other player gets a different word of their own.</b> Clue and vote like any other round, with the same number of votes. It is just for fun: <b>no points are scored in the Chaos round</b>. At the reveal you will see everyone\'s word.</p></div>' : '') +
     '<div class="how-sec"><h4>Power-ups</h4><p>Everyone gets the same power-ups. Use each one once per game, any time during a round, from the box on your phone.</p><ul>' + pu + '</ul></div>' +
-    '<div class="how-sec"><h4>Tips</h4><ul><li>Too obvious a clue helps the confused players. Too vague a clue looks suspicious.</li><li>Not sure whether you are confused? Listen to the other clues first.</li><li>Filling in for someone? Tap Change name on your phone and type your name.</li></ul></div>';
+    '<div class="how-sec"><h4>Tips</h4><ul><li>Too obvious a clue helps the confused players. Too vague a clue looks suspicious.</li><li>Not sure whether you are confused? Listen to the other clues first.</li><li>Filling in for someone? Just type your own name when you join.</li></ul></div>';
 }
 function openHow(){ document.getElementById('how-body').innerHTML = howHtml(); document.getElementById('how-modal').hidden = false; document.getElementById('how-modal').scrollTop = 0; }
 function closeHow(){ document.getElementById('how-modal').hidden = true; }
@@ -3814,7 +3919,7 @@ function closeNameEdit(){ NM = null; document.getElementById('nm-modal').hidden 
 function saveName(useDefault){
   if(!NM) return;
   const pid = NM.pid;
-  const dflt = getNames(G.nPlayers)[pid] || ('Player ' + (pid + 1));
+  const dflt = defName(pid);
   let v = useDefault ? '' : cleanName(document.getElementById('nm-in').value);
   if(v.toLowerCase() === dflt.toLowerCase()) v = '';
   if(nameTaken(v || dflt, pid)){ document.getElementById('nm-err').textContent = 'Someone already has that name.'; return; }
@@ -3861,18 +3966,26 @@ function loadMeLive(){
 function pushPhone(){
   if(!phoneRm) return;
   const patch = {cid: myCid(), pid: MYPID === null ? -1 : MYPID};
+  patch.jn = (MYPID === null && ui.joinName) ? ui.joinName : null;
   const mn = loadMyName();
   patch.nm = (MYPID !== null && mn && mn.p === MYPID && mn.n) ? mn.n : null;
   try { phoneRm.presence(patch); } catch(e){}
 }
-function claimSeat(p){
-  if(HP && HP.claim && HP.claim[p] && HP.claim[p] !== myCid()){ ui.seatMsg = pname(p) + ' is already taken.'; renderPhone(); return; }
-  MYPID = p; lsSet(myMeKey(), String(p)); ui.seatMsg = '';
+function joinWithName(raw){
+  const nm = cleanName(raw);
+  ui.draft = String(raw || '');
+  if(!nm){ ui.seatMsg = 'Type your name first.'; renderPhone(); return; }
+  const claims = (HP && HP.claim) || {}, me = myCid();
+  if(Object.keys(claims).filter(k => claims[k] !== me).length >= G.nPlayers){ ui.seatMsg = 'This game is full.'; renderPhone(); return; }
+  if(allP().some(q => claims[q] && claims[q] !== me && pname(q).toLowerCase() === nm.toLowerCase())){
+    ui.seatMsg = 'Someone here is already called ' + nm + '. Add your last initial, like ' + nm + ' M.'; renderPhone(); return;
+  }
+  ui.seatMsg = ''; ui.joinName = nm;
   pushPhone();
   renderPhone();
 }
 function releaseSeat(){
-  MYPID = null; lsDel(myMeKey()); lsDel(myNameKey()); ui.seatMsg = '';
+  MYPID = null; lsDel(myMeKey()); lsDel(myNameKey()); ui.seatMsg = ''; ui.joinName = '';
   pushPhone();
   renderPhone();
 }
@@ -3890,12 +4003,27 @@ function onHostState(){
   if(!HP) return;
   buzz();
   CW = HP.cw || null;
+  HOSTNAMES = Array.isArray(HP.dn) ? HP.dn.map(cleanName) : [];
+  if(!LOCAL && MYPID === null && ui.joinName){
+    const jr = HP.jr && HP.jr[myCid()];
+    const mine = HP.claim ? Object.keys(HP.claim).find(k => HP.claim[k] === myCid()) : undefined;
+    if(mine !== undefined){
+      MYPID = Number(mine); lsSet(myMeKey(), String(MYPID));
+      lsSet(myNameKey(), JSON.stringify({p: MYPID, n: ui.joinName}));
+      ui.joinName = ''; ui.seatMsg = '';
+      pushPhone();
+    } else if(jr){
+      ui.seatMsg = jr === 'full' ? 'This game is full.' : 'Someone here is already called ' + ui.joinName + '. Add your last initial, like ' + ui.joinName + ' M.';
+      ui.joinName = '';
+      pushPhone();
+    }
+  }
   if(!LOCAL && HP.g && HP.g !== LAST_G){
     const g = decodeGame(HP.g);
     if(g){ G = g; LAST_G = HP.g; }
   }
   if(!LOCAL && MYPID !== null && HP.claim && HP.claim[MYPID] && HP.claim[MYPID] !== myCid()){
-    ui.seatMsg = pname(MYPID) + ' was already taken. Pick your name again.';
+    ui.seatMsg = pname(MYPID) + ' was already taken. Type your name again.';
     MYPID = null; lsDel(myMeKey()); pushPhone();
   }
   if(MYPID !== null && MYPID >= G.nPlayers){ MYPID = null; lsDel(myMeKey()); pushPhone(); }
@@ -4062,17 +4190,22 @@ function buildJoinLive(){
   if(!el) return;
   document.getElementById('join-classic').hidden = true;
   el.hidden = false;
-  const claims = (HP && HP.claim) || {};
-  const cid = myCid();
-  let rows = '';
-  for(let p = 0; p < G.nPlayers; p++){
-    const taken = claims[p] && claims[p] !== cid;
-    rows += '<div class="prow' + (taken ? ' prow-done' : '') + '" data-act="seat" data-arg="' + p + '"><div class="pnum">' + (p + 1) + '</div><div style="flex:1"><div class="prow-label">' + esc(pname(p)) + '</div><div class="prow-hint">' + (taken ? 'Already taken' : 'Tap if this is you') + '</div></div><div class="parrow">' + (taken ? '' : '›') + '</div></div>';
+  if(!el.querySelector('#jn-in')){
+    el.innerHTML = '<div id="jn-net"></div><div class="lv-links"><button class="lg-btn" data-act="how">How to play</button></div><div class="lv-room">Room <b>' + esc(ROOMCODE) + '</b></div><h2 class="stitle">What\'s your name?</h2>' +
+      '<p class="ssub">Type your name to join. Your word shows up here each round, only for you. Filling in for someone? Just type your own name.</p>' +
+      '<div id="jn-msg"></div>' +
+      '<div class="jn-box"><input id="jn-in" class="nm-in" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name" aria-label="Your name"><button class="btn-primary" id="jn-go" data-act="joinname">Join</button></div>' +
+      '<p class="lv-foot"><a href="#" data-act="cardonly">Just show my card instead</a></p>';
+    const inp = el.querySelector('#jn-in');
+    inp.value = ui.draft || '';
+    inp.addEventListener('input', () => { ui.draft = inp.value; });
+    inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); joinWithName(inp.value); } });
   }
-  el.innerHTML = netBanner() + '<div class="lv-links"><button class="lg-btn" data-act="how">How to play</button></div><div class="lv-room">Room <b>' + esc(ROOMCODE) + '</b></div><h2 class="stitle">Who are you?</h2>' +
-    '<p class="ssub">Pick your name. Your word shows up here each round, only for you. Filling in for someone? Pick their seat, then tap Change name.</p>' +
-    (ui.seatMsg ? '<p class="home-note">' + esc(ui.seatMsg) + '</p>' : '') + '<div class="player-list">' + rows + '</div>' +
-    '<p class="lv-foot"><a href="#" data-act="cardonly">Just show my card instead</a></p>';
+  document.getElementById('jn-net').innerHTML = netBanner();
+  document.getElementById('jn-msg').innerHTML = ui.seatMsg ? '<p class="home-note">' + esc(ui.seatMsg) + '</p>' : '';
+  const joining = !!ui.joinName;
+  const inp = document.getElementById('jn-in'), btn = document.getElementById('jn-go');
+  inp.disabled = joining; btn.disabled = joining; btn.textContent = joining ? 'Joining…' : 'Join';
 }
 function renderLive(){
   const el = document.getElementById('s-live');
@@ -4309,7 +4442,7 @@ function seatsPanel(){
     const here = !mine && (!claimed || bot) ? '<button class="chip sm" data-act="here" data-arg="' + p + '">Play here</button>' : '';
     return '<div class="sp-row"><b>' + esc(pname(p)) + '</b><span class="sp-s">' + st + '</span><button class="chip sm" data-act="rename" data-arg="' + p + '">Rename</button>' + free + here + '</div>';
   }).join('');
-  return '<div class="seats-panel"><div class="tb-l">Names and seats. Rename a seat if someone is filling in for someone else. If a phone dies, free its seat and the player can pick it again from another phone.</div>' + rows + '</div>';
+  return '<div class="seats-panel"><div class="tb-l">Names and seats. Rename a seat if someone is filling in for someone else. If a phone dies, free its seat and the player can type their name again from another phone.</div>' + rows + '</div>';
 }
 function freeSeat(p){
   if(!LV || !LV.claims[p]) return;
@@ -4319,7 +4452,7 @@ function freeSeat(p){
 function playRow(){
   if(LOCAL) return '<div class="tb-row"><span class="tb-l">You are playing as <b>' + esc(pname(LOCAL.pid)) + '</b> on this screen.</span><button class="chip sm" data-act="toseat">Open my seat</button><button class="chip sm" data-act="unseat">Leave seat</button></div>';
   const seats = allP().filter(p => !(LV.claims[p] && !LV.bots[p] && String(LV.claims[p]).indexOf('local-') !== 0)).map(p => '<button class="chip sm" data-act="here" data-arg="' + p + '">' + esc(pname(p)) + '</button>').join('');
-  return '<div class="tb-row"><span class="tb-l">Playing on this screen too? Pick your name:</span>' + seats + '</div>';
+  return '<div class="tb-row"><span class="tb-l">Playing on this screen too? Pick your seat:</span>' + seats + '</div>';
 }
 
 // ── Lobby box ────────────────────────────────────────────────────────────────
@@ -4343,7 +4476,7 @@ function renderLobbyLive(){
   box.hidden = false;
   box.innerHTML = '<div class="lv-hrow"><div class="lv-h">Live game: voting, timers and scores</div><button class="chip sm" data-act="how">How to play</button></div>' +
     '<div class="lb-room">Room <b>' + esc(L.code) + '</b> <span class="h-net ' + (hostNet === 'open' ? 'ok' : 'bad') + '">' + netLabel() + '</span></div>' +
-    '<p class="lv-p">Players scan the code above and tap their name. This screen runs the round clock and shows the scores. Keep it open.</p>' + rosterChips() +
+    '<p class="lv-p">Players scan the code above and type their name to join. This screen runs the round clock and shows the scores. Keep it open.</p>' + rosterChips() +
     playRow() +
     '<div class="lv-btns"><button class="btn-secondary" data-act="settings">Game settings</button><button class="btn-secondary" data-act="seatmenu">Names and seats</button></div>' +
     (L.seatMenu ? seatsPanel() : '') +
@@ -4401,7 +4534,7 @@ function renderCfg(){
 
 // ── Click handling ───────────────────────────────────────────────────────────
 function onAct(act, arg, ev){
-  if(act === 'seat'){ claimSeat(Number(arg)); return; }
+  if(act === 'joinname'){ const i = document.getElementById('jn-in'); joinWithName(i ? i.value : ''); return; }
   if(act === 'cardonly'){ ev && ev.preventDefault(); ROOMCODE = ''; document.getElementById('join-live').hidden = true; document.getElementById('join-classic').hidden = false; return; }
   if(act === 'word'){ ui.reveal = !(ui.reveal && ui.revealR === HP.r); ui.revealR = HP.r; renderLive(); return; }
   if(act === 'pick'){ ui.pick = Number(arg); renderLive(); return; }
@@ -4493,7 +4626,7 @@ function liveResume(o){
   LV = o.lv;
   LV.tm = LV.tm || {on: false, bots: false, fast: false, auto: false};
   if(!LV.set.sc) LV.set.sc = Object.assign({}, SC_DEF);
-  LV.names = fitLen(LV.names, G.nPlayers, ''); LV.adj = fitLen(LV.adj, G.nPlayers, 0); LV.adjLog = LV.adjLog || []; LV.nmSeen = LV.nmSeen || {};
+  LV.names = fitLen(LV.names, G.nPlayers, ''); LV.adj = fitLen(LV.adj, G.nPlayers, 0); LV.adjLog = LV.adjLog || []; LV.nmSeen = LV.nmSeen || {}; LV.jr = {};
   CW = (LV.chaos && LV.cw) ? LV.cw : null;
   if(LV.chaosRound === undefined){ LV.chaosRound = -1; LV.chaosDone = false; scheduleChaos(LV.st === 'ready' ? LV.r : LV.r + 1); }
   botPres = {};

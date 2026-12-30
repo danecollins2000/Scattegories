@@ -13,9 +13,10 @@ async function open(url, before){
   await sleep(80);
   return d;
 }
-async function deal(n, before){
+async function deal(n, before, usual){
   const d = await open(base, before);
   d.window.document.querySelector('.pbtn[data-n="' + n + '"]').click();
+  if(usual) d.window.document.getElementById('btn-usual').click();   // otherwise the names stay empty (Player 1, Player 2...)
   d.window.document.getElementById('btn-deal').click();
   await sleep(450);
   return d;
@@ -75,7 +76,7 @@ async function deal(n, before){
     ok(jd.getElementById('s-card').classList.contains('active'), n + 'p: card screen opens');
     click(jd.getElementById('btn-show-card'));
     j.window.eval('showMeBanner()');
-    ok(!jd.getElementById('join-me').hidden && jd.getElementById('join-me-name').textContent === "You're " + j.window.eval('getNames(G.nPlayers)[1]'), n + 'p: banner names the remembered player');
+    ok(!jd.getElementById('join-me').hidden && jd.getElementById('join-me-name').textContent === "You're Player 2", n + 'p: banner names the remembered player');
     click(jd.getElementById('btn-card-back'));
     click(jd.getElementById('btn-join-me'));
     ok(jd.getElementById('s-card').classList.contains('active') && j.window.eval('currentPlayer') === 1, n + 'p: banner button opens that card');
@@ -110,6 +111,27 @@ async function deal(n, before){
     ok(core(g.window.eval('decodeGame(' + JSON.stringify(link2.split('?g=')[1]) + ')')) === G1, n + 'p: new link decodes to the edited game');
     ok(JSON.parse(g.window.localStorage.getItem('ls_host_game')).g === link2.split('?g=')[1].split('&')[0], n + 'p: saved game follows the edit');
     qrJobs.push({ label: n + 'p after swap', url: link2 });
+  }
+
+  console.log('--- links with the usual names typed at setup');
+  for(const n of [3, 5, 7]){
+    const g = await deal(n, undefined, true);
+    const link = g.window.document.getElementById('link-display').textContent;
+    ok(link.indexOf(base + '?g=2.') === 0 && /&p=1&n=[A-Za-z0-9.\-_~%]+$/.test(link), n + 'p names: link ends with &p=1&n=...: ' + link.slice(-60));
+    ok(/^[A-Za-z0-9.\-_~%:\/?=&]+$/.test(link), n + 'p names: URL-safe characters only');
+    qrJobs.push({ label: n + 'p deal with names', url: link });
+    maxLen = Math.max(maxLen, link.length);
+    const j = await open(link);
+    const rows = Array.from(j.window.document.querySelectorAll('#join-player-list .prow')).map(r => r.textContent.replace(/\s+/g, ' '));
+    const want = g.window.eval('getNames(' + n + ')');
+    ok(rows.length === n && want.every((w, i) => rows[i].indexOf(w) >= 0), n + 'p names: the join list shows the typed names: ' + rows.join(' / '));
+    ok(core(j.window.eval('G')) === core(g.window.eval('G')), n + 'p names: same game as without names');
+    const noN = await open(link.replace(/&n=.*$/, ''));
+    ok(Array.from(noN.window.document.querySelectorAll('#join-player-list .prow')).every((r, i) => r.textContent.indexOf('Player ' + (i + 1)) >= 0), n + 'p names: a link without &n= calls the seats Player N');
+    const saved = g.window.localStorage.getItem('ls_host_game');
+    const r = await open(base, w => w.localStorage.setItem('ls_host_game', saved));
+    r.window.document.getElementById('btn-resume').click();
+    ok(r.window.document.getElementById('link-display').textContent === link, n + 'p names: same link, with names, after resume');
   }
 
   console.log('--- custom words and a QR that has to hold them');

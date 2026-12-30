@@ -70,6 +70,7 @@ const activeId = page => { const a = page.window.document.querySelector('.screen
 async function startHost(hub, n, storage, opts){
   const d = await openPage(hub, base, storage, opts);
   click($(d, '.pbtn[data-n="' + n + '"]'));
+  if(!(opts && opts.blank)) click($(d, '#btn-usual'));   // the usual names; the names form starts empty
   click($(d, '#btn-deal'));
   await waitFor(() => activeId(d) === 's-lobby', 3000, 'lobby');
   await sleep(60);
@@ -81,11 +82,16 @@ async function joinPhone(hub, host, pid, storage){
   d.pid = pid; d.url = url;
   await waitFor(() => ev(d, 'phoneNet') === 'open' && ev(d, '!!HP'), 4000, 'phone ' + pid + ' connected');
   if(pid !== null){
-    const row = $(d, '#s-join [data-act="seat"][data-arg="' + pid + '"]');
-    if(row) click(row);
+    typeJoin(d, ev(host, 'pname(' + pid + ')'));
     await waitFor(() => ev(d, 'MYPID') === pid && ev(host, 'LV.claims[' + pid + ']') === ev(d, 'myCid()'), 3000, 'seat ' + pid + ' claimed');
   }
   return d;
+}
+// a player types a name on the join screen and taps Join
+function typeJoin(d, name){
+  const i = $(d, '#jn-in');
+  i.value = name; i.dispatchEvent(new d.window.Event('input', { bubbles: true }));
+  click($(d, '#jn-go'));
 }
 const canon = o => JSON.stringify(o, (k, v) => (v === null || k === 'now') ? undefined : (v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((a, x) => (a[x] = v[x], a), {}) : v));
 const hostPub = host => ev(host, 'JSON.stringify(hostPublic())');
@@ -501,21 +507,18 @@ async function scenSeats(){
   const host = await startHost(hub, 5);
   const a = await joinPhone(hub, host, 1);
   const b = await joinPhone(hub, host, null);
-  click($(b, '#s-join [data-act="seat"][data-arg="1"]')); await sleep(50);
-  ok(ev(b, 'MYPID') === 1 || true, '');
-  await sleep(60);
+  typeJoin(b, 'Luke'); await sleep(60);
   ok(ev(host, 'LV.claims[1]') === ev(a, 'myCid()'), 'the first phone keeps the seat');
-  ok(ev(b, 'MYPID') === null && text($(b, '#s-join')).includes('already taken'), 'the second phone is told it is taken');
-  ok($(b, '#s-join .prow-done'), 'taken seat looks taken');
+  ok(ev(b, 'MYPID') === null && text($(b, '#s-join')).includes('already called Luke'), 'the second phone is told that name is taken');
   // switching in the lobby frees the old seat
   click($(a, '#s-live [data-act="notme"]')); await sleep(60);
   ok(ev(host, 'LV.claims[1]') === undefined && ev(a, 'MYPID') === null, 'leaving a seat frees it');
-  click($(b, '#s-join [data-act="seat"][data-arg="1"]')); await sleep(60);
+  typeJoin(b, 'Luke'); await sleep(80);
   ok(ev(host, 'LV.claims[1]') === ev(b, 'myCid()'), 'now the other phone can take it');
-  click($(a, '#s-join [data-act="seat"][data-arg="2"]')); await sleep(60);
-  ok(ev(host, 'LV.claims[2]') === ev(a, 'myCid()'), 'and the first phone picks another seat');
+  typeJoin(a, 'Chloe'); await sleep(80);
+  ok(ev(host, 'LV.claims[2]') === ev(a, 'myCid()'), 'and the first phone types another name and gets that seat');
   // reload: remembered
-  const store = {}; ['ls_cid', 'ls_me_r' + ev(host, 'LV.code')].forEach(k => { const v = a.window.localStorage.getItem(k); if(v !== null) store[k] = v; });
+  const store = {}; ['ls_cid', 'ls_me_r' + ev(host, 'LV.code'), 'ls_nm_r' + ev(host, 'LV.code')].forEach(k => { const v = a.window.localStorage.getItem(k); if(v !== null) store[k] = v; });
   a.window.close();
   const a2 = await openPage(hub, text($(host, '#link-display')), store);
   await waitFor(() => activeId(a2) === 's-live' && ev(a2, 'MYPID') === 2, 3000, 'reloaded phone goes straight to its seat');
@@ -547,9 +550,8 @@ async function scenLostPhone(){
   // a new phone takes the seat in the middle of the round
   const n = await joinPhone(g.hub, g.host, null);
   await waitFor(() => ev(n, 'phoneNet') === 'open', 3000, 'new phone connected');
-  const row = $(n, '#s-join [data-act="seat"][data-arg="3"]') || $(n, '#s-live [data-act="seat"][data-arg="3"]');
-  ok(!!row, 'the new phone can pick the freed seat');
-  if(row) click(row);
+  ok(!!$(n, '#jn-in'), 'the new phone is asked for its name');
+  typeJoin(n, ev(g.host, 'pname(3)'));
   await waitFor(() => ev(g.host, 'LV.claims[3]') === ev(n, 'myCid()'), 3000, 'new phone gets the seat');
   ok(ev(g.host, 'LV.claims[3]') !== deadCid, 'the seat belongs to the new phone');
   g.phones[3] = n;
@@ -685,7 +687,7 @@ async function scenTwists(){
   closeAll(k);
   // a reload keeps the plan
   const again = await openPage(new Hub(), base, { ls_live_cfg: saved });
-  click($(again, '.pbtn[data-n="5"]')); click($(again, '#btn-deal')); await sleep(450);
+  click($(again, '.pbtn[data-n=\"5\"]')); click($(again, '#btn-usual')); click($(again, '#btn-deal')); await sleep(450);
   ok(ev(again, 'LV.set.rate') === 'some' && ev(again, 'LV.set.tw.silent') === false, 'settings come back after a reload');
   again.window.close();
 }
@@ -871,7 +873,7 @@ async function scenNames(){
   click($(g.phones[3], '#s-live [data-act="notme"]'));
   await waitFor(() => ev(g.host, 'LV.claims[3]') === undefined, 2000, 'seat freed');
   ok(ev(g.host, 'LV.names[3]') === '' && ev(g.host, 'pname(3)') === 'Brooke', 'giving up a seat clears the name typed for it');
-  click($(g.phones[3], '#s-join [data-act="seat"][data-arg="3"]'));
+  typeJoin(g.phones[3], 'Brooke');
   await waitFor(() => ev(g.host, 'LV.claims[3]') === ev(g.phones[3], 'myCid()'), 2000, 'seat again');
   // reload remembers
   const store = {}; ['ls_cid', 'ls_me_r' + ev(g.host, 'LV.code'), 'ls_nm_r' + ev(g.host, 'LV.code')].forEach(k => { const v = g.phones[1].window.localStorage.getItem(k); if(v !== null) store[k] = v; });
@@ -1075,12 +1077,12 @@ async function scenScoring(){
   closeAll(g);
   // a saved setting that makes no sense is ignored, a good one is used
   const again = await openPage(new Hub(), base, { ls_live_cfg: JSON.stringify({ sc: { vote: 99, team: -1, surv: 2.5, dbl: 3 }, rate: 'some' }) });
-  click($(again, '.pbtn[data-n="5"]')); click($(again, '#btn-deal')); await sleep(450);
+  click($(again, '.pbtn[data-n=\"5\"]')); click($(again, '#btn-usual')); click($(again, '#btn-deal')); await sleep(450);
   ok(ev(again, 'JSON.stringify(LV.set.sc)') === '{"vote":1,"team":1,"surv":3,"dbl":3}', 'bad saved values fall back to standard, good ones stay: ' + ev(again, 'JSON.stringify(LV.set.sc)'));
   again.window.close();
   // and standard scoring in a brand new browser
   const fresh = await openPage(new Hub(), base);
-  click($(fresh, '.pbtn[data-n="5"]')); click($(fresh, '#btn-deal')); await sleep(450);
+  click($(fresh, '.pbtn[data-n=\"5\"]')); click($(fresh, '#btn-usual')); click($(fresh, '#btn-deal')); await sleep(450);
   ok(ev(fresh, 'JSON.stringify(LV.set.sc)') === '{"vote":1,"team":1,"surv":3,"dbl":2}', 'a new browser starts on standard scoring');
   fresh.window.close();
 }
@@ -1129,14 +1131,26 @@ async function scenPlatform(){
   console.log('--- the Claude version and missing connection library');
   const f = await openPage(new Hub(), base);
   ev(f, 'liveFramed = function(){ return true; }');
-  click($(f, '.pbtn[data-n="5"]')); click($(f, '#btn-deal')); await sleep(450);
+  click($(f, '.pbtn[data-n=\"5\"]')); click($(f, '#btn-usual')); click($(f, '#btn-deal')); await sleep(450);
   ok(text($(f, '#live-box')).includes('GitHub version'), 'framed: points to the GitHub version');
   ok(!/[?&]r=/.test(text($(f, '#link-display'))), 'framed: link has no room code');
   ok(ev(f, 'LV') === null, 'framed: no live room is opened');
   ok(ev(f, 'liveAvailable()') === false, 'framed: live is off');
+  const fl = text($(f, '#link-display'));
+  ok(/&p=1&n=/.test(fl) && !/&r=/.test(fl), 'framed: the link carries the typed names');
+  ok(text($(f, '#s-lobby .ssub')).includes('taps their name') && !text($(f, '#s-lobby .ssub')).includes('types their name'), 'framed: the lobby tells players to tap their name (no live typing here)');
+  const fc = await openPage(new Hub(), fl, null, { noPeer: true });
+  ok($$(fc, '#join-player-list .prow').map(r => text(r)).join('|').includes('Brooke'), 'framed: a phone that opens the link sees the typed names');
+  fc.window.close();
+  // nothing typed: seats are Player N and the link stays short
+  const fb = await openPage(new Hub(), base);
+  ev(fb, 'liveFramed = function(){ return true; }');
+  click($(fb, '.pbtn[data-n="5"]')); click($(fb, '#btn-deal')); await sleep(450);
+  ok(!/&n=/.test(text($(fb, '#link-display'))) && text($(fb, '#lobby-player-list')).includes('Player 3'), 'framed: with no names typed the seats are Player N and the link has no names');
+  fb.window.close();
   f.window.close();
   const n = await openPage(new Hub(), base, null, { noPeer: true });
-  click($(n, '.pbtn[data-n="5"]')); click($(n, '#btn-deal')); await sleep(450);
+  click($(n, '.pbtn[data-n=\"5\"]')); click($(n, '#btn-usual')); click($(n, '#btn-deal')); await sleep(450);
   ok(text($(n, '#live-box')).includes('did not load'), 'no connection library: says so, cards still work');
   ok($$(n, '#lobby-player-list .prow').length === 5, 'cards still work');
   n.window.close();
@@ -1182,7 +1196,7 @@ async function scenQr(outFile){
     // a phone that opens it lands in the room
     const ph = await openPage(hub, url);
     await waitFor(() => ev(ph, 'phoneNet') === 'open' && ev(ph, '!!HP'), 3000, 'phone connects from the QR link');
-    ok(ev(ph, 'ROOMCODE') === ev(host, 'LV.code') && activeId(ph) === 's-join' && $$(ph, '#s-join [data-act="seat"]').length === n, n + 'p: phone shows the seat list');
+    ok(ev(ph, 'ROOMCODE') === ev(host, 'LV.code') && activeId(ph) === 's-join' && !!$(ph, '#jn-in') && $$(ph, '#s-join [data-act="seat"]').length === 0, n + 'p: phone asks for a name, with no seat list');
     mats.push({ label: n + 'p live link', url, size: m.length, matrix: m.map(r => r.map(v => v ? 1 : 0)) });
     ph.window.close(); host.window.close();
   }
@@ -1190,10 +1204,110 @@ async function scenQr(outFile){
 }
 
 
+// Setup names start empty and the host types them; live players type their own name to join.
+async function scenTypedNames(){
+  console.log('--- the host types the names, players type their own name to join (5 players)');
+  const hub = new Hub();
+  const host = await openPage(hub, base);
+  ok($(host, '#names-panel').classList.contains('hidden'), 'no names form until a player count is picked');
+  click($(host, '.pbtn[data-n="5"]'));
+  ok(!$(host, '#names-panel').classList.contains('hidden') && $$(host, '#np-rows .np-in').length === 5, 'picking 5 shows five name boxes');
+  ok($$(host, '#np-rows .np-in').every(i => i.value === '') && $$(host, '#np-rows .np-in')[1].placeholder === 'Player 2', 'the boxes start empty, not filled in with the usual names');
+  const setIn = (i, v) => { const el = $$(host, '#np-rows .np-in')[i]; el.value = v; el.dispatchEvent(new host.window.Event('input', { bubbles: true })); };
+  setIn(0, 'Dane'); setIn(2, 'Chloe'); setIn(4, 'Maddie'); setIn(1, 'dane');
+  click($(host, '#btn-deal')); await sleep(200);
+  ok(activeId(host) === 's-home' && text($(host, '#np-err')).includes('Two players are called'), 'two players with the same name are refused');
+  setIn(1, '');
+  // the count can change without losing what was typed
+  click($(host, '.pbtn[data-n="6"]'));
+  ok($$(host, '#np-rows .np-in').length === 6 && $$(host, '#np-rows .np-in')[2].value === 'Chloe', 'changing the count keeps the names typed so far');
+  click($(host, '.pbtn[data-n="5"]'));
+  click($(host, '#btn-deal'));
+  await waitFor(() => activeId(host) === 's-lobby', 3000, 'lobby'); await sleep(80);
+  ok(JSON.stringify(ev(host, 'HOSTNAMES')) === JSON.stringify(['Dane', '', 'Chloe', '', 'Maddie']), 'the typed names are kept: ' + JSON.stringify(ev(host, 'HOSTNAMES')));
+  ok(ev(host, 'pname(1)') === 'Player 2' && ev(host, 'pname(2)') === 'Chloe', 'an empty box is called Player N');
+  ok(text($(host, '#s-lobby .ssub')).includes('types their name'), 'the lobby says players type their name');
+  ok(!/&n=/.test(text($(host, '#link-display'))), 'the live link does not carry names (the QR stays small)');
+  ok(ev(host, 'JSON.stringify(hostPublic().dn)') === '["Dane","","Chloe","","Maddie"]', 'the host publishes the names it typed');
+  // phones type their names
+  const join = async (name, label) => { const d = await joinPhone(hub, host, null); typeJoin(d, name); d.label = label; return d; };
+  const pChloe = await join('chloe', 'chloe'); await waitFor(() => ev(pChloe, 'MYPID') === 2, 3000, 'chloe seat');
+  ok(ev(host, 'pname(2)') === 'Chloe' && ev(host, 'LV.names[2]') === '', 'typing the host\'s name for a seat takes that seat (any capitals)');
+  const pZed = await join('Zed', 'zed'); await waitFor(() => ev(pZed, 'MYPID') === 1, 3000, 'zed seat');
+  ok(ev(host, 'pname(1)') === 'Zed' && ev(host, 'LV.names[1]') === 'Zed', 'a new name takes the first empty seat and names it');
+  const pDane = await join('Dane', 'dane'); await waitFor(() => ev(pDane, 'MYPID') === 0, 3000, 'dane seat');
+  const pNina = await join('Nina', 'nina'); await waitFor(() => ev(pNina, 'MYPID') === 3, 3000, 'nina seat');
+  const pMads = await join('Maddie', 'maddie'); await waitFor(() => ev(pMads, 'MYPID') === 4, 3000, 'maddie seat');
+  ok(ev(host, 'allP().every(q => !!LV.claims[q])') && ev(host, 'JSON.stringify(allP().map(pname))') === '["Dane","Zed","Chloe","Nina","Maddie"]', 'all five seats are taken with the right names: ' + ev(host, 'JSON.stringify(allP().map(pname))'));
+  const phones = [pDane, pZed, pChloe, pNina, pMads];
+  await synced(host, phones, 'after everyone joined');
+  ok(phones.every((p, i) => text($(p, '#s-live .lv-who')) === ev(host, 'pname(' + i + ')')), 'each phone shows its own name');
+  ok(ev(pDane, 'JSON.stringify(allP().map(pname))') === '["Dane","Zed","Chloe","Nina","Maddie"]', 'phones know everyone\'s name');
+  // a sixth phone
+  const late = await joinPhone(hub, host, null);
+  typeJoin(late, 'Extra'); await sleep(60);
+  ok(ev(late, 'MYPID') === null && text($(late, '#s-join')).includes('full'), 'a sixth phone is told the game is full');
+  typeJoin(late, ''); await sleep(30);
+  ok(text($(late, '#s-join')).includes('Type your name'), 'an empty name is refused');
+  typeJoin(late, 'zed'); await sleep(60);
+  ok(ev(late, 'MYPID') === null && text($(late, '#s-join')).includes('full'), 'full wins over a repeated name');
+  // free a seat: a repeated name is refused and a new one is accepted
+  click($(pNina, '#s-live [data-act="notme"]')); await waitFor(() => ev(host, 'LV.claims[3]') === undefined, 3000, 'seat 3 freed');
+  await sleep(100);
+  ok(ev(host, 'pname(3)') === 'Player 4', 'a freed seat goes back to its setup name: ' + ev(host, 'pname(3)'));
+  typeJoin(late, 'ZED'); await sleep(100);
+  ok(ev(late, 'MYPID') === null && text($(late, '#s-join')).includes('already called'), 'a name another player has is refused');
+  // the host answers the same way if two phones race (the phone\'s own check is bypassed)
+  ev(late, "ui.joinName = 'maddie'; pushPhone()"); await sleep(120);
+  ok(ev(late, 'MYPID') === null && text($(late, '#s-join')).includes('already called'), 'the host refuses a taken name even when the phone asked anyway');
+  typeJoin(late, 'Pat'); await waitFor(() => ev(late, 'MYPID') === 3, 3000, 'pat takes the freed seat');
+  await waitFor(() => ev(host, 'pname(3)') === 'Pat' && ev(host, 'LV.nmSeen[' + JSON.stringify(ev(late, 'myCid()')) + ']') === 'Pat', 3000, 'pat name settles');
+  await sleep(150);
+  ok(ev(host, 'pname(3)') === 'Pat', 'and the freed seat is named after them: ' + ev(host, 'pname(3)') + ' names=' + ev(host, 'JSON.stringify(LV.names)') + ' seen=' + ev(host, 'JSON.stringify(LV.nmSeen)'));
+  // reload remembers the seat and name
+  const store = {}; ['ls_cid', 'ls_me_r' + ev(host, 'LV.code'), 'ls_nm_r' + ev(host, 'LV.code')].forEach(k => { const v = late.window.localStorage.getItem(k); if(v !== null) store[k] = v; });
+  late.window.close();
+  const late2 = await openPage(hub, text($(host, '#link-display')), store);
+  await waitFor(() => activeId(late2) === 's-live' && ev(late2, 'MYPID') === 3, 3000, 'reloaded phone back in its seat');
+  await sleep(120);
+  ok(ev(host, 'pname(3)') === 'Pat' && text($(late2, '#s-live .lv-who')) === 'Pat', 'after a reload the phone is still Pat');
+  // host reloads: the names typed at setup come back
+  const saved = ev(host, 'lsGet(LS_HOST)');
+  ok(JSON.parse(saved).names.join('|') === 'Dane||Chloe||Maddie', 'the saved game holds the setup names');
+  ev(host, 'hostRm.close()'); host.window.close();
+  const home = await openPage(hub, base, { ls_host_game: saved });
+  click($(home, '#btn-resume')); await sleep(150);
+  ok(ev(home, 'pname(0)') === 'Dane' && ev(home, 'HOSTNAMES.join("|")') === 'Dane||Chloe||Maddie', 'resuming brings the setup names back');
+  [pDane, pZed, pChloe, pNina, pMads, late2].forEach(p => { try { p.window.close(); } catch(e){} });
+  home.window.close();
+
+  // no live room (no connection library): the card-only link carries the typed names
+  const h2 = await openPage(new Hub(), base, null, { noPeer: true });
+  click($(h2, '.pbtn[data-n="5"]'));
+  const set2 = (i, v) => { const el = $$(h2, '#np-rows .np-in')[i]; el.value = v; el.dispatchEvent(new h2.window.Event('input', { bubbles: true })); };
+  set2(0, 'Dane'); set2(2, 'Chloe & Co'); set2(3, 'Zoë ~ 1');
+  click($(h2, '#btn-deal')); await waitFor(() => activeId(h2) === 's-lobby', 3000, 'lobby (no live)'); await sleep(60);
+  const url2 = text($(h2, '#link-display'));
+  ok(/&n=/.test(url2) && !/&r=/.test(url2), 'without a live room the link carries the names');
+  const card = await openPage(new Hub(), url2, null, { noPeer: true });
+  const rows = $$(card, '#join-player-list .prow').map(r => text(r));
+  ok(rows.length === 5 && rows[0].includes('Dane') && rows[1].includes('Player 2') && rows[2].includes('Chloe & Co') && rows[3].includes('Zoë ~ 1'), 'the card-only page lists the typed names: ' + rows.join(' / '));
+  ok(ev(card, 'encodeGame()') === ev(h2, 'encodeGame()'), 'names do not change the game itself');
+  // a link with no names behaves as before
+  const h3 = await openPage(new Hub(), base, null, { noPeer: true });
+  click($(h3, '.pbtn[data-n="5"]')); click($(h3, '#btn-deal')); await waitFor(() => activeId(h3) === 's-lobby', 3000, 'lobby (no names)'); await sleep(60);
+  ok(!/&n=/.test(text($(h3, '#link-display'))), 'no names typed, no &n= in the link');
+  const url3 = text($(h3, '#link-display'));
+  const card3 = await openPage(new Hub(), url3, null, { noPeer: true });
+  ok($$(card3, '#join-player-list .prow').map(r => text(r)).join('|').includes('Player 1'), 'and the seats are called Player N');
+  [h2, card, h3, card3].forEach(d => d.window.close());
+}
+
+
 (async () => {
   const only = process.argv[3] || '';
   if(process.env.ONE){
-    await ({ rules: scenRules, ties: scenTies, endvote: scenEndVote, lost: scenLostPhone, seats: scenSeats, resume: scenResume, twists: scenTwists, chaos: scenChaosGrade, powerups: scenPowerups, names: scenNames, edit: scenScoreEdit, how: scenHowTo, scoring: scenScoring, testmode: scenTestMode })[process.env.ONE]();
+    await ({ rules: scenRules, ties: scenTies, endvote: scenEndVote, lost: scenLostPhone, seats: scenSeats, resume: scenResume, twists: scenTwists, chaos: scenChaosGrade, powerups: scenPowerups, names: scenNames, typed: scenTypedNames, edit: scenScoreEdit, how: scenHowTo, scoring: scenScoring, testmode: scenTestMode, platform: scenPlatform })[process.env.ONE]();
     console.log(`\n${checks} checks, ${fails} failed, ${pageErrors.length} page errors`);
     pageErrors.slice(0, 10).forEach(e => console.log('  PAGE ERROR:', e));
     process.exit(fails || pageErrors.length ? 1 : 0);
@@ -1219,7 +1333,7 @@ async function scenQr(outFile){
   }
   if(only !== 'games'){
     await scenRules(); await scenTies(); await scenEndVote(); await scenSeats(); await scenLostPhone(); await scenResume();
-    await scenTwists(); await scenChaosGrade(); await scenPowerups(); await scenNames(); await scenScoreEdit(); await scenHowTo(); await scenScoring();
+    await scenTwists(); await scenChaosGrade(); await scenPowerups(); await scenNames(); await scenTypedNames(); await scenScoreEdit(); await scenHowTo(); await scenScoring();
     await scenTestMode(); await scenPlatform(); await scenConnection(); await scenQr(process.argv[5]);
   }
   console.log(`\n${checks} checks, ${fails} failed, ${pageErrors.length} page errors`);
